@@ -53,9 +53,9 @@ const allowedOrigins = [
     "http://127.0.0.1:5173",
     "http://pure.localhost:5173",
 
-    "https://globalwealth.trade",
-    "https://www.globalwealth.trade",
-    "https://pure.globalwealth.trade"
+    "https://nexaglobal.net",
+    "https://www.nexaglobal.net",
+    "https://pure.nexaglobal.net"
 ];
 
 app.use(

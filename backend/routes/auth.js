@@ -274,7 +274,7 @@ router.post(
 
             const frontendUrl = (
                 process.env.FRONTEND_URL ||
-                'https://globalwealth.trade'
+                'https://nexaglobal.net'
             ).replace(/\/+$/, '');
 
             sendEmail({
@@ -650,7 +650,7 @@ router.post('/forgot-password', checkFeature(), async (req, res) => {
         await user.save();
 
         const resetLink =
-            `https://globalwealth.trade/reset-password/${resetToken}`;
+            `https://nexaglobal.net/reset-password/${resetToken}`;
 
         // Send password reset email
         await sendEmail({
@@ -870,7 +870,7 @@ router.post('/reset-password/:token', async (req, res) => {
 
                         <div style="text-align:center;margin:35px 0;">
 
-                            <a href="https://globalwealth.trade/login"
+                            <a href="https://nexaglobal.net/login"
                                style="background:#03a9f4;color:#ffffff;padding:14px 30px;text-decoration:none;border-radius:6px;font-weight:bold;font-size:16px;display:inline-block;">
                                 Login to Dashboard
                             </a>
