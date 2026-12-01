@@ -169,7 +169,7 @@ const Sidebar = ({ user, isOpen, setIsOpen }) => {
           icon: Bell,
           badge: notifCount > 0 ? String(notifCount > 99 ? "99+" : notifCount) : null,
         },
-        { label: "Support", path: "/support", icon: Headset },
+        // { label: "Support", path: "/support", icon: Headset },
         { label: "Profile", path: "/profile", icon: UserRound },
       ],
     },
