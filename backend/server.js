@@ -54,8 +54,11 @@ const allowedOrigins = [
     "http://pure.localhost:5173",
 
     "https://nexaglobal.net",
-    "https://www.nexaglobal.net",
-    "https://pure.nexaglobal.net"
+"https://www.nexaglobal.net",
+"https://pure.nexaglobal.net",
+"http://nexaglobal.net",
+"http://www.nexaglobal.net",
+"http://pure.nexaglobal.net"
 ];
 
 app.use(
