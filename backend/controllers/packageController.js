@@ -463,203 +463,234 @@ exports.activatePackage = async (req, res) => {
     // No daily ROI distribution.
     // ==========================================
 
-    (async () => {
-      try {
+   
+(async () => {
+  try {
 
-        // ======================================
-        // DIRECT INCOME - 10%
-        // ======================================
+    // ======================================
+    // DIRECT INCOME - 10%
+    // ONLY DIRECT SPONSOR
+    // ======================================
 
-        if (targetUser.sponsorId) {
-          const sponsor = await User.findOne({
-            userId: String(targetUser.sponsorId)
+    if (targetUser.sponsorId) {
+      const sponsor = await User.findOne({
+        userId: String(targetUser.sponsorId)
+      });
+
+      if (sponsor) {
+        const sponsorIsActive = await checkIsActive(
+          sponsor.userId
+        );
+
+        if (sponsorIsActive) {
+          const alreadyCountedDirect =
+            await Transaction.exists({
+              userId: sponsor.userId,
+              type: 'direct_income',
+              fromUserId: targetUser.userId
+            });
+
+          if (!alreadyCountedDirect) {
+            sponsor.directCount =
+              Number(sponsor.directCount || 0) + 1;
+          }
+
+          const directBonusAmount = Number(
+            ((amount * DIRECT_PERCENT) / 100).toFixed(2)
+          );
+
+          sponsor.directIncome =
+            Number(sponsor.directIncome || 0) +
+            directBonusAmount;
+
+          sponsor.totalDirectIncome =
+            Number(sponsor.totalDirectIncome || 0) +
+            directBonusAmount;
+
+          await createTransaction({
+            userId: sponsor.userId,
+            type: 'direct_income',
+            source: 'direct',
+            amount: directBonusAmount,
+            package: amount,
+            fromUserId: targetUser.userId,
+            description:
+              `Direct Bonus (10%) from ${targetUser.userId}'s Package`,
+            status: 'success'
           });
 
-          if (sponsor) {
-            const sponsorIsActive = await checkIsActive(
-              sponsor.userId
-            );
+          await sponsor.save();
 
-            if (sponsorIsActive) {
-              const alreadyCountedDirect =
-                await Transaction.exists({
-                  userId: sponsor.userId,
-                  type: 'direct_income',
-                  fromUserId: targetUser.userId
-                });
+          console.log(
+            `[DIRECT INCOME] 10%: $${directBonusAmount} credited to ${sponsor.userId}`
+          );
 
-              if (!alreadyCountedDirect) {
-                sponsor.directCount =
-                  Number(sponsor.directCount || 0) + 1;
-              }
+        } else {
+          console.log(
+            `[FLUSHED] Direct income stopped for inactive sponsor ${sponsor.userId}`
+          );
+        }
+      }
+    }
 
-              const directBonusAmount = Number(
-                ((amount * DIRECT_PERCENT) / 100).toFixed(2)
-              );
+    // ======================================
+    // LEVEL INCOME - LEVEL 1 TO 20
+    // START ABOVE DIRECT SPONSOR
+    // ======================================
 
-              sponsor.directIncome =
-                Number(sponsor.directIncome || 0) +
-                directBonusAmount;
+    let currentUplineId = null;
 
-              sponsor.totalDirectIncome =
-                Number(sponsor.totalDirectIncome || 0) +
-                directBonusAmount;
+    // First get direct sponsor
+    if (targetUser.sponsorId) {
+      const directSponsor = await User.findOne({
+        userId: String(targetUser.sponsorId)
+      })
+        .select('userId sponsorId')
+        .lean();
 
-              await createTransaction({
-                userId: sponsor.userId,
-                type: 'direct_income',
-                source: 'direct',
-                amount: directBonusAmount,
-                package: amount,
-                fromUserId: targetUser.userId,
-                description:
-                  `Direct Bonus (10%) from ${targetUser.userId}'s Package`,
-                status: 'success'
-              });
+      // Level 1 starts from direct sponsor's sponsor
+      currentUplineId = directSponsor?.sponsorId || null;
+    }
 
-              await sponsor.save();
+    let currentLevel = 1;
 
-            } else {
-              console.log(
-                `[FLUSHED] Direct income stopped for inactive sponsor ${sponsor.userId}`
-              );
+    while (currentUplineId && currentLevel <= 20) {
+
+      const upline = await User.findOne({
+        userId: String(currentUplineId)
+      }).select(
+        'userId sponsorId directCount levelIncome totalLevelIncome'
+      );
+
+      if (!upline) break;
+
+      const uplineIsActive = await checkIsActive(
+        upline.userId
+      );
+
+      if (!uplineIsActive) {
+        console.log(
+          `[FLUSHED] Level ${currentLevel} income skipped for inactive user ${upline.userId}`
+        );
+
+        // Move to next upline.
+        // Level number also advances.
+        currentUplineId = upline.sponsorId;
+        currentLevel++;
+        continue;
+      }
+
+      const percentage =
+        LEVEL_PERCENTAGES[currentLevel - 1];
+
+      const levelAmount = Number(
+        ((amount * percentage) / 100).toFixed(2)
+      );
+
+      if (levelAmount > 0) {
+
+        await User.updateOne(
+          { _id: upline._id },
+          {
+            $inc: {
+              levelIncome: levelAmount,
+              totalLevelIncome: levelAmount
             }
           }
-        }
+        );
 
-        // ======================================
-        // LEVEL INCOME - LEVEL 1 TO 20
-        // ======================================
+        await createTransaction({
+          userId: upline.userId,
+          type: 'level_income',
+          source: 'level',
+          amount: levelAmount,
+          package: amount,
+          fromUserId: targetUser.userId,
+          description:
+            `Level ${currentLevel} Income (${percentage}%) from $31 Package`,
+          status: 'success'
+        });
 
-        let currentUplineId = targetUser.sponsorId;
-        let currentLevel = 1;
+        console.log(
+          `[LEVEL INCOME] Level ${currentLevel}: ${percentage}% ($${levelAmount}) credited to ${upline.userId}`
+        );
+      }
 
-        while (currentUplineId && currentLevel <= 20) {
-          const upline = await User.findOne({
-            userId: String(currentUplineId)
-          }).select(
-            'userId sponsorId directCount levelIncome totalLevelIncome'
+      currentUplineId = upline.sponsorId;
+      currentLevel++;
+    }
+
+    // ======================================
+    // LEADER INCOME - 5%
+    // NEAREST ACTIVE LEADER IN UPLINE
+    // ======================================
+
+    let leaderUplineId = targetUser.sponsorId;
+
+    while (leaderUplineId) {
+
+      const leader = await User.findOne({
+        userId: String(leaderUplineId)
+      }).select('userId sponsorId role');
+
+      if (!leader) break;
+
+      if (leader.role === 'leader') {
+
+        const leaderIsActive = await checkIsActive(
+          leader.userId
+        );
+
+        if (leaderIsActive) {
+
+          const leaderIncome = Number(
+            ((amount * LEADER_PERCENT) / 100).toFixed(2)
           );
 
-          if (!upline) break;
+          if (leaderIncome > 0) {
 
-          const uplineIsActive = await checkIsActive(
-            upline.userId
-          );
-
-          if (!uplineIsActive) {
-            console.log(
-              `[FLUSHED] Level ${currentLevel} income skipped for inactive user ${upline.userId}`
-            );
-
-            currentUplineId = upline.sponsorId;
-            currentLevel++;
-            continue;
-          }
-
-          const percentage = LEVEL_PERCENTAGES[currentLevel - 1];
-
-          const levelAmount = Number(
-            ((amount * percentage) / 100).toFixed(2)
-          );
-
-          if (levelAmount > 0) {
             await User.updateOne(
-              { _id: upline._id },
+              { userId: leader.userId },
               {
                 $inc: {
-                  levelIncome: levelAmount,
-                  totalLevelIncome: levelAmount
+                  walletBalance: leaderIncome
                 }
               }
             );
 
             await createTransaction({
-              userId: upline.userId,
-              type: 'level_income',
-              source: 'level',
-              amount: levelAmount,
+              userId: leader.userId,
+              type: 'leader_income',
+              source: 'leader',
+              amount: leaderIncome,
               package: amount,
               fromUserId: targetUser.userId,
               description:
-                `Level ${currentLevel} Income (${percentage}%) from $31 Package`,
+                `Leader Income (5%) from ${targetUser.userId}'s Package`,
               status: 'success'
             });
 
             console.log(
-              `[LEVEL INCOME] Level ${currentLevel}: $${levelAmount} credited to ${upline.userId}`
+              `[LEADER INCOME] 5%: $${leaderIncome} credited to ${leader.userId}`
             );
           }
 
-          currentUplineId = upline.sponsorId;
-          currentLevel++;
+          // Stop at nearest active leader.
+          break;
         }
-
-        // ======================================
-        // LEADER INCOME - 5%
-        // Nearest active Leader in upline
-        // ======================================
-
-        let leaderUplineId = targetUser.sponsorId;
-
-        while (leaderUplineId) {
-          const leader = await User.findOne({
-            userId: String(leaderUplineId)
-          }).select('userId sponsorId role');
-
-          if (!leader) break;
-
-          if (leader.role === 'leader') {
-            const leaderIsActive = await checkIsActive(
-              leader.userId
-            );
-
-            if (leaderIsActive) {
-              const leaderIncome = Number(
-                ((amount * LEADER_PERCENT) / 100).toFixed(2)
-              );
-
-              if (leaderIncome > 0) {
-                await User.updateOne(
-                  { userId: leader.userId },
-                  {
-                    $inc: {
-                      walletBalance: leaderIncome
-                    }
-                  }
-                );
-
-                await createTransaction({
-                  userId: leader.userId,
-                  type: 'leader_income',
-                  source: 'leader',
-                  amount: leaderIncome,
-                  package: amount,
-                  fromUserId: targetUser.userId,
-                  description:
-                    `Leader Income (5%) from ${targetUser.userId}'s Package`,
-                  status: 'success'
-                });
-
-                console.log(
-                  `[LEADER INCOME] $${leaderIncome} credited to ${leader.userId}`
-                );
-              }
-
-              break;
-            }
-          }
-
-          leaderUplineId = leader.sponsorId;
-        }
-
-      } catch (bgError) {
-        console.error(
-          'Background MLM Engine Error (Package Activation):',
-          bgError
-        );
       }
-    })();
+
+      leaderUplineId = leader.sponsorId;
+    }
+
+  } catch (bgError) {
+    console.error(
+      'Background MLM Engine Error (Package Activation):',
+      bgError
+    );
+  }
+})();
+
 
   } catch (error) {
     console.error('Package Activation Error:', error);
