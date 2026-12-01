@@ -1,7 +1,9 @@
+
 import React, { useState, useEffect, useCallback } from "react";
 import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
 import SuccessModal from "../../components/modals/SuccessModal";
+
 import {
   LifeBuoy,
   Clock3,
@@ -14,14 +16,29 @@ import {
   ArrowUpRight,
   ShieldCheck,
   Ticket,
+  RefreshCw,
+  Wallet,
+  UserRound,
+  Mail,
+  Headphones,
+  Sparkles
 } from "lucide-react";
 
+// =====================================================
+// SUPPORT PAGE - NEXA GLOBAL THEME
+// =====================================================
 const Support = () => {
   const { user, token } = useAuth();
+
   const [message, setMessage] = useState("");
   const [walletAddress, setWalletAddress] = useState("");
   const [optional, setOptional] = useState("");
-  const [statusMsg, setStatusMsg] = useState({ type: "", text: "" });
+
+  const [statusMsg, setStatusMsg] = useState({
+    type: "",
+    text: ""
+  });
+
   const [loading, setLoading] = useState(false);
   const [userMessages, setUserMessages] = useState([]);
   const [fetching, setFetching] = useState(true);
@@ -29,19 +46,37 @@ const Support = () => {
   const [submittedMessage, setSubmittedMessage] = useState(null);
   const [historyFilter, setHistoryFilter] = useState("all");
 
+  // ===================================================
+  // FETCH SUPPORT MESSAGES
+  // ===================================================
   const fetchMessages = useCallback(async () => {
     if (!token) {
       setFetching(false);
       return;
     }
+
     try {
       setFetching(true);
-      const res = await api.get(`/support/me?t=${new Date().getTime()}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setUserMessages(Array.isArray(res.data.supports) ? res.data.supports : []);
+
+      const res = await api.get(
+        `/support/me?t=${Date.now()}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      setUserMessages(
+        Array.isArray(res.data.supports)
+          ? res.data.supports
+          : []
+      );
     } catch (err) {
-      console.error("Fetch messages error:", err);
+      console.error(
+        "Fetch messages error:",
+        err.response?.data || err.message
+      );
     } finally {
       setFetching(false);
     }
@@ -51,198 +86,434 @@ const Support = () => {
     fetchMessages();
   }, [fetchMessages]);
 
+  // ===================================================
+  // SUBMIT SUPPORT TICKET
+  // ===================================================
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     if (!message.trim()) {
-      setStatusMsg({ type: "error", text: "Please enter your message." });
+      setStatusMsg({
+        type: "error",
+        text: "Please enter your message."
+      });
+      return;
+    }
+
+    if (!token) {
+      setStatusMsg({
+        type: "error",
+        text: "Please login again to submit your ticket."
+      });
       return;
     }
 
     setLoading(true);
-    setStatusMsg({ type: "", text: "" });
+    setStatusMsg({
+      type: "",
+      text: ""
+    });
+
     try {
       const res = await api.post(
         "/support/create",
         {
-          message,
+          message: message.trim(),
           email: user?.email || "unknown",
-          walletAddress,
-          optional,
+          walletAddress: walletAddress.trim(),
+          optional: optional.trim()
         },
-        { headers: { Authorization: `Bearer ${token}` } }
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
       );
 
       if (res.data.success) {
-        setSubmittedMessage({ message, walletAddress, optional });
+        setSubmittedMessage({
+          message,
+          walletAddress,
+          optional
+        });
+
         setShowModal(true);
+
         setMessage("");
         setWalletAddress("");
         setOptional("");
-        fetchMessages();
+
+        await fetchMessages();
       }
     } catch (err) {
       const errorText =
-        err.response?.data?.error || "Failed to send message. Please try again.";
-      setStatusMsg({ type: "error", text: errorText });
+        err.response?.data?.error ||
+        "Failed to send message. Please try again.";
+
+      setStatusMsg({
+        type: "error",
+        text: errorText
+      });
     } finally {
       setLoading(false);
     }
   };
 
+  // ===================================================
+  // RESET FORM
+  // ===================================================
   const handleReset = () => {
     setMessage("");
     setWalletAddress("");
     setOptional("");
-    setStatusMsg({ type: "", text: "" });
+
+    setStatusMsg({
+      type: "",
+      text: ""
+    });
   };
 
+  // ===================================================
+  // FILTER SUPPORT HISTORY
+  // ===================================================
   const filteredMessages = userMessages.filter((ticket) => {
+    const status = String(
+      ticket.status || "pending"
+    ).toLowerCase();
+
     if (historyFilter === "all") return true;
-    return String(ticket.status || "Pending").toLowerCase() === historyFilter;
+
+    if (historyFilter === "resolved") {
+      return ["resolved", "closed"].includes(status);
+    }
+
+    return status === historyFilter;
   });
 
+  // ===================================================
+  // STATUS CONFIGURATION
+  // ===================================================
   const statusMeta = (status) => {
-    const value = String(status || "Pending").toLowerCase();
+    const value = String(
+      status || "Pending"
+    ).toLowerCase();
+
     if (["resolved", "closed"].includes(value)) {
       return {
         label: status || "Resolved",
         Icon: CheckCircle2,
-        style: "border-emerald-400/25 bg-emerald-400/10 text-emerald-300",
+        style:
+          "border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
       };
     }
+
     if (value === "rejected") {
       return {
         label: status,
         Icon: XCircle,
-        style: "border-rose-400/25 bg-rose-400/10 text-rose-300",
+        style:
+          "border-rose-400/20 bg-rose-400/10 text-rose-300"
       };
     }
+
     return {
       label: status || "Pending",
       Icon: Clock3,
-      style: "border-amber-300/25 bg-amber-300/10 text-amber-200",
+      style:
+        "border-amber-300/20 bg-amber-300/10 text-amber-200"
     };
   };
 
+  // ===================================================
+  // COUNTS
+  // ===================================================
   const resolvedCount = userMessages.filter((m) =>
-    ["resolved", "closed"].includes(String(m.status || "").toLowerCase())
+    ["resolved", "closed"].includes(
+      String(m.status || "").toLowerCase()
+    )
   ).length;
+
   const pendingCount = userMessages.filter(
-    (m) => String(m.status || "pending").toLowerCase() === "pending"
+    (m) =>
+      String(m.status || "pending").toLowerCase() === "pending"
   ).length;
 
-  return (
-    <main className="relative min-h-screen w-full overflow-hidden bg-[#080c13] px-4 pb-14 pt-24 font-sans text-white sm:px-6 lg:px-10">
-      <div className="pointer-events-none absolute -right-40 top-12 h-[420px] w-[420px] rounded-full bg-amber-300/[0.06] blur-[100px]" />
-      <div className="pointer-events-none absolute -left-40 top-[480px] h-[360px] w-[360px] rounded-full bg-cyan-300/[0.035] blur-[100px]" />
+  const rejectedCount = userMessages.filter(
+    (m) =>
+      String(m.status || "").toLowerCase() === "rejected"
+  ).length;
 
-      <div className="relative mx-auto max-w-7xl">
-        {/* Help-desk masthead */}
-        <header className="mb-9 flex flex-col justify-between gap-6 border-b border-white/10 pb-7 md:flex-row md:items-end">
-          <div>
-            <p className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.34em] text-amber-300">
-              <span className="h-px w-8 bg-amber-300" />
-              NEXA GLobal · Client Care
-            </p>
-            <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-300/25 bg-amber-300/[0.08] text-amber-200">
-                <LifeBuoy size={25} />
+  // ===================================================
+  // DATE FORMAT
+  // ===================================================
+  const formatDate = (date) => {
+    if (!date) return "Date unavailable";
+
+    const parsed = new Date(date);
+
+    if (Number.isNaN(parsed.getTime())) {
+      return "Date unavailable";
+    }
+
+    return parsed.toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  };
+
+  // ===================================================
+  // SHARED INPUT STYLE
+  // ===================================================
+  const inputClass =
+    "w-full rounded-xl border border-white/[0.09] bg-[#101322]/90 px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-violet-400/50 focus:ring-2 focus:ring-violet-400/10 disabled:cursor-not-allowed disabled:opacity-50";
+
+  const labelClass =
+    "mb-2 block text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400";
+
+  // ===================================================
+  // MAIN UI
+  // ===================================================
+  return (
+    <main className="relative min-h-screen w-full overflow-hidden bg-[#0d0e19] px-3 pb-12 pt-5 font-sans text-white sm:px-5 sm:pt-7 lg:px-8">
+
+      {/* BACKGROUND GLOW */}
+      <div className="pointer-events-none absolute -right-40 -top-32 h-[420px] w-[420px] rounded-full bg-violet-600/[0.11] blur-[120px]" />
+
+      <div className="pointer-events-none absolute -left-40 top-[430px] h-[420px] w-[420px] rounded-full bg-cyan-500/[0.055] blur-[120px]" />
+
+      <div className="pointer-events-none absolute right-[25%] top-[850px] h-[300px] w-[300px] rounded-full bg-violet-500/[0.045] blur-[110px]" />
+
+      <div className="relative mx-auto max-w-[1440px]">
+
+        {/* =================================================
+            HEADER
+        ================================================= */}
+        <header className="mb-7 overflow-hidden rounded-[26px] border border-white/[0.08] bg-gradient-to-br from-[#1c1c32] via-[#171929] to-[#111522] p-5 shadow-[0_20px_65px_rgba(0,0,0,0.24)] sm:mb-8 sm:p-7">
+
+          <div className="flex flex-col justify-between gap-6 xl:flex-row xl:items-center">
+
+            <div className="min-w-0">
+
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-violet-400/20 bg-violet-400/[0.08] px-3 py-1.5">
+                <Sparkles size={13} className="text-violet-300" />
+
+                <span className="text-[9px] font-extrabold uppercase tracking-[0.23em] text-violet-200">
+                  NEXA GLOBAL · CLIENT CARE
+                </span>
               </div>
-              <div>
-                <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl">
-                  Support <span className="font-light text-slate-400">desk</span>
-                </h1>
-                <p className="mt-1 text-sm text-slate-500">
-                  Send a request and follow the response from our support team.
+
+              <div className="flex items-center gap-4">
+
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-cyan-400/20 bg-cyan-400/[0.08] text-cyan-300 shadow-[0_0_30px_rgba(34,211,238,0.07)]">
+                  <LifeBuoy size={28} />
+                </div>
+
+                <div className="min-w-0">
+                  <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                    Support <span className="text-violet-300">Center</span>
+                  </h1>
+
+                  <p className="mt-1 max-w-xl text-xs leading-5 text-slate-400 sm:text-sm">
+                    We're here to help. Submit your request and track every update from our support team.
+                  </p>
+                </div>
+
+              </div>
+            </div>
+
+            {/* SUPPORT SUMMARY */}
+            <div className="grid grid-cols-3 gap-2 sm:min-w-[350px] sm:gap-3">
+
+              <div className="rounded-2xl border border-white/[0.07] bg-white/[0.035] p-3 sm:p-4">
+                <div className="mb-2 flex items-center gap-1.5 text-slate-400">
+                  <Ticket size={13} />
+                  <span className="text-[9px] font-bold uppercase tracking-wider">
+                    Total
+                  </span>
+                </div>
+
+                <p className="text-2xl font-extrabold text-white tabular-nums">
+                  {userMessages.length}
                 </p>
               </div>
+
+              <div className="rounded-2xl border border-amber-300/10 bg-amber-300/[0.045] p-3 sm:p-4">
+                <div className="mb-2 flex items-center gap-1.5 text-amber-200/80">
+                  <Clock3 size={13} />
+                  <span className="text-[9px] font-bold uppercase tracking-wider">
+                    Pending
+                  </span>
+                </div>
+
+                <p className="text-2xl font-extrabold text-amber-200 tabular-nums">
+                  {pendingCount}
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-emerald-300/10 bg-emerald-300/[0.045] p-3 sm:p-4">
+                <div className="mb-2 flex items-center gap-1.5 text-emerald-300/80">
+                  <CheckCircle2 size={13} />
+                  <span className="text-[9px] font-bold uppercase tracking-wider">
+                    Resolved
+                  </span>
+                </div>
+
+                <p className="text-2xl font-extrabold text-emerald-300 tabular-nums">
+                  {resolvedCount}
+                </p>
+              </div>
+
             </div>
           </div>
-          <div className="flex flex-wrap gap-5 text-xs">
-            <div className="border-l border-amber-300/60 pl-3">
-              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">Your tickets</p>
-              <p className="mt-1 text-2xl font-semibold text-white">{userMessages.length}</p>
-            </div>
-            <div className="border-l border-amber-300/60 pl-3">
-              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">Awaiting reply</p>
-              <p className="mt-1 text-2xl font-semibold text-amber-200">{pendingCount}</p>
-            </div>
-            <div className="border-l border-emerald-300/60 pl-3">
-              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">Resolved</p>
-              <p className="mt-1 text-2xl font-semibold text-emerald-300">{resolvedCount}</p>
-            </div>
+
+          <div className="mt-6 h-px bg-gradient-to-r from-violet-400/40 via-cyan-400/20 to-transparent" />
+
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[10px] font-semibold text-slate-400">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck size={13} className="text-emerald-400" />
+              Secure Support Requests
+            </span>
+
+            <span className="inline-flex items-center gap-1.5">
+              <Headphones size={13} className="text-cyan-300" />
+              Dedicated Client Assistance
+            </span>
           </div>
+
         </header>
 
-        <div className="grid gap-8 xl:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)]">
-          {/* New ticket workspace */}
+        {/* =================================================
+            MAIN GRID
+        ================================================= */}
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+
+          {/* =================================================
+              CREATE SUPPORT TICKET
+          ================================================= */}
           <section className="min-w-0">
-            <div className="mb-5 flex items-center justify-between">
+
+            <div className="mb-4 flex items-center justify-between gap-3">
+
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-amber-300">New conversation</p>
-                <h2 className="mt-1 text-xl font-semibold">Create a support ticket</h2>
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-cyan-300">
+                  New Conversation
+                </p>
+
+                <h2 className="mt-1 text-xl font-extrabold text-white sm:text-2xl">
+                  Create Support Ticket
+                </h2>
+
+                <p className="mt-1 text-xs text-slate-500">
+                  Describe your issue and our team will assist you.
+                </p>
               </div>
-              <span className="rounded-full border border-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                Secure request
+
+              <span className="hidden items-center gap-1.5 rounded-full border border-emerald-400/15 bg-emerald-400/[0.06] px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-emerald-300 sm:inline-flex">
+                <ShieldCheck size={13} />
+                Secure
               </span>
+
             </div>
 
             <form
               onSubmit={handleSubmit}
-              className="relative overflow-hidden border border-white/10 bg-[#0d141f] shadow-[0_24px_80px_rgba(0,0,0,0.24)]"
+              className="relative overflow-hidden rounded-[24px] border border-white/[0.09] bg-gradient-to-b from-[#191b2c] to-[#111421] shadow-[0_20px_60px_rgba(0,0,0,0.22)]"
             >
-              <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-6">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-300 text-[#151109]">
-                    <Ticket size={18} />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold">Ticket details</p>
-                    <p className="text-[10px] text-slate-500">Fields marked * are required</p>
-                  </div>
+
+              {/* FORM HEADER */}
+              <div className="flex items-center gap-3 border-b border-white/[0.07] px-4 py-4 sm:px-6">
+
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-violet-400/20 bg-violet-400/10 text-violet-300">
+                  <Ticket size={19} />
                 </div>
-                <span className="font-mono text-[10px] text-slate-600">GW / HELP</span>
+
+                <div>
+                  <h3 className="text-sm font-bold text-white">
+                    Ticket Information
+                  </h3>
+
+                  <p className="mt-0.5 text-[10px] text-slate-500">
+                    Required fields are marked with *
+                  </p>
+                </div>
+
+                <span className="ml-auto font-mono text-[9px] font-bold tracking-wider text-slate-600">
+                  NEXA / HELP
+                </span>
+
               </div>
 
-              <div className="space-y-5 p-5 sm:p-6">
+              <div className="space-y-5 p-4 sm:p-6">
+
+                {/* USER INFORMATION */}
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block">
-                    <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">User ID</span>
+
+                  <label className="block min-w-0">
+                    <span className={labelClass}>
+                      <UserRound size={12} className="mr-1 inline" />
+                      User ID
+                    </span>
+
                     <input
                       type="text"
                       value={user?.userId || ""}
                       readOnly
-                      className="w-full cursor-not-allowed rounded-lg border border-white/[0.07] bg-[#080d15] px-3 py-3 font-mono text-sm text-slate-500 outline-none"
+                      className={`${inputClass} cursor-not-allowed font-mono text-cyan-300`}
                     />
                   </label>
-                  <label className="block">
-                    <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Email</span>
+
+                  <label className="block min-w-0">
+                    <span className={labelClass}>
+                      <Mail size={12} className="mr-1 inline" />
+                      Email Address
+                    </span>
+
                     <input
                       type="text"
                       value={user?.email || "Not available"}
                       readOnly
-                      className="w-full cursor-not-allowed rounded-lg border border-white/[0.07] bg-[#080d15] px-3 py-3 text-sm text-slate-500 outline-none"
+                      className={`${inputClass} cursor-not-allowed text-slate-400`}
                     />
                   </label>
+
                 </div>
 
+                {/* WALLET ADDRESS */}
                 <label className="block">
-                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Wallet address <span className="font-normal normal-case tracking-normal text-slate-600">(optional)</span></span>
+                  <span className={labelClass}>
+                    <Wallet size={12} className="mr-1 inline" />
+                    Wallet Address
+                    <span className="ml-1 font-normal normal-case tracking-normal text-slate-500">
+                      (Optional)
+                    </span>
+                  </span>
+
                   <input
                     type="text"
                     value={walletAddress}
                     onChange={(e) => setWalletAddress(e.target.value)}
                     placeholder="Enter the related wallet address"
                     disabled={loading}
-                    className="w-full rounded-lg border border-white/10 bg-[#080d15] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-amber-300/60"
+                    className={inputClass}
                   />
                 </label>
 
+                {/* MESSAGE */}
                 <label className="block">
-                  <span className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
-                    <span>Describe your issue <span className="text-rose-300">*</span></span>
-                    <span className="font-normal tracking-normal text-slate-600">{message.length} characters</span>
+                  <span className="mb-2 flex items-center justify-between gap-2">
+                    <span className={labelClass.replace("mb-2 block", "")}>
+                      Describe Your Issue <span className="text-rose-400">*</span>
+                    </span>
+
+                    <span className="text-[10px] tabular-nums text-slate-500">
+                      {message.length} characters
+                    </span>
                   </span>
+
                   <textarea
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
@@ -250,162 +521,325 @@ const Support = () => {
                     rows={7}
                     required
                     disabled={loading}
-                    className="w-full resize-y rounded-lg border border-white/10 bg-[#080d15] px-4 py-3 text-sm leading-6 text-white outline-none transition placeholder:text-slate-600 focus:border-amber-300/60"
+                    className={`${inputClass} min-h-[160px] resize-y leading-6`}
                   />
                 </label>
 
+                {/* ADDITIONAL INFORMATION */}
                 <label className="block">
-                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Additional information <span className="font-normal normal-case tracking-normal text-slate-600">(optional)</span></span>
+                  <span className={labelClass}>
+                    Additional Information
+                    <span className="ml-1 font-normal normal-case tracking-normal text-slate-500">
+                      (Optional)
+                    </span>
+                  </span>
+
                   <input
                     type="text"
                     value={optional}
                     onChange={(e) => setOptional(e.target.value)}
                     placeholder="Reference number or any other useful detail"
                     disabled={loading}
-                    className="w-full rounded-lg border border-white/10 bg-[#080d15] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-amber-300/60"
+                    className={inputClass}
                   />
                 </label>
 
+                {/* ERROR MESSAGE */}
                 {statusMsg.text && statusMsg.type === "error" && (
-                  <div role="alert" className="flex items-start gap-2 border border-rose-400/20 bg-rose-400/[0.07] px-4 py-3 text-sm text-rose-300">
-                    <AlertCircle size={17} className="mt-0.5 shrink-0" />
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2.5 rounded-xl border border-rose-400/20 bg-rose-400/[0.07] px-4 py-3 text-sm text-rose-300"
+                  >
+                    <AlertCircle
+                      size={17}
+                      className="mt-0.5 shrink-0"
+                    />
+
                     <span>{statusMsg.text}</span>
                   </div>
                 )}
 
-                <div className="flex flex-col-reverse gap-3 border-t border-white/[0.08] pt-5 sm:flex-row">
+                {/* BUTTONS */}
+                <div className="flex flex-col-reverse gap-3 border-t border-white/[0.07] pt-5 sm:flex-row">
+
                   <button
                     type="button"
                     onClick={handleReset}
                     disabled={loading}
-                    className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 px-5 py-3 text-xs font-bold uppercase tracking-[0.14em] text-slate-400 transition hover:border-white/25 hover:text-white disabled:opacity-40"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.025] px-5 py-3.5 text-xs font-bold text-slate-300 transition hover:border-violet-300/30 hover:bg-white/[0.05] hover:text-white disabled:opacity-40"
                   >
-                    <RotateCcw size={15} /> Reset fields
+                    <RotateCcw size={15} />
+                    Reset Fields
                   </button>
+
                   <button
                     type="submit"
                     disabled={loading}
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-amber-300 px-5 py-3 text-xs font-black uppercase tracking-[0.16em] text-[#17130a] transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 to-violet-400 px-5 py-3.5 text-xs font-extrabold uppercase tracking-[0.12em] text-white shadow-[0_8px_25px_rgba(139,92,246,0.20)] transition hover:from-violet-400 hover:to-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    <Send size={15} /> {loading ? "Sending ticket..." : "Submit support ticket"}
+                    {loading ? (
+                      <>
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                        Sending Ticket...
+                      </>
+                    ) : (
+                      <>
+                        <Send size={15} />
+                        Submit Support Ticket
+                      </>
+                    )}
                   </button>
+
                 </div>
+
               </div>
-              <div className="h-1 w-full bg-gradient-to-r from-amber-300 via-amber-100/40 to-transparent" />
+
+              <div className="h-1 w-full bg-gradient-to-r from-violet-500 via-cyan-400/70 to-transparent" />
+
             </form>
           </section>
 
-          {/* Ticket history as a vertical case-file rail */}
+          {/* =================================================
+              SUPPORT HISTORY
+          ================================================= */}
           <section className="min-w-0">
-            <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+
+            <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-amber-300">Case archive</p>
-                <h2 className="mt-1 text-xl font-semibold">Your support history</h2>
-                <p className="mt-1 text-xs text-slate-500">Updates and replies appear below each ticket.</p>
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-violet-300">
+                  Ticket Records
+                </p>
+
+                <h2 className="mt-1 text-xl font-extrabold text-white sm:text-2xl">
+                  Support History
+                </h2>
+
+                <p className="mt-1 text-xs text-slate-500">
+                  Track your submitted requests and admin replies.
+                </p>
               </div>
-              <div className="flex flex-wrap gap-1 rounded-lg border border-white/10 bg-[#0d141f] p-1">
-                {[
-                  ["all", "All"],
-                  ["pending", "Pending"],
-                  ["resolved", "Resolved"],
-                  ["rejected", "Rejected"],
-                ].map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => setHistoryFilter(value)}
-                    className={`rounded-md px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition ${
-                      historyFilter === value
-                        ? "bg-white/10 text-amber-200"
-                        : "text-slate-500 hover:text-white"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+
+              <button
+                type="button"
+                onClick={fetchMessages}
+                disabled={fetching}
+                className="inline-flex items-center justify-center gap-2 self-start rounded-xl border border-white/10 bg-[#191b2c] px-4 py-2.5 text-xs font-bold text-slate-300 transition hover:border-cyan-400/30 hover:text-cyan-300 disabled:opacity-50 sm:self-auto"
+              >
+                <RefreshCw
+                  size={14}
+                  className={fetching ? "animate-spin" : ""}
+                />
+                Refresh
+              </button>
+
             </div>
 
-            <div className="relative">
-              <div className="absolute bottom-5 left-[17px] top-5 w-px bg-gradient-to-b from-amber-300/50 via-white/10 to-transparent" />
-              <div className="max-h-[820px] space-y-4 overflow-y-auto pr-1">
-                {fetching ? (
-                  <div className="flex min-h-[240px] items-center justify-center gap-3 text-sm text-amber-200">
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-amber-300/30 border-t-amber-300" />
-                    Loading ticket history...
+            {/* FILTER TABS */}
+            <div className="mb-4 flex flex-wrap gap-1.5 rounded-2xl border border-white/[0.08] bg-[#151827] p-1.5">
+
+              {[
+                ["all", "All Tickets"],
+                ["pending", "Pending"],
+                ["resolved", "Resolved"],
+                ["rejected", "Rejected"]
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setHistoryFilter(value)}
+                  className={`flex-1 rounded-xl px-3 py-2.5 text-[9px] font-extrabold uppercase tracking-wider transition sm:text-[10px] ${
+                    historyFilter === value
+                      ? "bg-gradient-to-r from-violet-500/20 to-cyan-500/10 text-violet-200 shadow-sm"
+                      : "text-slate-500 hover:bg-white/[0.04] hover:text-white"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+
+            </div>
+
+            {/* HISTORY CONTAINER */}
+            <div className="max-h-[900px] space-y-3 overflow-y-auto pr-1">
+
+              {fetching ? (
+
+                <div className="flex min-h-[260px] flex-col items-center justify-center rounded-[22px] border border-white/[0.08] bg-[#151827] text-center">
+
+                  <div className="h-9 w-9 animate-spin rounded-full border-2 border-violet-300/20 border-t-violet-300" />
+
+                  <p className="mt-4 text-sm font-semibold text-violet-200">
+                    Loading Support History
+                  </p>
+
+                  <p className="mt-1 text-xs text-slate-500">
+                    Please wait...
+                  </p>
+
+                </div>
+
+              ) : filteredMessages.length === 0 ? (
+
+                <div className="flex min-h-[260px] flex-col items-center justify-center rounded-[22px] border border-dashed border-white/[0.12] bg-[#151827]/70 px-5 text-center">
+
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-violet-400/15 bg-violet-400/[0.07] text-violet-300">
+                    <MessageSquareText size={26} />
                   </div>
-                ) : filteredMessages.length === 0 ? (
-                  <div className="ml-9 border border-dashed border-white/15 bg-white/[0.02] px-5 py-12 text-center">
-                    <MessageSquareText size={25} className="mx-auto mb-3 text-slate-600" />
-                    <p className="text-sm font-semibold text-slate-300">No tickets in this view</p>
-                    <p className="mt-1 text-xs text-slate-600">Your submitted support requests will appear here.</p>
-                  </div>
-                ) : (
-                  filteredMessages.map((ticket) => {
-                    const meta = statusMeta(ticket.status);
-                    const StatusIcon = meta.Icon;
-                    return (
-                      <article key={ticket._id} className="relative pl-9">
-                        <div className="absolute left-[9px] top-5 z-10 flex h-[17px] w-[17px] items-center justify-center rounded-full border border-amber-300/50 bg-[#080c13]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
-                        </div>
-                        <div className="border border-white/[0.09] bg-[#0d141f] transition hover:border-amber-300/25">
-                          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-4 py-3">
-                            <div className="flex items-center gap-2">
-                              <span className="font-mono text-[10px] text-slate-600">CASE</span>
-                              <span className="text-xs font-semibold text-slate-300">
-                                {ticket._id ? String(ticket._id).slice(-8).toUpperCase() : "SUPPORT"}
-                              </span>
-                            </div>
-                            <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.14em] ${meta.style}`}>
-                              <StatusIcon size={12} /> {meta.label}
-                            </span>
+
+                  <h3 className="mt-4 text-sm font-bold text-white">
+                    No Support Tickets Found
+                  </h3>
+
+                  <p className="mt-1 max-w-xs text-xs leading-5 text-slate-500">
+                    Your submitted support requests will appear here. Create a new ticket if you need assistance.
+                  </p>
+
+                </div>
+
+              ) : (
+
+                filteredMessages.map((ticket) => {
+                  const meta = statusMeta(ticket.status);
+                  const StatusIcon = meta.Icon;
+
+                  return (
+                    <article
+                      key={ticket._id}
+                      className="overflow-hidden rounded-[20px] border border-white/[0.08] bg-gradient-to-br from-[#191b2c] to-[#121522] transition hover:border-violet-400/25"
+                    >
+
+                      {/* TICKET HEADER */}
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-4 py-3.5">
+
+                        <div className="flex items-center gap-2.5">
+
+                          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-violet-400/15 bg-violet-400/[0.08] text-violet-300">
+                            <Ticket size={16} />
                           </div>
 
-                          <div className="p-4">
-                            <div className="mb-3 flex items-center justify-between gap-3">
-                              <p className="text-[10px] uppercase tracking-[0.16em] text-slate-500">Your message</p>
-                              <p className="text-[10px] text-slate-600">
-                                {ticket.createdAt
-                                  ? new Date(ticket.createdAt).toLocaleString("en-IN", {
-                                      timeZone: "Asia/Kolkata",
-                                      day: "2-digit",
-                                      month: "short",
-                                      year: "numeric",
-                                      hour: "2-digit",
-                                      minute: "2-digit",
-                                    })
-                                  : "Date unavailable"}
-                              </p>
-                            </div>
-                            <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-300">
-                              {ticket.message}
+                          <div>
+                            <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                              Ticket ID
                             </p>
 
-                            {ticket.adminReply && (
-                              <div className="mt-5 border-l-2 border-amber-300 bg-amber-300/[0.055] py-3 pl-4 pr-3">
-                                <div className="mb-2 flex items-center gap-2 text-amber-200">
-                                  <ShieldCheck size={15} />
-                                  <span className="text-[10px] font-black uppercase tracking-[0.17em]">Support team reply</span>
-                                  <ArrowUpRight size={13} className="ml-auto opacity-60" />
-                                </div>
-                                <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-300">
-                                  {ticket.adminReply}
-                                </p>
-                              </div>
-                            )}
+                            <p className="mt-0.5 font-mono text-xs font-bold text-slate-200">
+                              {ticket._id
+                                ? String(ticket._id).slice(-8).toUpperCase()
+                                : "SUPPORT"}
+                            </p>
                           </div>
+
                         </div>
-                      </article>
-                    );
-                  })
-                )}
-              </div>
+
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-wider ${meta.style}`}
+                        >
+                          <StatusIcon size={12} />
+                          {meta.label}
+                        </span>
+
+                      </div>
+
+                      {/* TICKET BODY */}
+                      <div className="p-4 sm:p-5">
+
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+
+                          <p className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-cyan-300">
+                            Your Message
+                          </p>
+
+                          <p className="text-[10px] text-slate-500">
+                            {formatDate(ticket.createdAt)}
+                          </p>
+
+                        </div>
+
+                        <div className="rounded-xl border border-white/[0.06] bg-[#0e1120]/70 p-3.5">
+                          <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-300">
+                            {ticket.message}
+                          </p>
+                        </div>
+
+                        {/* ADMIN REPLY */}
+                        {ticket.adminReply && (
+                          <div className="mt-4 overflow-hidden rounded-xl border border-cyan-400/15 bg-cyan-400/[0.045]">
+
+                            <div className="flex items-center gap-2 border-b border-cyan-400/10 px-3.5 py-3">
+
+                              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-400/10 text-cyan-300">
+                                <ShieldCheck size={15} />
+                              </div>
+
+                              <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-cyan-200">
+                                Support Team Reply
+                              </span>
+
+                              <ArrowUpRight
+                                size={14}
+                                className="ml-auto text-cyan-300/60"
+                              />
+
+                            </div>
+
+                            <div className="p-3.5">
+                              <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-300">
+                                {ticket.adminReply}
+                              </p>
+                            </div>
+
+                          </div>
+                        )}
+
+                        {!ticket.adminReply && (
+                          <div className="mt-4 flex items-center gap-2 rounded-xl border border-amber-300/10 bg-amber-300/[0.04] px-3.5 py-3">
+                            <Clock3
+                              size={14}
+                              className="shrink-0 text-amber-300"
+                            />
+
+                            <p className="text-[10px] font-medium text-amber-200/80">
+                              Waiting for support team response.
+                            </p>
+                          </div>
+                        )}
+
+                      </div>
+
+                    </article>
+                  );
+                })
+
+              )}
+
             </div>
+
+            {/* HISTORY FOOTER */}
+            {!fetching && userMessages.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-[#151827] px-4 py-3">
+
+                <p className="text-[10px] font-semibold text-slate-400">
+                  Showing {filteredMessages.length} of {userMessages.length} tickets
+                </p>
+
+                <p className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-300">
+                  <CheckCircle2 size={12} />
+                  Support Records
+                </p>
+
+              </div>
+            )}
+
           </section>
+
         </div>
+
       </div>
 
+      {/* =================================================
+          SUCCESS MODAL
+      ================================================= */}
       {submittedMessage && (
         <SuccessModal
           isOpen={showModal}
@@ -414,6 +848,7 @@ const Support = () => {
           customMessage="We've received your message. Our support team will review it and get back to you shortly."
         />
       )}
+
     </main>
   );
 };

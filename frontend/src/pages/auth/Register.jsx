@@ -563,43 +563,45 @@ const Register = () => {
           .gw-register *,.gw-register *:before,.gw-register *:after{transition-duration:.01ms!important;animation-duration:.01ms!important}
         }
 
+
+        /* Single-panel registration layout: hero panel removed */
+        .gw-register{
+          min-height:100vh;padding:clamp(16px,3vw,38px);
+          align-items:center;justify-content:center;
+        }
+        .gw-reg-shell{
+          display:block;width:min(900px,100%);min-height:0;
+          grid-template-columns:minmax(0,1fr);
+          border:1px solid rgba(174,148,255,.24);border-radius:25px;overflow:hidden;
+          background:rgba(11,9,27,.9);
+          box-shadow:0 30px 100px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.035);
+        }
+        .gw-reg-main{
+          width:100%;min-width:0;padding:clamp(24px,5vw,58px);
+          background:radial-gradient(ellipse at 90% 5%,rgba(132,94,255,.10),transparent 38%),
+            radial-gradient(ellipse at 10% 100%,rgba(19,150,179,.10),transparent 42%);
+        }
+        .gw-reg-topline{margin-bottom:30px}
+        .gw-reg-heading{margin-bottom:28px}
+        .gw-reg-heading h2{font-size:clamp(34px,4vw,48px)}
+        .gw-reg-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}
+        .gw-reg-field.full,.gw-reg-submit{grid-column:1/-1}
+        @media(max-width:600px){
+          .gw-register{padding:10px}
+          .gw-reg-shell{border-radius:19px}
+          .gw-reg-main{padding:23px 17px 27px}
+          .gw-reg-topline{margin-bottom:22px}
+          .gw-reg-heading{margin-bottom:21px}
+          .gw-reg-form{grid-template-columns:minmax(0,1fr);gap:14px}
+          .gw-reg-field.full,.gw-reg-submit{grid-column:1}
+        }
       `}</style>
 
       <div className="gw-reg-shell">
-        <aside className="gw-reg-aside">
-          <div className="nexa-reg-cosmic" aria-hidden="true">
-            <div className="nexa-reg-orbit"></div>
-            <div className="nexa-reg-planet"></div>
-            <span className="nexa-reg-moon nexa-reg-moon-one"></span>
-            <span className="nexa-reg-moon nexa-reg-moon-two"></span>
-          </div>
-          <div>
-            <Link to="/" className="gw-reg-brand nexa-reg-brand" aria-label="Nexa Global home">
-              <span className="nexa-reg-mark">N<span>.</span></span>
-              <span className="nexa-reg-word">NEXA <b>GLOBAL</b></span>
-            </Link>
-            <div className="gw-reg-aside-copy">
-              <div className="gw-reg-eyebrow">THE NEXA GLOBAL EXPERIENCE</div>
-              <h1>YOUR<br/>JOURNEY.<br/><span>YOUR WORLD.</span></h1>
-              <p>Create your Nexa Global membership and access your connected account experience.</p>
-            </div>
-          </div>
-          <div>
-            <div className="gw-reg-benefits">
-              <div className="gw-reg-benefit"><BadgeCheck size={15}/> Guided account setup</div>
-              <div className="gw-reg-benefit"><Globe2 size={15}/> Global member access</div>
-              <div className="gw-reg-benefit"><ShieldCheck size={15}/> Account awareness</div>
-              <div className="gw-reg-benefit"><Sparkles size={15}/> A fresh experience</div>
-            </div>
-            <div className="gw-reg-aside-foot">Nexa Global · Connect · Explore · Manage</div>
-          </div>
-        </aside>
+
 
         <section className="gw-reg-main">
-          <div className="gw-reg-topline">
-            <Link to="/" className="gw-reg-back"><ArrowLeft size={14}/> Back to home</Link>
-            <span className="gw-reg-step">MEMBER REGISTRATION · 01</span>
-          </div>
+       
 
           <div className="gw-reg-heading">
             <div className="gw-reg-kicker">CREATE YOUR ACCOUNT</div>
