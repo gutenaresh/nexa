@@ -427,6 +427,54 @@ const UserLogin = () => {
           .gw-access-forgot{text-align:right}
         }
 
+        /* Final responsive refinements for phones and tablets */
+        .gw-access-main{min-width:0;}
+        .gw-access-card{min-width:0;}
+        .gw-access-input{min-width:0;}
+        @media(max-width:1024px){
+          .gw-access{grid-template-columns:minmax(0,1fr) minmax(360px,.95fr)}
+          .gw-access-art{padding:28px 24px}
+          .gw-access-main{padding-left:28px;padding-right:28px}
+          .gw-access-card{padding:34px 30px}
+        }
+        @media(max-width:680px){
+          .gw-access{display:flex;flex-direction:column;width:100%;min-height:100vh;min-height:100svh;overflow-x:hidden}
+          .gw-access-art{display:none}
+          .gw-access-main{width:100%;min-height:100vh;min-height:100svh;align-items:flex-start;justify-content:center;padding:76px 18px 30px}
+          .gw-access-back{top:20px;left:18px;font-size:11px}
+          .gw-access-card{width:100%;max-width:460px;margin:auto;padding:25px 21px;border-radius:22px}
+          .gw-access-mobile-brand{margin-bottom:24px}
+          .nexa-access-mark{width:40px;height:40px;font-size:23px;border-radius:12px}
+          .nexa-access-word{font-size:19px}
+          .gw-access-title{margin:4px 0 8px;font-size:clamp(32px,9vw,39px);line-height:1.08}
+          .gw-access-subtitle{margin:0 0 25px;font-size:13px;line-height:1.65}
+          .gw-access-field{margin-bottom:17px}
+          .gw-access-label{font-size:12px;margin-bottom:8px}
+          .gw-access-input{height:58px;padding:0 48px 0 17px;border-radius:15px;font-size:16px}
+          .gw-access-action{right:9px;padding:8px}
+          .gw-access-saved{max-height:150px;border-radius:12px}
+          .gw-access-submit{height:59px;border-radius:15px;font-size:15px}
+          .gw-access-divider{margin:22px 0 15px}
+          .gw-access-register{font-size:11px;line-height:1.7}
+          .gw-access-security{margin-top:20px;font-size:9px;line-height:1.6}
+          .gw-access-error{font-size:11px;padding:11px;border-radius:11px}
+        }
+        @media(max-width:380px){
+          .gw-access-main{padding:70px 13px 22px}
+          .gw-access-card{padding:22px 16px;border-radius:19px}
+          .gw-access-mobile-brand{margin-bottom:20px}
+          .gw-access-input{height:55px;font-size:16px}
+          .gw-access-submit{height:56px}
+          .gw-access-security{align-items:flex-start;text-align:left}
+        }
+        @media(max-height:700px) and (max-width:680px){
+          .gw-access-main{align-items:flex-start;padding-top:65px}
+          .gw-access-card{margin:0 auto}
+          .gw-access-mobile-brand{margin-bottom:16px}
+          .gw-access-subtitle{margin-bottom:18px}
+          .gw-access-security{margin-top:14px}
+        }
+
       `}</style>
 
       <aside className="gw-access-art">

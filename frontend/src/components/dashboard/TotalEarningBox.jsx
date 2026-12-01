@@ -451,12 +451,9 @@
 // };
 
 // export default TotalEarningBox;
-
-
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../../api/axios";
 import { Eye, EyeOff, AlertCircle, TrendingUp, Landmark } from "lucide-react";
-import QuickActions from "./QuickActions";
 
 const getAmount = (...values) => {
   for (const value of values) {
@@ -477,7 +474,7 @@ const formatAmount = (value) =>
     maximumFractionDigits: 2,
   });
 
-const TotalEarningBox = ({ user, onDepositClick }) => {
+const TotalEarningBox = ({ user }) => {
   const userId = user?.userId;
   const [capital, setCapital] = useState(0);
   const [autoCompoundProfit, setAutoCompoundProfit] = useState(0);
@@ -637,8 +634,6 @@ const TotalEarningBox = ({ user, onDepositClick }) => {
           </p>
         </div>
       </div>
-
-      <QuickActions onDepositClick={onDepositClick} />
 
       {packageLoadError && (
         <p className="relative mt-2 text-[10px] text-amber-200/80">

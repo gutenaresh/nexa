@@ -102,9 +102,10 @@ const Register = () => {
   const [searchCountry, setSearchCountry] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [phoneCountry, setPhoneCountry] = useState({ name: "India", dial: "+91", flag: "🇮🇳" });
+  const [phoneCountry, setPhoneCountry] = useState(null);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showModalPassword, setShowModalPassword] = useState(true);
+  const [showModalTrxPassword, setShowModalTrxPassword] = useState(true);
   const [copiedCredential, setCopiedCredential] = useState("");
 
   const copyCredential = async (value, field) => {
@@ -177,6 +178,11 @@ const Register = () => {
   };
 
   const handleCountrySelect = (countryName) => {
+    const matchedDial = nexaDialCodes.find(
+      (item) => item.name.toLowerCase() === countryName.toLowerCase()
+    );
+    // Never silently apply India's +91 to another country.
+    setPhoneCountry(matchedDial || null);
     setFormData((prev) => ({ ...prev, country: countryName }));
     setShowCountryDropdown(false);
     setSearchCountry("");
@@ -199,6 +205,10 @@ const Register = () => {
       setError("Please select your country.");
       return;
     }
+    if (!phoneCountry?.dial) {
+      setError("The calling code for this country is not available yet. Please contact support.");
+      return;
+    }
     if (formData.password.length < 8 || formData.password.length > 30) {
       setError("Password must be between 8 and 30 characters.");
       return;
@@ -209,7 +219,11 @@ const Register = () => {
     }
     setLoading(true);
     try {
-      const res = await api.post("/auth/register", { ...formData, country: phoneCountry.name });
+      const res = await api.post("/auth/register", {
+        ...formData,
+        country: formData.country,
+        mobileCountryCode: phoneCountry?.dial || "",
+      });
       const formattedDate = new Date().toISOString().split("T")[0];
 
       setModalData({
@@ -293,6 +307,11 @@ const Register = () => {
         .gw-reg-sponsor-status{display:flex;align-items:center;gap:6px;margin:7px 0 0 2px;font-size:9px;font-weight:700}
         .gw-reg-sponsor-status.valid{color:#d9bd73}.gw-reg-sponsor-status.invalid{color:#ff8888}.gw-reg-sponsor-status.pending{color:#b9a77d}
         .gw-reg-select-trigger{display:flex;align-items:center;justify-content:space-between;text-align:left;cursor:pointer}
+        .gw-reg-field .gw-reg-select-trigger{padding-left:40px}
+        .gw-reg-field .gw-reg-select-trigger span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .gw-reg-country-menu{border-radius:14px;max-height:260px;overflow:hidden}
+        .gw-reg-country-list{max-height:190px;overflow-y:auto;overscroll-behavior:contain}
+
         .gw-reg-select-trigger.placeholder{color:#716b5d}
         .gw-reg-country-menu{position:absolute;z-index:20;top:calc(100% + 6px);left:0;right:0;padding:8px;border:1px solid var(--line);background:#11120d;box-shadow:0 18px 38px rgba(0,0,0,.55)}
         .gw-reg-country-search{width:100%;height:39px;padding:0 11px;border:1px solid rgba(219,179,85,.2);outline:none;background:#080906;color:#fff;font:11px 'DM Sans'}
@@ -301,16 +320,17 @@ const Register = () => {
         .gw-reg-country-option:hover,.gw-reg-country-option[aria-selected="true"]{background:rgba(216,173,75,.13);color:var(--gold-light)}
         .gw-reg-country-empty{padding:13px;color:var(--muted);font-size:10px}
 
-        .nexa-reg-phone-row{display:grid;grid-template-columns:minmax(145px,.42fr) minmax(0,1fr);gap:10px}
-        .nexa-reg-dial-select{
-          width:100%;min-width:0;height:53px;padding:0 12px;border:1px solid rgba(191,180,220,.16);
-          border-radius:15px;outline:none;background:#0c0d19;color:#f2edff;font:500 12px 'DM Sans';
+        .nexa-reg-phone-row{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px}
+        .nexa-reg-dial-prefix{
+          min-width:0;height:53px;display:flex;align-items:center;justify-content:center;
+          border:1px solid rgba(191,180,220,.16);border-radius:15px;background:#17152b;
+          color:#cbbaff;font:700 14px 'DM Sans';letter-spacing:.02em;
         }
-        .nexa-reg-dial-select:focus{border-color:rgba(153,120,255,.82);box-shadow:0 0 0 4px rgba(132,94,255,.12)}
-        .nexa-reg-mobile{min-width:0;padding-left:18px}
+        .nexa-reg-dial-prefix.is-empty{background:#0c0d19;color:transparent;}
+        .nexa-reg-mobile{min-width:0;padding-left:16px}
         @media(max-width:480px){
-          .nexa-reg-phone-row{grid-template-columns:minmax(115px,.42fr) minmax(0,1fr);gap:8px}
-          .nexa-reg-dial-select{height:51px;padding:0 8px;font-size:11px}
+          .nexa-reg-phone-row{grid-template-columns:76px minmax(0,1fr);gap:8px}
+          .nexa-reg-dial-prefix{height:51px;font-size:13px}
           .nexa-reg-mobile{padding-left:13px}
         }
         .gw-reg-submit{grid-column:1/-1;width:100%;height:49px;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:3px;border:0;border-radius:3px;background:linear-gradient(110deg,#f8e6aa,#d8ad4b 55%,#a97625);color:#171104;font:900 10px 'DM Sans';letter-spacing:.16em;text-transform:uppercase;cursor:pointer;box-shadow:0 9px 28px rgba(216,173,75,.13);transition:filter .2s,transform .2s}
@@ -683,23 +703,65 @@ const Register = () => {
               </div>
             </div>
 
+            <div className="gw-reg-field full" ref={countryRef}>
+              <label htmlFor="gw-country-search">Country</label>
+              <div className="gw-reg-input-wrap">
+                <Globe2 className="gw-reg-field-icon" size={16} />
+                <button
+                  type="button"
+                  className={`gw-reg-select-trigger ${!formData.country ? "placeholder" : ""}`}
+                  aria-expanded={showCountryDropdown}
+                  aria-controls="gw-country-options"
+                  onClick={() => setShowCountryDropdown((open) => !open)}
+                >
+                  <span>{formData.country || "Select your country"}</span>
+                  <ChevronDown size={16} />
+                </button>
+              </div>
+
+              {showCountryDropdown && (
+                <div className="gw-reg-country-menu">
+                  <input
+                    id="gw-country-search"
+                    className="gw-reg-country-search"
+                    type="search"
+                    value={searchCountry}
+                    onChange={(event) => setSearchCountry(event.target.value)}
+                    placeholder="Search country..."
+                    autoComplete="off"
+                    autoFocus
+                  />
+                  <div className="gw-reg-country-list" id="gw-country-options" role="listbox">
+                    {filteredCountries.length > 0 ? (
+                      filteredCountries.map((country) => (
+                        <button
+                          key={country}
+                          type="button"
+                          role="option"
+                          aria-selected={formData.country === country}
+                          className="gw-reg-country-option"
+                          onClick={() => handleCountrySelect(country)}
+                        >
+                          {country}
+                        </button>
+                      ))
+                    ) : (
+                      <div className="gw-reg-country-empty">No countries found</div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <div className="gw-reg-field full">
               <label htmlFor="gw-mobile">Phone</label>
               <div className="nexa-reg-phone-row">
-                <select
-                  className="nexa-reg-dial-select"
-                  aria-label="Country calling code"
-                  value={phoneCountry.dial}
-                  onChange={(event) => {
-                    const selected = nexaDialCodes.find((item) => item.dial === event.target.value) || nexaDialCodes[0];
-                    setPhoneCountry(selected);
-                    setFormData((prev) => ({ ...prev, country: selected.name }));
-                  }}
+                <div
+                  className={`nexa-reg-dial-prefix ${!phoneCountry?.dial ? "is-empty" : ""}`}
+                  aria-label={phoneCountry?.dial ? `Country calling code ${phoneCountry.dial}` : "Select a country to show its calling code"}
                 >
-                  {nexaDialCodes.map((item) => (
-                    <option key={`${item.name}-${item.dial}`} value={item.dial}>{item.flag} {item.dial} {item.name}</option>
-                  ))}
-                </select>
+                  {phoneCountry?.dial || ""}
+                </div>
                 <input
                   id="gw-mobile"
                   className="gw-reg-input nexa-reg-mobile"
@@ -809,6 +871,25 @@ const Register = () => {
                   <button type="button" onClick={() => copyCredential(modalData.password, "password")} aria-label="Copy password">
                     {copiedCredential === "password" ? <Check size={18}/> : <Copy size={18}/>}
                     <span>{copiedCredential === "password" ? "Copied" : "Copy"}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="nexa-credential">
+                <label>Transaction Password</label>
+                <div className="nexa-credential-value">
+                  <strong>
+                    {showModalTrxPassword
+                      ? modalData.trxPassword
+                      : "••••••••"}
+                  </strong>
+                  <button
+                    type="button"
+                    onClick={() => copyCredential(modalData.trxPassword, "trxPassword")}
+                    aria-label="Copy transaction password"
+                  >
+                    {copiedCredential === "trxPassword" ? <Check size={18}/> : <Copy size={18}/>}
+                    <span>{copiedCredential === "trxPassword" ? "Copied" : "Copy"}</span>
                   </button>
                 </div>
               </div>

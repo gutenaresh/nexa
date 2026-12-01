@@ -154,7 +154,135 @@ const ForgotPassword = () => {
         @media(prefers-reduced-motion:reduce){
           .gw-forgot *,.gw-forgot *:before,.gw-forgot *:after{transition-duration:.01ms!important;animation-duration:.01ms!important}
         }
-      `}</style>
+        /* NEXA GLOBAL violet-cosmic theme + responsive refinements */
+        .gw-forgot{
+          --gold:#9874ff;--gold-light:#e9ddff;--gold-deep:#5f42c9;
+          min-height:100vh;min-height:100svh;color:#f5f1ff;
+          background:
+            radial-gradient(ellipse at 10% 8%,rgba(96,39,190,.42),transparent 42%),
+            radial-gradient(ellipse at 94% 92%,rgba(19,155,184,.22),transparent 40%),
+            linear-gradient(125deg,#1b1040 0%,#0a071b 55%,#080617 100%);
+        }
+        .gw-forgot:before{
+          background:
+            radial-gradient(ellipse at 16% 25%,rgba(117,55,220,.30),transparent 42%),
+            radial-gradient(ellipse at 85% 78%,rgba(27,172,194,.16),transparent 40%),
+            radial-gradient(circle at 25% 12%,rgba(255,255,255,.42) 1px,transparent 2px),
+            radial-gradient(circle at 70% 22%,rgba(255,255,255,.30) 1px,transparent 2px);
+        }
+        .gw-forgot-art{
+          border-right-color:rgba(173,145,255,.18);
+          background:
+            radial-gradient(ellipse at 25% 25%,rgba(85,37,179,.42),transparent 52%),
+            radial-gradient(ellipse at 85% 90%,rgba(17,150,177,.18),transparent 43%),
+            linear-gradient(145deg,#21104a,#0a071b 72%,#070615);
+        }
+        .gw-forgot-art:before{
+          border-color:rgba(139,111,255,.19);
+          box-shadow:0 0 0 30px rgba(139,111,255,.035),0 0 0 75px rgba(139,111,255,.025),0 0 0 125px rgba(139,111,255,.016);
+        }
+        .gw-forgot-art:after{
+          opacity:.11;background-image:radial-gradient(rgba(255,255,255,.8) .7px,transparent .9px);
+          background-size:37px 37px;
+        }
+        .gw-forgot-emblem{
+          border-color:rgba(184,158,255,.55);
+          background:radial-gradient(circle at 40% 30%,#39216f,#171331 66%,#090719);
+          box-shadow:0 0 75px rgba(116,75,255,.22),inset 0 0 45px rgba(129,91,255,.16);
+        }
+        .gw-forgot-emblem:before,.gw-forgot-emblem:after{border-color:rgba(139,111,255,.3)}
+        .gw-forgot-emblem svg{color:#b49aff;filter:drop-shadow(0 0 17px rgba(129,91,255,.45))}
+        .gw-forgot-kicker{color:#a88dff}
+        .gw-forgot-art h1{color:#f7f3ff}
+        .gw-forgot-gold{
+          background:linear-gradient(100deg,#c5a6ff,#7d8fff);
+          background-clip:text;-webkit-background-clip:text;color:transparent;
+        }
+        .gw-forgot-art-copy{color:#c3badb}
+        .gw-forgot-art-foot{color:#8d83aa}
+        .gw-forgot-art-foot svg{color:#5de1f4}
+        .gw-forgot-main{
+          background:radial-gradient(ellipse at 85% 95%,rgba(17,154,180,.14),transparent 42%);
+          padding:70px clamp(22px,5vw,76px);
+        }
+        .gw-forgot-back{color:#aaa1c4}
+        .gw-forgot-back:hover{color:#e9ddff}
+        .gw-forgot-card{
+          max-width:560px;padding:44px 48px;border:1px solid rgba(170,146,255,.27);
+          border-radius:26px;background:rgba(17,17,34,.88);
+          box-shadow:0 28px 90px rgba(0,0,0,.40),inset 0 1px rgba(255,255,255,.035);
+          backdrop-filter:blur(18px);
+        }
+        .gw-forgot-tag{
+          border:1px solid rgba(164,139,255,.28);border-radius:999px;
+          color:#cbbaff;background:rgba(119,82,222,.1);letter-spacing:.13em;
+        }
+        .gw-forgot-tag:before{background:#5de1f4;box-shadow:0 0 12px #5de1f4}
+        .gw-forgot-title{color:#f6f2ff}
+        .gw-forgot-subtitle{color:#c1bad2;font-size:14px;line-height:1.75}
+        .gw-forgot-info{
+          border:1px solid rgba(164,139,255,.2);border-radius:13px;
+          background:rgba(119,82,222,.09);color:#c6bfdc;font-size:12px;padding:14px 15px;
+        }
+        .gw-forgot-info svg{color:#5de1f4}
+        .gw-forgot-alert{border-radius:12px;font-size:12px;padding:13px 15px}
+        .gw-forgot-alert.error{border-color:rgba(255,111,120,.3);background:rgba(160,42,70,.13);color:#ffc4cb}
+        .gw-forgot-alert.success{border-color:rgba(93,225,244,.3);background:rgba(33,155,176,.1);color:#b8f4fa}
+        .gw-forgot-label{color:#d4d0e3;font-size:12px;letter-spacing:.04em}
+        .gw-forgot-input-icon{color:#9d82ff}
+        .gw-forgot-input{
+          height:64px;padding-left:20px;border:1px solid rgba(191,180,220,.18);
+          border-radius:17px;background:#0c0d19;color:#f7f3ff;font-size:15px;
+        }
+        .gw-forgot-input:focus{
+          border-color:rgba(153,120,255,.8);box-shadow:0 0 0 4px rgba(132,94,255,.12);background:#101020;
+        }
+        .gw-forgot-submit{
+          min-height:64px;height:auto;padding:14px 18px;border:1px solid rgba(198,181,255,.35);
+          border-radius:17px;background:linear-gradient(110deg,#8962ff,#5b3de3);color:#fff;
+          font:700 14px 'DM Sans';letter-spacing:.04em;
+          box-shadow:0 12px 32px rgba(99,65,224,.28),inset 0 1px rgba(255,255,255,.2);
+        }
+        .gw-forgot-submit:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}
+        .gw-forgot-bottom{color:#aaa2bd;font-size:12px}
+        .gw-forgot-bottom a{color:#b59aff}
+        .gw-forgot-security{color:#9189a8;font-size:11px}
+        .gw-forgot-security svg{color:#5de1f4}
+        @media(max-width:760px){
+          .gw-forgot{display:flex;flex-direction:column;min-height:100svh}
+          .gw-forgot-art{display:none}
+          .gw-forgot-main{min-height:100svh;padding:76px 20px 34px;align-items:center}
+          .gw-forgot-back{top:21px;left:20px;font-size:12px}
+          .gw-forgot-mobile-logo{display:flex;justify-content:center;margin-bottom:25px}
+          .gw-forgot-mobile-logo a{
+            display:block;width:min(220px,68vw);padding:10px 13px;text-align:center;
+            border:1px solid rgba(164,139,255,.25);border-radius:14px;background:rgba(12,10,30,.8);
+          }
+          .gw-forgot-mobile-logo img{display:block;width:100%;height:auto}
+          .gw-forgot-card{max-width:520px;padding:30px 25px;border-radius:23px}
+          .gw-forgot-title{font-size:clamp(34px,9vw,42px);margin-top:19px}
+          .gw-forgot-subtitle{font-size:13px;margin-bottom:22px}
+          .gw-forgot-info{font-size:11px;padding:12px}
+          .gw-forgot-field{margin-bottom:17px}
+          .gw-forgot-label{font-size:12px}
+          .gw-forgot-input{height:58px;font-size:16px;border-radius:15px}
+          .gw-forgot-submit{min-height:60px;border-radius:15px;font-size:12px}
+          .gw-forgot-security{margin-top:20px;text-align:center;line-height:1.5}
+        }
+        @media(max-width:380px){
+          .gw-forgot-main{padding:72px 14px 25px}
+          .gw-forgot-card{padding:25px 18px;border-radius:19px}
+          .gw-forgot-mobile-logo{margin-bottom:20px}
+          .gw-forgot-tag{font-size:7px;letter-spacing:.09em}
+          .gw-forgot-title{font-size:33px}
+          .gw-forgot-input{height:56px}
+          .gw-forgot-submit{min-height:58px;font-size:11px}
+        }
+        @media(prefers-reduced-motion:reduce){
+          .gw-forgot *,.gw-forgot *:before,.gw-forgot *:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+        }
+      `}
+      </style>
 
       <aside className="gw-forgot-art">
         <Link to="/" className="gw-forgot-logo" aria-label="NEXA GLobal home">

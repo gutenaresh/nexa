@@ -160,7 +160,134 @@ const ResetPassword = () => {
         @media(prefers-reduced-motion:reduce){
           .gw-reset *,.gw-reset *:before,.gw-reset *:after{transition-duration:.01ms!important;animation-duration:.01ms!important}
         }
-      `}</style>
+        /* NEXA GLOBAL violet-cosmic theme + responsive refinements */
+        .gw-reset{
+          --gold:#9874ff;--gold-light:#e9ddff;--gold-deep:#5f42c9;
+          min-height:100vh;min-height:100svh;
+          background:
+            radial-gradient(ellipse at 10% 8%,rgba(96,39,190,.42),transparent 42%),
+            radial-gradient(ellipse at 94% 92%,rgba(19,155,184,.22),transparent 40%),
+            linear-gradient(125deg,#1b1040 0%,#0a071b 55%,#080617 100%);
+          color:#f5f1ff;
+        }
+        .gw-reset:before{
+          background:
+            radial-gradient(ellipse at 16% 25%,rgba(117,55,220,.30),transparent 42%),
+            radial-gradient(ellipse at 85% 78%,rgba(27,172,194,.16),transparent 40%),
+            radial-gradient(circle at 25% 12%,rgba(255,255,255,.42) 1px,transparent 2px),
+            radial-gradient(circle at 70% 22%,rgba(255,255,255,.30) 1px,transparent 2px);
+        }
+        .gw-reset-art{
+          border-right-color:rgba(173,145,255,.18);
+          background:
+            radial-gradient(ellipse at 25% 25%,rgba(85,37,179,.42),transparent 52%),
+            radial-gradient(ellipse at 85% 90%,rgba(17,150,177,.18),transparent 43%),
+            linear-gradient(145deg,#21104a,#0a071b 72%,#070615);
+        }
+        .gw-reset-art:before{
+          border-color:rgba(139,111,255,.19);
+          box-shadow:0 0 0 30px rgba(139,111,255,.035),0 0 0 75px rgba(139,111,255,.025),0 0 0 125px rgba(139,111,255,.016);
+        }
+        .gw-reset-art:after{
+          opacity:.11;background-image:radial-gradient(rgba(255,255,255,.8) .7px,transparent .9px);
+          background-size:37px 37px;
+        }
+        .gw-reset-emblem{
+          border:1px solid rgba(184,158,255,.55);
+          background:radial-gradient(circle at 40% 30%,#39216f,#171331 66%,#090719);
+          box-shadow:0 0 75px rgba(116,75,255,.22),inset 0 0 45px rgba(129,91,255,.16);
+        }
+        .gw-reset-emblem:before,.gw-reset-emblem:after{border-color:rgba(139,111,255,.3)}
+        .gw-reset-emblem svg{color:#b49aff;filter:drop-shadow(0 0 17px rgba(129,91,255,.45))}
+        .gw-reset-kicker{color:#a88dff}
+        .gw-reset-art h1{color:#f7f3ff}
+        .gw-reset-gold{
+          background:linear-gradient(100deg,#c5a6ff,#7d8fff);
+          background-clip:text;-webkit-background-clip:text;color:transparent;
+        }
+        .gw-reset-art-copy{color:#c3badb}
+        .gw-reset-art-foot{color:#8d83aa}
+        .gw-reset-art-foot svg{color:#5de1f4}
+        .gw-reset-main{
+          background:radial-gradient(ellipse at 85% 95%,rgba(17,154,180,.14),transparent 42%);
+          padding:70px clamp(22px,5vw,76px);
+        }
+        .gw-reset-back{color:#aaa1c4}
+        .gw-reset-back:hover{color:#e9ddff}
+        .gw-reset-card{
+          max-width:560px;padding:44px 48px;border:1px solid rgba(170,146,255,.27);
+          border-radius:26px;background:rgba(17,17,34,.88);
+          box-shadow:0 28px 90px rgba(0,0,0,.40),inset 0 1px rgba(255,255,255,.035);
+          backdrop-filter:blur(18px);
+        }
+        .gw-reset-tag{
+          border:1px solid rgba(164,139,255,.28);border-radius:999px;
+          color:#cbbaff;background:rgba(119,82,222,.1);letter-spacing:.13em;
+        }
+        .gw-reset-tag:before{background:#5de1f4;box-shadow:0 0 12px #5de1f4}
+        .gw-reset-title{color:#f6f2ff}
+        .gw-reset-subtitle{color:#c1bad2;font-size:14px;line-height:1.75}
+        .gw-reset-label{color:#d4d0e3;font-size:12px;letter-spacing:.04em}
+        .gw-reset-input-icon{color:#9d82ff}
+        .gw-reset-input{
+          height:64px;padding-left:20px;border:1px solid rgba(191,180,220,.18);
+          border-radius:17px;background:#0c0d19;color:#f7f3ff;font-size:15px;
+        }
+        .gw-reset-input:focus{
+          border-color:rgba(153,120,255,.8);box-shadow:0 0 0 4px rgba(132,94,255,.12);background:#101020;
+        }
+        .gw-reset-eye{color:#aaa0c5;min-width:40px;min-height:40px}
+        .gw-reset-eye:hover{color:#e9ddff}
+        .gw-reset-hint{color:#9890ad;font-size:11px}
+        .gw-reset-alert{border-radius:12px;font-size:12px;padding:13px 15px}
+        .gw-reset-alert.error{border-color:rgba(255,111,120,.3);background:rgba(160,42,70,.13);color:#ffc4cb}
+        .gw-reset-alert.success{border-color:rgba(93,225,244,.3);background:rgba(33,155,176,.1);color:#b8f4fa}
+        .gw-reset-submit{
+          min-height:64px;height:auto;padding:14px 18px;border:1px solid rgba(198,181,255,.35);
+          border-radius:17px;background:linear-gradient(110deg,#8962ff,#5b3de3);color:#fff;
+          font:700 14px 'DM Sans';letter-spacing:.04em;
+          box-shadow:0 12px 32px rgba(99,65,224,.28),inset 0 1px rgba(255,255,255,.2);
+        }
+        .gw-reset-submit:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}
+        .gw-reset-bottom{color:#aaa2bd;font-size:12px}
+        .gw-reset-bottom a{color:#b59aff}
+        .gw-reset-security{color:#9189a8;font-size:11px}
+        .gw-reset-security svg{color:#5de1f4}
+        @media(max-width:760px){
+          .gw-reset{display:flex;flex-direction:column;min-height:100svh}
+          .gw-reset-art{display:none}
+          .gw-reset-main{min-height:100svh;padding:76px 20px 34px;align-items:center}
+          .gw-reset-back{top:21px;left:20px;font-size:12px}
+          .gw-reset-mobile-logo{display:flex;justify-content:center;margin-bottom:25px}
+          .gw-reset-mobile-logo a{
+            display:block;width:min(220px,68vw);padding:10px 13px;text-align:center;
+            border:1px solid rgba(164,139,255,.25);border-radius:14px;
+            background:rgba(12,10,30,.8);
+          }
+          .gw-reset-mobile-logo img{display:block;width:100%;height:auto}
+          .gw-reset-card{max-width:520px;padding:30px 25px;border-radius:23px}
+          .gw-reset-title{font-size:clamp(34px,9vw,42px);margin-top:19px}
+          .gw-reset-subtitle{font-size:13px;margin-bottom:24px}
+          .gw-reset-field{margin-bottom:17px}
+          .gw-reset-label{font-size:12px}
+          .gw-reset-input{height:58px;font-size:16px;border-radius:15px}
+          .gw-reset-submit{min-height:60px;border-radius:15px;font-size:13px}
+          .gw-reset-security{margin-top:20px;text-align:center;line-height:1.5}
+        }
+        @media(max-width:380px){
+          .gw-reset-main{padding:72px 14px 25px}
+          .gw-reset-card{padding:25px 18px;border-radius:19px}
+          .gw-reset-mobile-logo{margin-bottom:20px}
+          .gw-reset-tag{font-size:7px;letter-spacing:.09em}
+          .gw-reset-title{font-size:33px}
+          .gw-reset-input{height:56px}
+          .gw-reset-submit{min-height:58px;font-size:12px}
+        }
+        @media(prefers-reduced-motion:reduce){
+          .gw-reset *,.gw-reset *:before,.gw-reset *:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+        }
+      `}
+      </style>
 
       <aside className="gw-reset-art">
         <Link to="/" className="gw-reset-logo" aria-label="NEXA GLobal home">

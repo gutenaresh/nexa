@@ -277,144 +277,192 @@ router.post(
                 'https://nexaglobal.net'
             ).replace(/\/+$/, '');
 
-            sendEmail({
-                email: user.email,
+           
+// Escape user-provided values before inserting them into HTML
+const escapeHtml = (value) =>
+    String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
 
-                subject:
-                    '🎉 Welcome to NEXA GLobal – Your Account is Ready!',
+const safeName = escapeHtml(user.name);
+const safeEmail = escapeHtml(user.email);
+const safeUserId = escapeHtml(user.userId);
+const safePassword = escapeHtml(password);
+const safeTxPassword = escapeHtml(txPassword);
+const loginUrl = `${frontendUrl}/login`;
 
-                html: `
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <meta charset="UTF-8">
-                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                </head>
+sendEmail({
+    email: user.email,
 
-                <body style="margin:0;padding:0;background:#f3f6fb;font-family:Arial,Helvetica,sans-serif;">
+    subject: "🎉 Welcome to NEXA Global – Your Account is Ready!",
 
-                    <div style="max-width:600px;margin:30px auto;background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 5px 25px rgba(0,0,0,0.07);">
+    html: `
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    </head>
 
-                        <div style="background:linear-gradient(135deg,#071b3a,#0877d1);padding:38px 25px;text-align:center;">
+    <body style="margin:0;padding:0;background:#080617;font-family:Arial,Helvetica,sans-serif;">
 
-                            <h1 style="color:#ffffff;margin:0;font-size:30px;letter-spacing:1px;">
-                                NEXA GLobal
-                            </h1>
+        <div style="max-width:600px;margin:25px auto;background:#111222;border:1px solid #37305e;border-radius:20px;overflow:hidden;">
 
-                            <p style="color:#d7eaff;margin:12px 0 0;font-size:14px;">
-                                Welcome to Your New Journey
-                            </p>
+            <!-- HEADER -->
+            <div style="padding:38px 22px;text-align:center;background:linear-gradient(135deg,#39216f,#171536,#101b35);">
 
-                        </div>
+                <div style="display:inline-block;padding:10px 18px;border:1px solid rgba(190,170,255,.35);border-radius:14px;background:rgba(255,255,255,.06);">
+                    <h1 style="margin:0;color:#ffffff;font-size:29px;letter-spacing:1px;">
+                        NEXA <span style="color:#a991ff;">GLOBAL</span>
+                    </h1>
+                </div>
 
-                        <div style="padding:32px 28px;">
+                <p style="margin:16px 0 0;color:#c9c0e9;font-size:14px;">
+                    Welcome to Your New Journey
+                </p>
 
-                            <h2 style="color:#142b49;font-size:24px;margin:0 0 18px;">
-                                🎉 Welcome, ${user.name}!
-                            </h2>
+                <div style="width:55px;height:3px;margin:20px auto 0;background:linear-gradient(90deg,#8962ff,#5de1f4);border-radius:5px;"></div>
 
-                            <p style="color:#526176;font-size:15px;line-height:1.8;">
-                                Congratulations! Your NEXA GLobal account has been successfully created.
-                            </p>
+            </div>
 
-                            <p style="color:#526176;font-size:15px;line-height:1.8;">
-                                We are delighted to welcome you to our community.
-                                Your account details are provided below.
-                            </p>
+            <!-- BODY -->
+            <div style="padding:30px 25px;">
 
-                            <div style="background:#f1f6fc;border:1px solid #dce8f5;border-radius:10px;padding:22px;margin:25px 0;">
+                <h2 style="margin:0 0 15px;color:#f5f1ff;font-size:24px;">
+                    🎉 Welcome, ${safeName}!
+                </h2>
 
-                                <h3 style="color:#123b68;margin:0 0 18px;font-size:17px;">
-                                    Your Account Information
-                                </h3>
+                <p style="color:#c1bad6;font-size:14px;line-height:1.8;">
+                    Congratulations! Your NEXA Global account has been successfully created.
+                    We are delighted to welcome you to our community.
+                </p>
 
-                                <p style="margin:12px 0;color:#43546a;font-size:14px;">
-                                    <strong>User ID:</strong>
-                                    <span style="color:#0877d1;font-weight:bold;">
-                                        ${user.userId}
-                                    </span>
-                                </p>
+                <!-- ACCOUNT INFORMATION -->
+                <div style="margin:25px 0;padding:22px;border:1px solid #37305e;border-radius:16px;background:#17162d;">
 
-                                <p style="margin:12px 0;color:#43546a;font-size:14px;">
-                                    <strong>Account Name:</strong> ${user.name}
-                                </p>
+                    <h3 style="margin:0 0 20px;color:#bdaaff;font-size:17px;">
+                        Your Account Information
+                    </h3>
 
-                                <p style="margin:12px 0;color:#43546a;font-size:14px;">
-                                    <strong>Email:</strong> ${user.email}
-                                </p>
+                    <p style="margin:13px 0;color:#c5bfd9;font-size:14px;">
+                        <strong style="color:#aaa0c9;">User ID:</strong>
+                        <span style="color:#65dff6;font-weight:bold;">${safeUserId}</span>
+                    </p>
 
-                                <div style="background:#ffffff;border:1px solid #dce8f5;border-radius:8px;padding:16px;margin-top:20px;">
+                    <p style="margin:13px 0;color:#c5bfd9;font-size:14px;">
+                        <strong style="color:#aaa0c9;">Account Name:</strong>
+                        ${safeName}
+                    </p>
 
-                                    <h3 style="color:#123b68;margin:0 0 15px;font-size:16px;">
-                                        Your Login Credentials
-                                    </h3>
+                    <p style="margin:13px 0;color:#c5bfd9;font-size:14px;">
+                        <strong style="color:#aaa0c9;">Email:</strong>
+                        ${safeEmail}
+                    </p>
 
-                                    <p style="margin:12px 0;color:#43546a;font-size:14px;">
-                                        <strong>Login Password:</strong>
-                                        <span style="color:#0877d1;font-weight:bold;">
-                                            ${password}
-                                        </span>
-                                    </p>
+                </div>
 
-                                    <p style="margin:12px 0;color:#43546a;font-size:14px;">
-                                        <strong>Transaction Password:</strong>
-                                        <span style="color:#0877d1;font-weight:bold;">
-                                            ${txPassword}
-                                        </span>
-                                    </p>
+                <!-- LOGIN CREDENTIALS -->
+                <div style="margin:25px 0;padding:22px;border:1px solid rgba(137,98,255,.4);border-radius:16px;background:linear-gradient(145deg,#1b1938,#111222);">
 
-                                </div>
+                    <h3 style="margin:0 0 8px;color:#c3adff;font-size:18px;">
+                        🔐 Your Login Credentials
+                    </h3>
 
-                                <p style="margin:18px 0 0;color:#d97706;font-size:13px;line-height:1.7;">
-                                    🔐 Security Notice: Keep both passwords confidential.
-                                    Never share them with anyone.
-                                </p>
+                    <p style="margin:0 0 20px;color:#aaa2c4;font-size:12px;line-height:1.6;">
+                        Keep these details safe. You will need them to access and use your account.
+                    </p>
 
-                            </div>
-
-                            <div style="text-align:center;margin:30px 0;">
-
-                                <a href="${frontendUrl}/login"
-                                   style="display:inline-block;background:#0877d1;color:#ffffff;text-decoration:none;padding:15px 38px;border-radius:7px;font-size:15px;font-weight:bold;">
-                                    LOGIN TO YOUR ACCOUNT →
-                                </a>
-
-                            </div>
-
-                            <p style="color:#526176;font-size:14px;line-height:1.8;">
-                                If you have any questions or need assistance, please contact our support team.
-                            </p>
-
-                            <p style="color:#142b49;font-size:15px;font-weight:bold;margin-top:25px;">
-                                Best Regards,<br>
-                                NEXA GLobal Team
-                            </p>
-
-                        </div>
-
-                        <div style="background:#071b3a;padding:23px;text-align:center;">
-
-                            <p style="color:#ffffff;font-size:13px;margin:0 0 8px;">
-                                © ${new Date().getFullYear()} NEXA GLobal. All Rights Reserved.
-                            </p>
-
-                            <p style="color:#b8cce3;font-size:12px;margin:0;">
-                                This is an automated account registration email.
-                            </p>
-
-                        </div>
-
+                    <!-- USER ID -->
+                    <div style="margin-bottom:15px;padding:15px;background:#0b0c19;border:1px solid #37305e;border-radius:12px;">
+                        <p style="margin:0 0 8px;color:#a9a0c2;font-size:12px;">
+                            USER ID
+                        </p>
+                        <p style="margin:0;color:#65dff6;font-size:16px;font-weight:bold;overflow-wrap:anywhere;">
+                            ${safeUserId}
+                        </p>
                     </div>
 
-                </body>
-                </html>
-                `
-            }).catch(emailErr => {
-                console.error(
-                    "⚠️ Welcome email failed:",
-                    emailErr.message
-                );
-            });
+                    <!-- LOGIN PASSWORD -->
+                    <div style="margin-bottom:15px;padding:15px;background:#0b0c19;border:1px solid #37305e;border-radius:12px;">
+                        <p style="margin:0 0 8px;color:#a9a0c2;font-size:12px;">
+                            LOGIN PASSWORD
+                        </p>
+                        <p style="margin:0;color:#ffffff;font-size:16px;font-weight:bold;overflow-wrap:anywhere;">
+                            ${safePassword}
+                        </p>
+                    </div>
+
+                    <!-- TRANSACTION PASSWORD -->
+                    <div style="padding:15px;background:#0b0c19;border:1px solid #37305e;border-radius:12px;">
+                        <p style="margin:0 0 8px;color:#a9a0c2;font-size:12px;">
+                            TRANSACTION PASSWORD
+                        </p>
+                        <p style="margin:0;color:#c3adff;font-size:16px;font-weight:bold;overflow-wrap:anywhere;">
+                            ${safeTxPassword}
+                        </p>
+                    </div>
+
+                </div>
+
+                <!-- SECURITY NOTICE -->
+                <div style="margin:24px 0;padding:15px;border:1px solid rgba(245,158,11,.3);border-radius:12px;background:rgba(245,158,11,.06);">
+                    <p style="margin:0;color:#f5c77a;font-size:12px;line-height:1.8;">
+                        🔒 <strong>Security Notice:</strong>
+                        Never share your login or transaction password with anyone.
+                        Change your passwords if you believe they have been exposed.
+                    </p>
+                </div>
+
+                <!-- LOGIN BUTTON -->
+                <div style="text-align:center;margin:30px 0;">
+
+                    <a href="${loginUrl}"
+                       style="display:inline-block;padding:16px 35px;border-radius:13px;background:linear-gradient(110deg,#8962ff,#5b3de3);color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;">
+                        LOGIN TO YOUR ACCOUNT →
+                    </a>
+
+                </div>
+
+                <p style="color:#b9b1cf;font-size:13px;line-height:1.8;">
+                    If you have any questions or need assistance, please contact our support team.
+                </p>
+
+                <p style="margin-top:25px;color:#f1edff;font-size:14px;line-height:1.8;">
+                    Best Regards,<br>
+                    <strong style="color:#a991ff;">NEXA Global Team</strong>
+                </p>
+
+            </div>
+
+            <!-- FOOTER -->
+            <div style="padding:23px 18px;text-align:center;background:#090817;border-top:1px solid #302951;">
+
+                <p style="margin:0 0 9px;color:#d8d0ee;font-size:12px;">
+                    © ${new Date().getFullYear()} NEXA Global. All Rights Reserved.
+                </p>
+
+                <p style="margin:0;color:#8981a5;font-size:11px;">
+                    This is an automated account registration email.
+                </p>
+
+            </div>
+
+        </div>
+
+    </body>
+    </html>
+    `
+}).catch(emailErr => {
+    console.error(
+        "⚠️ Welcome email failed:",
+        emailErr.message
+    );
+});
+
 
             // ================= RESPONSE =================
 

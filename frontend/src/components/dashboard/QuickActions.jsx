@@ -1,16 +1,36 @@
+
 import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { ArrowDownToLine, ArrowUpFromLine, Zap, UserPlus } from "lucide-react";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Zap,
+  UserPlus
+} from "lucide-react";
 import { ReferralShareSheet } from "./ReferralLink";
 
 const QuickActions = ({ onDepositClick, referralLink, link }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [isShareOpen, setIsShareOpen] = useState(false);
+
   const inviteLink = referralLink || link || "";
 
+  const handleDeposit = () => {
+    if (typeof onDepositClick === "function") {
+      onDepositClick();
+    } else {
+      console.error(
+        "Deposit modal callback missing. Pass onDepositClick from parent component."
+      );
+    }
+  };
+
   const handleInvite = async () => {
-    if (!inviteLink) return setIsShareOpen(true);
+    if (!inviteLink) {
+      setIsShareOpen(true);
+      return;
+    }
 
     if (navigator.share) {
       try {
@@ -35,8 +55,7 @@ const QuickActions = ({ onDepositClick, referralLink, link }) => {
       label: "Deposit",
       icon: ArrowDownToLine,
       primary: true,
-      onClick: () =>
-        onDepositClick ? onDepositClick() : navigate("/recharge")
+      onClick: handleDeposit
     },
     {
       id: "withdraw",
@@ -55,7 +74,9 @@ const QuickActions = ({ onDepositClick, referralLink, link }) => {
       icon: Zap,
       onClick: () =>
         navigate("/activate-package", {
-          state: { from: `${location.pathname}${location.search}` }
+          state: {
+            from: `${location.pathname}${location.search}`
+          }
         })
     },
     {
