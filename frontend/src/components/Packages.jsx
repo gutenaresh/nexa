@@ -81,7 +81,7 @@
 
 //       <div className="mx-auto max-w-6xl">
 
-//         {/* GLOBAL WEALTH HEADER */}
+//         {/* NEXA GLobal HEADER */}
 //         <header className="relative mb-6 overflow-hidden rounded-2xl border border-[#d4af37]/25 bg-black shadow-[0_12px_45px_rgba(0,0,0,0.5)]">
 
 //           <div className="absolute inset-0 bg-gradient-to-br from-[#d4af37]/10 via-transparent to-transparent" />
@@ -90,14 +90,14 @@
 
 //             <img
 //               src="/global-wealth-logo.png"
-//               alt="Global Wealth"
+//               alt="NEXA GLobal"
 //               className="h-auto max-h-[145px] w-full max-w-[650px] object-contain"
 //             />
 
 //             <div className="mt-4 h-px w-full max-w-md bg-gradient-to-r from-transparent via-[#d4af37]/70 to-transparent" />
 
 //             <p className="mt-4 text-center text-[10px] font-bold uppercase tracking-[0.28em] text-[#d8bd70] sm:text-xs">
-//               Global Wealth · Package Collection
+//               NEXA GLobal · Package Collection
 //             </p>
 
 //             <h1 className="mt-2 text-center text-xl font-black tracking-wide text-white sm:text-3xl">

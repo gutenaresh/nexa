@@ -7,11 +7,8 @@ const {
   countriesProbability
 } = require("./fakeData");
 
-// Actual website package amounts
-const VALID_PACKAGES = [2, 5, 10, 20, 50, 100, 200, 500, 1000];
-
 // ==========================================
-// UNIQUE DEMO ID: GW + 7 DIGITS
+// UNIQUE DUMMY USER ID: GW + 7 DIGITS
 // ==========================================
 
 const generateUniqueDummyId = async () => {
@@ -22,24 +19,23 @@ const generateUniqueDummyId = async () => {
       1000000 + Math.random() * 9000000
     );
 
-    const newUserId = `GW${random7Digit}`;
+    const newUserId = `NEXG${random7Digit}`;
 
-    // Check real users and demo users
-    const [realUser, demoUser] = await Promise.all([
+    const [realUser, dummyUser] = await Promise.all([
       User.exists({ userId: newUserId }),
       DummyUser.exists({ userId: newUserId })
     ]);
 
-    if (!realUser && !demoUser) {
+    if (!realUser && !dummyUser) {
       return newUserId;
     }
   }
 
-  throw new Error("Unable to generate unique GW demo ID");
+  throw new Error("Unable to generate unique GW dummy ID");
 };
 
 // ==========================================
-// RANDOM DEMO NAME
+// RANDOM DUMMY NAME
 // ==========================================
 
 const generateName = () => {
@@ -68,25 +64,7 @@ const generateName = () => {
   ];
 };
 
-// ==========================================
-// RANDOM AMOUNT FROM REAL PACKAGE OPTIONS
-// ==========================================
-
-const generateDemoAmount = () => {
-  const randomIndex = Math.floor(
-    Math.random() * VALID_PACKAGES.length
-  );
-
-  return VALID_PACKAGES[randomIndex];
-};
-
-// ==========================================
-// EXPORTS
-// ==========================================
-
 module.exports = {
   generateUniqueDummyId,
-  generateName,
-  generateDemoAmount,
-  VALID_PACKAGES
+  generateName
 };

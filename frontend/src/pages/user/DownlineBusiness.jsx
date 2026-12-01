@@ -149,7 +149,7 @@
 //           <div>
 //             <div className="mb-5 flex items-center gap-3">
 //               <span className="h-px w-9 bg-[#d7ad60]" />
-//               <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#d7ad60]">Global Wealth / Network Analytics</span>
+//               <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#d7ad60]">NEXA GLobal / Network Analytics</span>
 //             </div>
 //             <h1 className="max-w-2xl text-4xl font-semibold leading-[1.05] tracking-[-0.045em] text-white sm:text-5xl lg:text-6xl">
 //               Team business<span className="text-[#d7ad60]">.</span>
@@ -422,7 +422,7 @@
 //         </section>
 
 //         <footer className="mt-10 flex flex-col gap-2 border-t border-white/[0.07] pt-4 text-[9px] uppercase tracking-[0.16em] text-slate-700 sm:flex-row sm:items-center sm:justify-between">
-//           <span>Global Wealth · Network report</span>
+//           <span>NEXA GLobal · Network report</span>
 //           <span>Figures are supplied by your account business report</span>
 //         </footer>
 //       </main>
@@ -584,7 +584,7 @@ const DownlineBusiness = () => {
           <div>
             <div className="mb-5 flex items-center gap-3">
               <span className="h-px w-9 bg-[#d7ad60]" />
-              <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#d7ad60]">Global Wealth / Network Analytics</span>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#d7ad60]">NEXA GLobal / Network Analytics</span>
             </div>
             <h1 className="max-w-2xl text-4xl font-semibold leading-[1.05] tracking-[-0.045em] text-white sm:text-5xl lg:text-6xl">
               Team business<span className="text-[#d7ad60]">.</span>
@@ -857,7 +857,7 @@ const DownlineBusiness = () => {
         </section>
 
         <footer className="mt-10 flex flex-col gap-2 border-t border-white/[0.07] pt-4 text-[9px] uppercase tracking-[0.16em] text-slate-700 sm:flex-row sm:items-center sm:justify-between">
-          <span>Global Wealth · Network report</span>
+          <span>NEXA GLobal · Network report</span>
           <span>Figures are supplied by your account business report</span>
         </footer>
       </main>

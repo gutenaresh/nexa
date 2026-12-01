@@ -17,7 +17,7 @@ const PackageModeModal = ({
         <div className="flex items-center justify-between border-b border-[#d4af37]/20 bg-gradient-to-r from-[#17130a] to-[#29200e] px-5 py-4">
           <div>
             <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#d4af37]">
-              Global Wealth
+              NEXA GLobal
             </p>
             <h2 className="mt-1 text-lg font-black text-white">
               Choose Package Mode

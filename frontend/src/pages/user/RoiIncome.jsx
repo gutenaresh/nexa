@@ -432,7 +432,7 @@
 //         </section>
 
 //         <footer className="mt-10 flex flex-col gap-2 border-t border-white/[0.07] pt-4 text-[9px] uppercase tracking-[0.16em] text-slate-700 sm:flex-row sm:items-center sm:justify-between">
-//           <span>Global Wealth · ROI report</span>
+//           <span>NEXA GLobal · ROI report</span>
 //           <span>Figures are supplied by your account ROI endpoint</span>
 //         </footer>
 //       </main>
@@ -877,7 +877,7 @@ const RoiIncome = () => {
         </section>
 
         <footer className="mt-10 flex flex-col gap-2 border-t border-white/[0.07] pt-4 text-[9px] uppercase tracking-[0.16em] text-slate-700 sm:flex-row sm:items-center sm:justify-between">
-          <span>Global Wealth · ROI report</span>
+          <span>NEXA GLobal · ROI report</span>
           <span>Figures are supplied by your account ROI endpoint</span>
         </footer>
       </main>

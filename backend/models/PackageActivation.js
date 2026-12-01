@@ -1,46 +1,54 @@
+
 const mongoose = require('mongoose');
 
-const packageActivationSchema = new mongoose.Schema({
+const packageActivationSchema = new mongoose.Schema(
+  {
     userId: {
-        type: String,
-        required: true
+      type: String,
+      required: true,
+      unique: true
     },
-    memberId: {
-        type: String,
-        required: true
-    },
-    purchasedBy: {
-        type: String,
-        required: true
-    },
-    packageAmount: {
-        type: Number,
-        required: true
-    },
-    dailyRoi: {
-        type: Number,
-        required: true
-    },
-    totalDays: {
-        type: Number,
-        default: 45
-    },
-    daysCompleted: {
-        type: Number,
-        default: 0
-    },
-    startDate: {
-        type: Date,
-        default: Date.now
-    },
-    endDate: {
-        type: Date,
-        required: true
-    },
-    status: {
-        type: String,
-        default: 'active'
-    }
-}, { timestamps: true });
 
-module.exports = mongoose.model('PackageActivation', packageActivationSchema);
+    memberId: {
+      type: String,
+      required: true
+    },
+
+    purchasedBy: {
+      type: String,
+      required: true
+    },
+
+    packageAmount: {
+      type: Number,
+      required: true,
+      validate: {
+        validator: value => Number(value) === 31,
+        message: 'Only the $31 package is allowed.'
+      }
+    },
+
+    startDate: {
+      type: Date,
+      default: Date.now
+    },
+
+    status: {
+      type: String,
+      enum: ['active', 'inactive', 'completed'],
+      default: 'active',
+      index: true
+    }
+  },
+  { timestamps: true }
+);
+
+packageActivationSchema.index({
+  userId: 1,
+  status: 1
+});
+
+module.exports = mongoose.model(
+  'PackageActivation',
+  packageActivationSchema
+);

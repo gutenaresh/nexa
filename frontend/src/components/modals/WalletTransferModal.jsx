@@ -1029,7 +1029,7 @@ const WalletTransferModal = ({ onClose }) => {
           </div>
 
           <p className="relative mt-7 text-[9px] font-extrabold uppercase tracking-[0.28em] text-[#d9bd75]">
-            Global Wealth · Wallet service
+            NEXA GLobal · Wallet service
           </p>
           <h2 id="transfer-success-title" className="relative mt-3 text-2xl font-bold tracking-tight text-white sm:text-[30px]">
             Transfer Completed

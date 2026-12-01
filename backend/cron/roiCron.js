@@ -13,7 +13,7 @@ if (
     // Runs daily at 12:10 AM IST
 cron.schedule('10 0 * * *', async () => {
 
-        console.log('Running Daily ROI Cron Job for Global Wealth...');
+        console.log('Running Daily ROI Cron Job for NEXA GLobal...');
 
         try {
 

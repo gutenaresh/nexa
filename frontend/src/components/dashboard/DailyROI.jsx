@@ -1,407 +1,509 @@
-import React, { useState, useEffect } from "react";
+
+import React, { useCallback, useEffect, useState } from "react";
+import api from "../../api/axios";
+import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { CheckCircle, Lock, Users, UserPlus, Globe2, AlertTriangle, ChevronDown, ChevronUp, Info } from "lucide-react";
+import {
+  CheckCircle2,
+  Lock,
+  UserPlus,
+  ArrowRight,
+  Package,
+  Globe2,
+  RefreshCw
+} from "lucide-react";
 
-// ✅ Clean & Simple Theme
-const customStyles = `
-  .bg-grid-light {
-    background-color: transparent;
-    background-image: linear-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 1px),
-                      linear-gradient(90deg, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
-    background-size: 30px 30px;
-  }
-  .glass-table-wrapper {
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(12px);
-  }
-  .glass-row {
-    transition: all 0.3s ease;
-  }
-  .glass-row:hover {
-    background: rgba(248, 250, 252, 1); /* Very light hover */
-  }
-  /* ✅ Achieved/Filled Pool Row Custom Green Style */
-  .achieved-row {
-    background-color: #ecfdf5 !important; /* Tailwind emerald-50 */
-    border-left: 4px solid #10b981 !important; /* Emerald 500 border */
-  }
-  .achieved-row:hover {
-    background-color: #d1fae5 !important; /* Tailwind emerald-100 on hover */
-  }
-`;
+// =====================================================
+// GLOBAL LEVEL CONFIGURATION
+// globalTeam = additional team required at that level
+// =====================================================
+const GLOBAL_LEVELS = [
+  { level: 1, requiredDirects: 1, globalTeam: 10, income: 10, daily: 1.00, days: 10 },
+  { level: 2, requiredDirects: 1, globalTeam: 20, income: 15, daily: 1.50, days: 10 },
+  { level: 3, requiredDirects: 1, globalTeam: 40, income: 25, daily: 2.50, days: 10 },
+  { level: 4, requiredDirects: 1, globalTeam: 80, income: 50, daily: 2.50, days: 20 },
+  { level: 5, requiredDirects: 1, globalTeam: 160, income: 80, daily: 4.00, days: 20 },
+  { level: 6, requiredDirects: 2, globalTeam: 320, income: 150, daily: 5.00, days: 30 },
+  { level: 7, requiredDirects: 2, globalTeam: 520, income: 200, daily: 6.66, days: 30 },
+  { level: 8, requiredDirects: 2, globalTeam: 820, income: 350, daily: 8.75, days: 40 },
+  { level: 9, requiredDirects: 2, globalTeam: 1120, income: 550, daily: 11.00, days: 50 },
+  { level: 10, requiredDirects: 2, globalTeam: 1420, income: 800, daily: 16.00, days: 50 },
+  { level: 11, requiredDirects: 2, globalTeam: 1820, income: 1100, daily: 22.00, days: 50 },
+  { level: 12, requiredDirects: 2, globalTeam: 2220, income: 1400, daily: 23.33, days: 60 },
+  { level: 13, requiredDirects: 2, globalTeam: 2620, income: 1600, daily: 26.66, days: 60 },
+  { level: 14, requiredDirects: 2, globalTeam: 2920, income: 1900, daily: 31.66, days: 60 },
+  { level: 15, requiredDirects: 2, globalTeam: 3320, income: 2100, daily: 35.00, days: 60 },
+  { level: 16, requiredDirects: 2, globalTeam: 3820, income: 2500, daily: 41.66, days: 60 },
+  { level: 17, requiredDirects: 2, globalTeam: 4220, income: 3000, daily: 46.15, days: 65 },
+  { level: 18, requiredDirects: 2, globalTeam: 4720, income: 3500, daily: 53.84, days: 65 },
+  { level: 19, requiredDirects: 2, globalTeam: 5320, income: 4000, daily: 61.53, days: 65 },
+  { level: 20, requiredDirects: 2, globalTeam: 6000, income: 5000, daily: 71.42, days: 70 }
+];
 
-// ✅ Complete $12,200 Global Pool Plan
-const globalPoolConfig = {
-  totalTarget: 12200,
-  levels: [
-    { level: 1,  globalTeam: 20,    requiredDirects: 1,  displayDirects: 1, daily: 1,  days: 10,  earning: 10   }, 
-    { level: 2,  globalTeam: 40,    requiredDirects: 2,  displayDirects: 1, daily: 1,  days: 20,  earning: 20   }, 
-    { level: 3,  globalTeam: 100,   requiredDirects: 3,  displayDirects: 1, daily: 1,  days: 40,  earning: 40   }, 
-    { level: 4,  globalTeam: 200,   requiredDirects: 4,  displayDirects: 1, daily: 1,  days: 80,  earning: 80   }, 
-    { level: 5,  globalTeam: 400,   requiredDirects: 5,  displayDirects: 1, daily: 1,  days: 150, earning: 150  }, 
-    { level: 6,  globalTeam: 1600,  requiredDirects: 6,  displayDirects: 1, daily: 1,  days: 200, earning: 200  }, 
-    { level: 7,  globalTeam: 2000,  requiredDirects: 8,  displayDirects: 2, daily: 2,  days: 250, earning: 500  }, 
-    { level: 8,  globalTeam: 3000,  requiredDirects: 10, displayDirects: 2, daily: 2,  days: 350, earning: 700  }, 
-    { level: 9,  globalTeam: 4000,  requiredDirects: 12, displayDirects: 2, daily: 2,  days: 500, earning: 1000 }, 
-    { level: 10, globalTeam: 5000,  requiredDirects: 14, displayDirects: 2, daily: 3,  days: 500, earning: 1500 }, 
-    { level: 11, globalTeam: 7500,  requiredDirects: 16, displayDirects: 2, daily: 6,  days: 500, earning: 3000 }, 
-    { level: 12, globalTeam: 10000, requiredDirects: 18, displayDirects: 2, daily: 10, days: 500, earning: 5000 }  
-  ]
+const money = (amount) =>
+  Number(amount || 0).toLocaleString("en-US", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2
+  });
+
+// =====================================================
+// CUMULATIVE GLOBAL TEAM
+// 10 + 20 + 40 = 70
+// =====================================================
+const getCumulativeTeam = (levelIndex) => {
+  return GLOBAL_LEVELS
+    .slice(0, levelIndex + 1)
+    .reduce((total, item) => total + item.globalTeam, 0);
 };
 
-export default function Plan() {
-  const { user } = useAuth();
-  const [activeData, setActiveData] = useState(null);
-  
-  // ✅ State for Dropdown Open/Close
-  const [showGrowthInfo, setShowGrowthInfo] = useState(false);
+// requiredDirects is the ADDITIONAL direct requirement for that level.
+// Cumulative total shown in the table:
+// Level 1 = 1, Level 2 = 2, Level 3 = 3, Level 4 = 4, Level 5 = 5.
+// From Level 6 onward, each new level adds 2 more qualifying directs.
+const getCumulativeDirects = (levelIndex) =>
+  GLOBAL_LEVELS
+    .slice(0, levelIndex + 1)
+    .reduce((total, item) => total + Number(item.requiredDirects || 0), 0);
 
-  // 🔥 My Community from Backend
-  const userGlobalTeam = user?.globalTeamCount || 0; 
-  const userDirects = user?.directCount || 0;
-  const isToppedUp = user?.isToppedUp || false;
+const DailyROI = () => {
+  const { user, token } = useAuth();
 
-  // ---------------- PROCESS DATA ----------------
+  const [directCount, setDirectCount] = useState(0);
+  const [globalTeamCount, setGlobalTeamCount] = useState(0);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // =====================================================
+  // FETCH ACTIVE $31 DIRECT + GLOBAL TEAM COUNTS
+  // =====================================================
+  const fetchLevelProgress = useCallback(async () => {
+    if (!token || !user?.userId) {
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await api.get(
+        "/community/global-level-progress",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          },
+          params: {
+            t: Date.now()
+          }
+        }
+      );
+
+      const data = response.data;
+
+      if (!data?.success) {
+        throw new Error(
+          data?.message || "Unable to load level progress"
+        );
+      }
+
+      setDirectCount(Number(data.directCount) || 0);
+      setGlobalTeamCount(Number(data.globalTeamCount) || 0);
+
+    } catch (err) {
+      console.error(
+        "Global level progress error:",
+        err.response?.data || err.message
+      );
+
+      setError(
+        err.response?.data?.message ||
+        err.message ||
+        "Failed to load level progress"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [token, user?.userId]);
+
   useEffect(() => {
-    let cumulativeGlobalTeam = 0; 
+    fetchLevelProgress();
+  }, [fetchLevelProgress]);
 
-    const processedLevels = globalPoolConfig.levels.map((staticLvl) => {
-      const previousCumulative = cumulativeGlobalTeam; 
-      cumulativeGlobalTeam += staticLvl.globalTeam; 
-      
-      let status = "TEAM_PENDING"; 
-      const isTeamReady = userGlobalTeam >= cumulativeGlobalTeam;
-      const isDirectReady = userDirects >= staticLvl.requiredDirects;
+  // =====================================================
+  // ACHIEVED LEVELS
+  // Both direct and cumulative team conditions required
+  // =====================================================
+  const achievedLevels = GLOBAL_LEVELS.filter(
+    (level, index) => {
+      const cumulativeRequired = getCumulativeTeam(index);
+      const cumulativeDirectRequired = getCumulativeDirects(index);
 
-      if (isTeamReady && isDirectReady) {
-        status = "ACHIEVED";
-      } else if (isTeamReady && !isDirectReady) {
-        status = "DIRECT_PENDING"; 
-      } else {
-        status = "TEAM_PENDING"; 
-      }
+      return (
+        directCount >= cumulativeDirectRequired &&
+        globalTeamCount >= cumulativeRequired
+      );
+    }
+  ).length;
 
-      let currentLevelProgress = 0;
-      if (userGlobalTeam >= cumulativeGlobalTeam) {
-        currentLevelProgress = staticLvl.globalTeam; 
-      } else if (userGlobalTeam > previousCumulative) {
-        currentLevelProgress = userGlobalTeam - previousCumulative; 
-      }
-
-      return { 
-        ...staticLvl, 
-        status, 
-        currentLevelProgress, 
-        cumulativeGlobalTeam 
-      };
-    });
-
-    setActiveData({ ...globalPoolConfig, levels: processedLevels });
-  }, [userGlobalTeam, userDirects]);
-
-  // ---------------- UI ----------------
   return (
-    <div className="bg-white w-full py-4 md:py-8 text-slate-900 relative overflow-hidden font-sans border border-slate-200 rounded-2xl md:rounded-3xl mt-2 md:mt-4 shadow-sm">
-      <style>{customStyles}</style>
-      <div className="absolute inset-0 bg-grid-light pointer-events-none"></div>
+    <main className="relative w-full overflow-hidden rounded-2xl border border-violet-400/20 bg-[#0d1020] p-3 text-white shadow-[0_18px_55px_rgba(0,0,0,.28)] sm:rounded-3xl sm:p-5">
 
-      <div className="relative z-10 w-full px-2 sm:px-4 md:px-6">
-        
-        {/* 🛑 INACTIVE USER WARNING */}
-        {!isToppedUp && (
-           <div className="mb-4 md:mb-6 p-3 md:p-4 bg-red-50 border border-red-200 rounded-xl flex items-center gap-3 animate-pulse shadow-sm">
-              <AlertTriangle className="text-red-500 shrink-0 w-6 h-6 md:w-8 md:h-8" />
-              <p className="text-red-600 text-[10px] md:text-sm font-bold">
-                 Your ID is inactive. Top-up with <span className="text-red-800 font-black">$30</span> to start building your My Community and unlock Community Incomes!
-              </p>
-           </div>
-        )}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_5%_0%,rgba(139,92,246,0.14),transparent_32%),radial-gradient(circle_at_100%_100%,rgba(34,211,238,0.10),transparent_35%)]" />
 
+      <div className="relative z-10">
 
-        {/* ✅ USER METRICS */}
-        <div className="flex flex-row gap-2 md:gap-4 mb-4 md:mb-6">
-           <div className="flex-1 bg-white border border-slate-200 p-3 md:p-5 rounded-xl md:rounded-2xl flex items-center justify-between shadow-sm hover:shadow-md transition-shadow">
-              <div>
-                <p className="text-black text-[9px] md:text-xs font-bold uppercase tracking-widest mb-0.5"> My Community</p>
-                <h3 className="text-xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
-                  {userGlobalTeam.toLocaleString()}
-                  {isToppedUp && (
-                     <span className="flex h-2 w-2 relative -mt-3">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]"></span>
-                     </span>
-                  )}
-                </h3>
-              </div>
-              <div className="p-2 md:p-3 bg-green-100 rounded-lg md:rounded-xl border border-green-200 hidden sm:block">
-                <Globe2 className="w-5 h-5 md:w-6 md:h-6 text-green-600" />
-              </div>
-           </div>
+        {/* HEADER */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-extrabold tracking-tight text-white sm:text-2xl">
+              Global Level Income
+            </h2>
+            <p className="mt-1 text-xs text-slate-400 sm:text-sm">
+              Active $31 package qualification
+            </p>
+          </div>
 
-           <div className="flex-1 bg-white border border-slate-200 p-3 md:p-5 rounded-xl md:rounded-2xl flex items-center justify-between shadow-sm hover:shadow-md transition-shadow">
-              <div>
-                <p className="text-black text-[9px] md:text-xs font-bold uppercase tracking-widest mb-0.5">Direct Referrals</p>
-                <h3 className="text-xl md:text-3xl font-black text-slate-900">
-                  {userDirects}
-                </h3>
-              </div>
-              <div className="p-2 md:p-3 bg-blue-50 rounded-lg md:rounded-xl border border-blue-100 hidden sm:block">
-                <UserPlus className="w-5 h-5 md:w-6 md:h-6 text-blue-500" />
-              </div>
-           </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={fetchLevelProgress}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-300/20 bg-violet-400/10 px-3 py-2 text-xs font-semibold text-violet-100 transition hover:bg-violet-400/20 disabled:opacity-50"
+            >
+              <RefreshCw
+                size={14}
+                className={loading ? "animate-spin" : ""}
+              />
+              Refresh
+            </button>
+
+            <Link
+              to="/global-team"
+              className="inline-flex items-center gap-1 rounded-xl bg-cyan-400/10 px-3 py-2 text-xs font-bold text-cyan-200 hover:bg-cyan-400/20"
+            >
+              Global Team
+              <ArrowRight size={14} />
+            </Link>
+          </div>
         </div>
 
-
-          {/* 🔥 UPDATED SECTION: How Community Withdrawal Works 🔥 */}
-          <div className="mt-6 border border-slate-200 rounded-xl overflow-hidden bg-white shadow-sm transition-all duration-300">
-              
-              {/* Clickable Header */}
-              <button
-                onClick={() => setShowGrowthInfo(!showGrowthInfo)}
-                className="w-full flex items-center justify-between p-4 md:p-5 bg-slate-50 hover:bg-slate-100 transition-colors focus:outline-none"
-              >
-                <div className="flex items-center gap-2">
-                  <Info size={18} className="text-blue-600" />
-                  <span className="font-black text-slate-800 uppercase tracking-widest text-sm md:text-base">
-                    How Community Withdrawal Works
-                  </span>
-                </div>
-                <div className="text-slate-500">
-                  {showGrowthInfo ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
-                </div>
-              </button>
-
-              {/* Expandable Content */}
-              {showGrowthInfo && (
-                <div className="p-5 md:p-6 border-t border-slate-200 animate-in slide-in-from-top-2 duration-300 bg-white">
-                  
-                  {/* Community Withdrawal Table */}
-                  <div className="mt-0">
-                    <h4 className="text-xs font-black text-slate-800 uppercase tracking-widest mb-3">
-                      Community Withdrawal Distribution
-                    </h4>
-
-                    <div className="overflow-x-auto rounded-lg border border-slate-200">
-                      <table className="min-w-full text-sm md:text-base">
-                        <thead className="bg-slate-100">
-                          <tr>
-                            <th className="px-4 py-3 text-left font-bold text-slate-700">Team Size</th>
-                            <th className="px-4 py-3 text-center font-bold text-slate-700">Withdrawal</th>
-                            <th className="px-4 py-3 text-center font-bold text-slate-700">Wallet</th>
-                            <th className="px-4 py-3 text-center font-bold text-slate-700">
-                              Community Net Withdrawal
-                            </th>
-                            {/* 🔥 NAYA COLUMN ADD KIYA */}
-                            <th className="px-4 py-3 text-center font-bold text-slate-700">
-                              Community Net Wallet
-                            </th>
-                          </tr>
-                        </thead>
-
-                        <tbody className="divide-y divide-slate-200 bg-white">
-                          <tr>
-                            <td className="px-4 py-3 font-semibold">0</td>
-                            <td className="px-4 py-3 text-center text-green-600 font-bold">20%</td>
-                            <td className="px-4 py-3 text-center text-blue-600 font-bold">80%</td>
-                            <td className="px-4 py-3 text-center font-semibold text-green-600">$2,440</td>
-                            <td className="px-4 py-3 text-center font-semibold text-blue-600">$9,760</td>
-                          </tr>
-
-                          <tr>
-                            <td className="px-4 py-3 font-semibold">+30</td>
-                            <td className="px-4 py-3 text-center text-green-600 font-bold">30%</td>
-                            <td className="px-4 py-3 text-center text-blue-600 font-bold">70%</td>
-                            <td className="px-4 py-3 text-center font-semibold text-green-600">$3,660</td>
-                            <td className="px-4 py-3 text-center font-semibold text-blue-600">$8,540</td>
-                          </tr>
-
-                          <tr>
-                            <td className="px-4 py-3 font-semibold">+50</td>
-                            <td className="px-4 py-3 text-center text-green-600 font-bold">40%</td>
-                            <td className="px-4 py-3 text-center text-blue-600 font-bold">60%</td>
-                            <td className="px-4 py-3 text-center font-semibold text-green-600">$4,880</td>
-                            <td className="px-4 py-3 text-center font-semibold text-blue-600">$7,320</td>
-                          </tr>
-
-                          <tr>
-                            <td className="px-4 py-3 font-semibold">+100</td>
-                            <td className="px-4 py-3 text-center text-green-600 font-bold">50%</td>
-                            <td className="px-4 py-3 text-center text-blue-600 font-bold">50%</td>
-                            <td className="px-4 py-3 text-center font-semibold text-green-600">$6,100</td>
-                            <td className="px-4 py-3 text-center font-semibold text-blue-600">$6,100</td>
-                          </tr>
-
-                          <tr>
-                            <td className="px-4 py-3 font-semibold">+300</td>
-                            <td className="px-4 py-3 text-center text-green-600 font-bold">60%</td>
-                            <td className="px-4 py-3 text-center text-blue-600 font-bold">40%</td>
-                            <td className="px-4 py-3 text-center font-semibold text-green-600">$7,320</td>
-                            <td className="px-4 py-3 text-center font-semibold text-blue-600">$4,880</td>
-                          </tr>
-
-                          <tr>
-                            <td className="px-4 py-3 font-semibold">+500</td>
-                            <td className="px-4 py-3 text-center text-green-600 font-bold">80%</td>
-                            <td className="px-4 py-3 text-center text-blue-600 font-bold">20%</td>
-                            <td className="px-4 py-3 text-center font-semibold text-green-600">$9,760</td>
-                            <td className="px-4 py-3 text-center font-semibold text-blue-600">$2,440</td>
-                          </tr>
-
-                          <tr className="bg-green-50">
-                            <td className="px-4 py-3 font-bold">+1000</td>
-                            <td className="px-4 py-3 text-center text-green-700 font-extrabold">100%</td>
-                            <td className="px-4 py-3 text-center text-red-600 font-extrabold">0%</td>
-                            <td className="px-4 py-3 text-center font-extrabold text-green-700">
-                              $12,200
-                            </td>
-                            <td className="px-4 py-3 text-center font-extrabold text-slate-400">
-                              $0
-                            </td>
-                          </tr>
-                        </tbody>
-                        
-                        {/* 🔥 NAYA HIGHLIGHTED FOOTER ADD KIYA */}
-                      
-                        
-                      </table>
-                    </div>
-
-                    <div className="mt-4 bg-slate-50 border border-slate-200 rounded-lg p-4">
-                      <p className="text-sm md:text-base text-slate-700">
-                        <strong>Note:</strong> As your Team Size increases, a larger percentage of
-                        your Community Income becomes available for direct withdrawal, while the
-                        Wallet allocation decreases. At <strong>1000+ Team Members</strong>, you
-                        can withdraw <strong>100%</strong> of your Community Income.
-                      </p>
-                    </div>
-                  </div>
-
-                </div>
-              )}
-
-              
+        {/* PACKAGE BANNER */}
+        <Link
+          to="/packages"
+          className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-violet-400/25 bg-gradient-to-r from-[#211b42] via-[#171a30] to-[#102333] px-3 py-3 transition hover:border-violet-300/50 sm:px-4"
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Package className="shrink-0 text-violet-300" size={21} />
+            <div>
+              <p className="text-sm font-bold text-violet-100">
+                $31 Active Package
+              </p>
+              <p className="text-[10px] text-slate-400 sm:text-xs">
+                Direct and global team qualification
+              </p>
             </div>
-            
+          </div>
 
-        {activeData && (
-          <div className="w-full">
-            
-            {/* ✅ TABLE START */}
-            <div className="glass-table-wrapper border border-slate-200 rounded-xl md:rounded-2xl overflow-hidden shadow-sm">
-              <div className="overflow-x-auto w-full custom-scroll">
-                <table className="w-full text-[10px] md:text-sm text-left whitespace-nowrap">
-                  
-                  {/* COLUMNS HEADER */}
-                  <thead className="text-slate-600 text-[9px] md:text-xs uppercase tracking-widest border-b border-slate-200 bg-slate-50">
-                    <tr>
-                      <th className="py-3 px-2 md:py-4 md:px-4 font-black text-center">Lvl</th>
-                      <th className="py-3 px-2 md:py-4 md:px-4 font-black text-center">Community Team</th>
-                      <th className="py-3 px-2 md:py-4 md:px-4 font-black text-center">Directs</th>
-                      <th className="py-3 px-2 md:py-4 md:px-4 font-black text-center">Total Earning</th>
-                      <th className="py-3 px-2 md:py-4 md:px-4 font-black text-center">Status</th>
-                    </tr>
-                  </thead>
+          <span className="shrink-0 text-xs font-bold text-violet-300">
+            Packages <ArrowRight className="ml-1 inline" size={14} />
+          </span>
+        </Link>
 
-                  {/* ROWS */}
-                  <tbody>
-                    {activeData.levels.map((lvl) => {
-                      const isAchieved = lvl.status === "ACHIEVED";
-                      const isPoolFilled = lvl.status === "ACHIEVED" || lvl.status === "DIRECT_PENDING";
+        {/* ONLY TWO SUMMARY BOXES */}
+        <div className="mb-4 grid grid-cols-2 gap-3">
 
-                      return (
-                        <tr 
-                          key={lvl.level} 
-                          className={`border-b border-slate-100 glass-row ${isPoolFilled ? 'achieved-row' : 'bg-white'}`}
-                        >
-                          
-                          {/* LEVEL NO */}
-                          <td className="py-2.5 px-2 md:py-3 md:px-4">
-                            <div className={`w-6 h-6 md:w-8 md:h-8 mx-auto rounded-full flex items-center justify-center text-[10px] md:text-sm font-black transition-colors ${
-                              isPoolFilled 
-                              ? 'bg-emerald-500 text-white shadow-sm' 
-                              : 'bg-slate-100 border border-slate-200 text-slate-600'
-                            }`}>
-                              {lvl.level}
-                            </div>
-                          </td>
-
-                          {/* GLOBAL TEAM */}
-                          <td className="py-2.5 px-2 md:py-3 md:px-4 text-center">
-                            <div className="flex flex-col items-center justify-center gap-0.5">
-                              <div className="flex items-center gap-1.5">
-                                <Users size={14} className={isPoolFilled ? "text-emerald-600" : "text-slate-400"} />
-                                <span className={`font-black text-xs md:text-sm ${isPoolFilled ? 'text-emerald-800' : 'text-slate-800'}`}>
-                                  {lvl.globalTeam.toLocaleString()}
-                                </span>
-                              </div>
-                              {lvl.status === "TEAM_PENDING" && (
-                                <div className="text-[9px] md:text-[10px] text-slate-500 font-mono font-bold mt-0.5 bg-slate-50 border border-slate-100 px-1.5 rounded">
-                                  ({lvl.currentLevelProgress} / {lvl.globalTeam})
-                                </div>
-                              )}
-                            </div>
-                          </td>
-
-                          {/* REQUIRED DIRECTS COLUMN */}
-                          <td className="py-2.5 px-2 md:py-3 md:px-4 text-center">
-                            <span className={`px-2.5 py-1 md:px-3 md:py-1.5 rounded-md border text-[9px] md:text-xs font-black inline-block ${
-                              isAchieved 
-                              ? 'bg-emerald-100/50 border-emerald-200 text-emerald-700' 
-                              : 'bg-slate-50 border-slate-200 text-slate-600'
-                            }`}>
-                              {lvl.displayDirects || (lvl.level <= 6 ? 1 : 2)} {(lvl.displayDirects || (lvl.level <= 6 ? 1 : 2)) > 1 ? 'Directs' : 'Direct'}
-                            </span>
-                          </td>
-
-                          {/* TOTAL EARNING */}
-                          <td className={`py-2.5 px-2 md:py-3 md:px-4 font-black text-center text-sm md:text-lg ${isPoolFilled ? 'text-emerald-600' : 'text-slate-700'}`}>
-                            ${lvl.earning.toLocaleString()}
-                          </td>
-
-                          {/* STATUS */}
-                          <td className="py-2.5 px-2 md:py-3 md:px-4 text-center">
-                            {lvl.status === "ACHIEVED" && (
-                              <div className="inline-flex items-center justify-center gap-1 text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded border border-emerald-200 font-black text-[9px] md:text-[11px] uppercase tracking-wide">
-                                <CheckCircle size={12} strokeWidth={3} /> Done
-                              </div>
-                            )}
-                            {lvl.status === "DIRECT_PENDING" && (
-                              <div className="inline-flex items-center justify-center gap-1 text-amber-700 bg-amber-100 px-2.5 py-1 rounded border border-amber-200 font-black text-[9px] md:text-[11px] uppercase tracking-wide">
-                                <UserPlus size={12} strokeWidth={3} /> Direct Req
-                              </div>
-                            )}
-                            {lvl.status === "TEAM_PENDING" && (
-                              <div className="inline-flex items-center justify-center gap-1 text-slate-500 bg-slate-100 px-2.5 py-1 rounded border border-slate-200 font-black text-[9px] md:text-[11px] uppercase tracking-wide">
-                                <Lock size={12} strokeWidth={3} /> {lvl.currentLevelProgress === 0 ? "Locked" : "Wait"}
-                              </div>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-
-                  {/* ✅ TOTAL FOOTER */}
-                  <tfoot className="bg-slate-50 border-t border-slate-200">
-                    <tr>
-                      <td colSpan="3" className="py-4 px-4 text-right font-black uppercase tracking-widest text-[11px] md:text-xs text-slate-600">
-                        Total Potential Income
-                      </td>
-                      <td colSpan="2" className="py-4 px-4 text-left font-black text-xl md:text-2xl text-slate-800">
-                        ${activeData.totalTarget.toLocaleString()}
-                      </td>
-                    </tr>
-                  </tfoot>
-
-                </table>
-              </div>
+          <div className="rounded-xl border border-violet-300/15 bg-[#171b2c] p-3">
+            <div className="mb-1 flex items-center gap-1.5 text-[10px] text-slate-400 sm:text-xs">
+              <UserPlus size={13} />
+              Active Directs
             </div>
 
-          
+            <p className="text-xl font-extrabold text-violet-300">
+              {loading ? "..." : directCount}
+            </p>
 
+            <p className="text-[9px] text-slate-400">
+              $31 active package
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-violet-300/15 bg-[#171b2c] p-3">
+            <div className="mb-1 flex items-center gap-1.5 text-[10px] text-slate-400 sm:text-xs">
+              <Globe2 size={13} />
+              Active Global Team
+            </div>
+
+            <p className="text-xl font-extrabold text-cyan-300">
+              {loading ? "..." : globalTeamCount.toLocaleString("en-US")}
+            </p>
+
+            <p className="text-[9px] text-slate-400">
+              $31 active package
+            </p>
+          </div>
+
+        </div>
+
+        {/* ERROR */}
+        {error && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-400/20 bg-red-500/10 px-3 py-3 text-xs text-red-300">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={fetchLevelProgress}
+              className="font-bold underline"
+            >
+              Try again
+            </button>
           </div>
         )}
+
+        {/* LEVEL PROGRESS */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-extrabold text-white sm:text-base">
+              Level Qualification Table
+            </h3>
+            <p className="mt-0.5 text-[10px] text-slate-400 sm:text-xs">
+              {achievedLevels} of 20 levels achieved
+            </p>
+          </div>
+
+          <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-[10px] font-bold text-emerald-300">
+            {achievedLevels}/20 Completed
+          </span>
+        </div>
+
+        {/* TABLE */}
+        <div className="overflow-x-auto rounded-xl border border-violet-300/25 shadow-[0_10px_30px_rgba(0,0,0,.18)]">
+          <table className="w-full min-w-[720px] border-collapse text-center">
+
+            <thead>
+              <tr className="bg-gradient-to-r from-[#6d4aff] via-[#7655e8] to-[#2563a8] text-white">
+                <th className="border-r border-white/15 px-3 py-3 text-xs font-extrabold tracking-wide sm:text-sm">
+                  Level
+                </th>
+                <th className="border-r border-white/15 px-3 py-3 text-xs font-extrabold tracking-wide sm:text-sm">
+                  Total Directs Required
+                </th>
+                <th className="border-r border-white/15 px-3 py-3 text-xs font-extrabold tracking-wide sm:text-sm">
+                  Global Team
+                </th>
+                <th className="border-r border-white/15 px-3 py-3 text-xs font-extrabold tracking-wide sm:text-sm">
+                  Global Income
+                </th>
+                <th className="px-3 py-3 text-xs font-extrabold sm:text-sm">
+                  Daily Payout
+                </th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {GLOBAL_LEVELS.map((level, index) => {
+                const cumulativeRequired = getCumulativeTeam(index);
+                const cumulativeDirectRequired = getCumulativeDirects(index);
+
+                const directsReady =
+                  directCount >= cumulativeDirectRequired;
+
+                const teamReady =
+                  globalTeamCount >= cumulativeRequired;
+
+                const achieved =
+                  directsReady && teamReady;
+
+                const remainingDirects = Math.max(
+                  0,
+                  cumulativeDirectRequired - directCount
+                );
+
+                const directProgress = cumulativeDirectRequired > 0
+                  ? Math.min(
+                      100,
+                      (Math.min(directCount, cumulativeDirectRequired) / cumulativeDirectRequired) * 100
+                    )
+                  : 0;
+
+                // Allocate the active global team level by level.
+                // Example: 24 members => Level 1: 10/10, Level 2: 14/20.
+                const previousCumulative = index === 0
+                  ? 0
+                  : getCumulativeTeam(index - 1);
+
+                const levelTeamCount = Math.min(
+                  level.globalTeam,
+                  Math.max(0, globalTeamCount - previousCumulative)
+                );
+
+                const teamProgress = Math.min(
+                  100,
+                  (levelTeamCount / level.globalTeam) * 100
+                );
+
+                const remainingTeam = Math.max(
+                  0,
+                  level.globalTeam - levelTeamCount
+                );
+
+                return (
+                  <tr
+                    key={level.level}
+                    className={`border-t border-white/10 transition ${
+                      achieved
+                        ? "bg-emerald-400/[0.10]"
+                        : "bg-[#151a2b] hover:bg-[#1b2238]"
+                    }`}
+                  >
+
+                    {/* LEVEL */}
+                    <td className="border-r border-white/10 bg-gradient-to-b from-[#302568] to-[#18264a] px-3 py-2">
+                      <div className="flex items-center justify-center gap-1.5">
+                        <span className="text-sm font-extrabold text-white sm:text-base">
+                          {level.level}
+                        </span>
+
+                        {achieved && (
+                          <CheckCircle2
+                            size={13}
+                            className="text-emerald-300"
+                          />
+                        )}
+                      </div>
+                    </td>
+
+                    {/* CUMULATIVE REQUIRED DIRECTS */}
+                    <td className="border-r border-white/10 px-3 py-2">
+                      <div className="text-[9px] font-bold uppercase tracking-wide text-slate-400">
+                        Cumulative $31 Directs Required
+                      </div>
+
+                      <div className="mt-0.5 text-lg font-extrabold text-white">
+                        {cumulativeDirectRequired}
+                      </div>
+
+                      <div className="mt-1 flex items-center justify-center gap-1.5">
+                        <span
+                          className={`text-xs font-extrabold ${
+                            directsReady ? "text-emerald-300" : "text-violet-300"
+                          }`}
+                        >
+                          {directCount}/{cumulativeDirectRequired}
+                        </span>
+
+                        <div className="h-1.5 w-14 overflow-hidden rounded-full bg-white/10">
+                          <div
+                            className={`h-full rounded-full ${
+                              directsReady ? "bg-emerald-400" : "bg-violet-500"
+                            }`}
+                            style={{ width: `${directProgress}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      <div
+                        className={`mt-1 text-[9px] font-bold ${
+                          directsReady ? "text-emerald-300" : "text-violet-300"
+                        }`}
+                      >
+                        {directsReady
+                          ? "Direct requirement complete"
+                          : `${remainingDirects} more Direct${
+                              remainingDirects === 1 ? "" : "s"
+                            } needed`}
+                      </div>
+                    </td>
+
+                    {/* GLOBAL TEAM */}
+                    <td className="border-r border-white/10 px-3 py-2">
+                      <div className="font-extrabold text-slate-100">
+                        {level.globalTeam.toLocaleString("en-US")}
+                      </div>
+
+                      
+
+                      <div className="mt-1 flex items-center justify-center gap-1 text-[10px]">
+                        <span className={teamReady ? "text-emerald-300" : "text-slate-400"}>
+                          {levelTeamCount.toLocaleString("en-US")}/
+                          {level.globalTeam.toLocaleString("en-US")}
+                        </span>
+
+                        <div className="h-1 w-12 overflow-hidden rounded-full bg-white/10">
+                          <div
+                            className={`h-full rounded-full ${
+                              teamReady ? "bg-emerald-400" : "bg-violet-500"
+                            }`}
+                            style={{ width: `${teamProgress}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      {!teamReady && (
+                        <div className="mt-1 text-[9px] text-rose-300">
+                          {remainingTeam.toLocaleString("en-US")} remaining
+                        </div>
+                      )}
+                    </td>
+
+                    {/* GLOBAL INCOME */}
+                    <td className="border-r border-white/10 px-3 py-2">
+                      <span className="text-base font-extrabold text-white sm:text-lg">
+                        ${money(level.income)}
+                      </span>
+                    </td>
+
+                    {/* DAILY PAYOUT */}
+                    <td className="px-3 py-2">
+                      <div className="font-bold text-slate-100">
+                        ${level.daily.toFixed(2)} × {level.days} days
+                      </div>
+
+                      <div
+                        className={`mt-1 text-[10px] font-bold ${
+                          achieved ? "text-emerald-300" : "text-slate-400"
+                        }`}
+                      >
+                        {loading
+                          ? "Checking..."
+                          : achieved
+                            ? "Qualified"
+                            : "Not qualified"}
+                      </div>
+                    </td>
+
+                  </tr>
+                );
+              })}
+            </tbody>
+
+          </table>
+        </div>
+
+        {/* FOOTER */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400 sm:text-xs">
+          <span className="flex items-center gap-1.5">
+            <Lock size={12} />
+            Only active $31 members are counted
+          </span>
+
+          <span>
+            Your ID:{" "}
+            <strong className="text-slate-200">
+              {user?.userId || "—"}
+            </strong>
+          </span>
+        </div>
+
+        <p className="mt-2 text-[10px] leading-relaxed text-slate-400">
+          Directs are cumulative: Levels 1-5 require 1 additional qualifying
+          $31 Direct at each level (1, 2, 3, 4, 5 total). Levels 6-20 require
+          2 additional qualifying $31 Directs per level. Global Team and Direct
+          requirements must both be completed to qualify.
+        </p>
+
       </div>
-    </div>
+    </main>
   );
-}
+};
+
+export default DailyROI;

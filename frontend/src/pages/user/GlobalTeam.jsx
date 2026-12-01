@@ -1,235 +1,657 @@
-// src/pages/GlobalTeam.jsx
-import React, { useEffect, useState } from 'react';
+
+import React, { useCallback, useEffect, useState } from "react";
 import api from "../../api/axios";
-import { Globe, Users, ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
+import {
+  Users,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  CheckCircle2,
+  RefreshCw,
+  Search,
+} from "lucide-react";
 
-// ✅ HELPER 1: For Flag Image (Ultra Smart - Handles both Old Full Names & New Codes)
-const fixCountryCode = (code) => {
-  if (!code) return 'un'; 
-  const c = code.toLowerCase().trim();
+const ITEMS_PER_PAGE = 10;
+const API_LIMIT = 100;
 
-  // Agar database me purana lamba naam save hai, toh usko sahi code me convert kar do
-  const oldNamesFix = {
-    'pakistan': 'pk',
-    'bangladesh': 'bd',
-    'india': 'in',
-    'south africa': 'za',
-    'nigeria': 'ng',
-    'sri lanka': 'lk',
-    'malaysia': 'my',
-    'vietnam': 'vn',
-    'ghana': 'gh',
-    'kenya': 'ke',
-    'nepal': 'np',
-    'usa': 'us',
-    'united states': 'us',
-    'uk': 'gb',
-    'united kingdom': 'gb',
-    'uae': 'ae',
-    'united arab emirates': 'ae'
-  };
+// =====================================================
+// FORMAT HELPERS
+// =====================================================
+const money = (value) =>
+  Number(value || 0).toLocaleString("en-US", {
+    maximumFractionDigits: 2,
+  });
 
-  if (oldNamesFix[c]) return oldNamesFix[c];
-  return c.substring(0, 2);      
-};
+const formatDate = (date) => {
+  if (!date) return "Not available";
 
-// ✅ HELPER 2: For Full Country Name Display
-const getFullCountryName = (code) => {
-  if (!code) return 'Unknown';
-  const c = code.toUpperCase().trim();
-  const countryMap = {
-    'IN': 'India', 'ZA': 'South Africa', 'NG': 'Nigeria', 'PK': 'Pakistan',
-    'BD': 'Bangladesh', 'LK': 'Sri Lanka', 'MY': 'Malaysia', 'VN': 'Vietnam',
-    'GH': 'Ghana', 'KE': 'Kenya', 'US': 'United States', 'USA': 'United States',
-    'GB': 'United Kingdom', 'UK': 'United Kingdom', 'AE': 'UAE'
-  };
-  return countryMap[c] || c; 
-};
+  const parsed = new Date(date);
 
-// 🔥 NAYA HELPER: User ID ko "Star Number Star Number" format me dikhane ke liye
-const maskUserId = (id) => {
-  if (!id) return '';
-  const strId = String(id);
-  
-  // Agar ID 4 digits ya usse choti hai, toh sab star kar do
-  if (strId.length <= 4) {
-    return '****';
+  if (Number.isNaN(parsed.getTime())) {
+    return "Not available";
   }
-  
-  // Shuru ke 2 stars + Beech ka part + Last ke 2 stars
-  const middlePart = strId.substring(2, strId.length - 2);
-  return `**${middlePart}**`;
+
+  return parsed.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 };
 
+const getMemberDate = (member) =>
+  member.date ||
+  member.createdAt ||
+  member.topUpDate ||
+  member.updatedAt;
+
+const getMemberAmount = (member) =>
+  member.amount ??
+  member.topUpAmount ??
+  member.package ??
+  0;
+
+// =====================================================
+// GLOBAL TEAM COMPONENT
+// =====================================================
 const GlobalTeam = () => {
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
-  
+  const [refreshing, setRefreshing] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const [searchTerm, setSearchTerm] = useState("");
+  const [copiedId, setCopiedId] = useState("");
 
- useEffect(() => {
-    const fetchGlobalTeam = async () => {
-      try {
-        const res = await api.get('/community/global-list');
-        if (res.data.success && res.data.data) {
-          
-          // 🔥 CRITICAL FIX: Data ko Date ke hisaab se ulta (Newest First) sort karo
-          const sortedMembers = res.data.data.sort((a, b) => {
-            return new Date(b.date) - new Date(a.date);
-          });
+  // ===================================================
+  // FETCH ALL GLOBAL MEMBERS
+  // ===================================================
+  const fetchGlobalTeam = useCallback(async (showLoader = false) => {
+    if (showLoader) {
+      setRefreshing(true);
+    }
 
-          // Ab sabse naye wale top 100 uthao
-          setMembers(sortedMembers.slice(0, 100));
+    try {
+      const firstResponse = await api.get(
+        `/community/global-list?page=1&limit=${API_LIMIT}`
+      );
+
+      const firstData = firstResponse.data;
+
+      if (!firstData?.success) {
+        throw new Error(
+          firstData?.message || "Unable to fetch global team"
+        );
+      }
+
+      let allMembers = Array.isArray(firstData.data)
+        ? [...firstData.data]
+        : [];
+
+      const totalPages = Math.max(
+        1,
+        Number(firstData.totalPages || 1)
+      );
+
+      // Fetch remaining backend pages
+      for (let page = 2; page <= totalPages; page += 1) {
+        const response = await api.get(
+          `/community/global-list?page=${page}&limit=${API_LIMIT}`
+        );
+
+        if (
+          response.data?.success &&
+          Array.isArray(response.data.data)
+        ) {
+          allMembers.push(...response.data.data);
         }
-      } catch (err) {
-        console.error("Failed to fetch global team", err);
+      }
+
+      // Latest joined members first; use placement sequence as a fallback.
+      allMembers.sort((a, b) => {
+        const dateA = new Date(getMemberDate(a) || 0).getTime();
+        const dateB = new Date(getMemberDate(b) || 0).getTime();
+        const validDateA = Number.isFinite(dateA) ? dateA : 0;
+        const validDateB = Number.isFinite(dateB) ? dateB : 0;
+
+        if (validDateA !== validDateB) {
+          return validDateB - validDateA;
+        }
+
+        const sequenceA = Number(a.globalPlacementSequence);
+        const sequenceB = Number(b.globalPlacementSequence);
+        return (Number.isFinite(sequenceB) ? sequenceB : 0) -
+          (Number.isFinite(sequenceA) ? sequenceA : 0);
+      });
+
+      // Remove duplicate records
+      const uniqueMembers = [];
+      const seenMembers = new Set();
+
+      for (const member of allMembers) {
+        if (!member.userId) continue;
+
+        const key = String(member.userId);
+
+        if (seenMembers.has(key)) continue;
+
+        seenMembers.add(key);
+        uniqueMembers.push(member);
+      }
+
+      setMembers(uniqueMembers);
+    } catch (error) {
+      console.error(
+        "Failed to fetch global team:",
+        error.response?.data || error.message
+      );
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  // ===================================================
+  // INITIAL LOAD + AUTO REFRESH
+  // ===================================================
+  useEffect(() => {
+    let mounted = true;
+    let requestRunning = false;
+
+    const loadMembers = async (showLoader = false) => {
+      if (requestRunning || !mounted) return;
+
+      requestRunning = true;
+
+      try {
+        await fetchGlobalTeam(showLoader);
       } finally {
-        setLoading(false);
+        requestRunning = false;
       }
     };
 
-    fetchGlobalTeam(); 
-    const interval = setInterval(fetchGlobalTeam, 30000); // Har 30 second me refresh
-    return () => clearInterval(interval);
-  }, []);
+    loadMembers(false);
 
-  const totalPages = Math.ceil(members.length / itemsPerPage) || 1;
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentItems = members.slice(indexOfFirstItem, indexOfLastItem);
+    const interval = setInterval(() => {
+      loadMembers(false);
+    }, 30000);
 
+    return () => {
+      mounted = false;
+      clearInterval(interval);
+    };
+  }, [fetchGlobalTeam]);
+
+  // ===================================================
+  // SEARCH
+  // ===================================================
+  const filteredMembers = members.filter((member) => {
+    const search = searchTerm.trim().toLowerCase();
+
+    if (!search) return true;
+
+    return (
+      String(member.userId || "").toLowerCase().includes(search) ||
+      String(member.name || "").toLowerCase().includes(search)
+    );
+  });
+
+  // ===================================================
+  // PAGINATION
+  // ===================================================
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredMembers.length / ITEMS_PER_PAGE)
+  );
+
+  const firstIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+
+  const currentItems = filteredMembers.slice(
+    firstIndex,
+    firstIndex + ITEMS_PER_PAGE
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  // ===================================================
+  // COPY USER ID
+  // ===================================================
+  const copyUserId = async (userId) => {
+    try {
+      await navigator.clipboard.writeText(String(userId));
+
+      setCopiedId(String(userId));
+
+      setTimeout(() => {
+        setCopiedId("");
+      }, 1800);
+    } catch (error) {
+      console.error("Unable to copy User ID:", error);
+    }
+  };
+
+  // ===================================================
+  // MAIN UI
+  // ===================================================
   return (
-    <div className="w-full max-w-7xl mx-auto pb-10 relative z-10 animate-in fade-in duration-500">
-      
-      <style>{`
-        .custom-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
-        .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
-        .custom-scroll::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 10px; }
-      `}</style>
+    <main className="relative min-h-screen w-full overflow-hidden bg-[#0d0e19] px-3 py-5 text-white sm:px-5 sm:py-7 lg:px-8">
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
-        <div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-800 uppercase tracking-tight flex items-center gap-3">
-             <Globe className="text-blue-500" size={28} /> Live All Community
-          </h2>
-          <p className="text-slate-500 text-xs md:text-sm font-bold tracking-widest uppercase mt-1">
-            Real-time latest 100 joinings across the World
-          </p>
-        </div>
-        <div className="bg-blue-50 text-blue-600 px-4 py-2.5 rounded-xl border border-blue-100 flex items-center gap-2 font-black text-xs uppercase tracking-wider shadow-sm w-max">
-            <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse shadow-[0_0_8px_rgba(59,130,246,0.8)]"></span>
-            Live Updates
-        </div>
-      </div>
+      <div className="pointer-events-none absolute -left-40 top-20 h-96 w-96 rounded-full bg-violet-700/10 blur-[120px]" />
 
-      <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xl flex flex-col">
-        <div className="overflow-x-auto custom-scroll w-full">
-          <table className="w-full text-sm text-left whitespace-nowrap">
-            <thead className="bg-slate-50 text-slate-500 text-[10px] md:text-xs uppercase tracking-widest border-b border-slate-200">
-              <tr>
-                <th className="p-4 font-black w-16 text-center">Sr.</th>
-                <th className="p-4 font-black text-right">Joining Date</th>
-                <th className="p-4 font-black">User ID</th>
-                <th className="p-4 font-black">Member Name</th>
-                <th className="p-4 font-black text-center">Country</th>
-                <th className="p-4 font-black text-center">Package</th>
-              </tr>
-            </thead>
+      <div className="pointer-events-none absolute -right-40 top-[480px] h-96 w-96 rounded-full bg-cyan-500/[0.06] blur-[120px]" />
 
-            <tbody className="text-slate-600">
-              {loading ? (
-                <tr>
-                  <td colSpan="6" className="text-center py-20">
-                    <div className="animate-spin h-8 w-8 border-4 border-blue-500 border-t-transparent rounded-full mx-auto mb-4"></div>
-                    <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Loading Global Data...</span>
-                  </td>
-                </tr>
-              ) : currentItems.length === 0 ? (
-                <tr>
-                  <td colSpan="6" className="text-center py-20">
-                     <span className="text-slate-400 font-bold text-sm uppercase tracking-widest">No Community Data Found.</span>
-                  </td>
-                </tr>
-              ) : (
-                currentItems.map((member, idx) => (
-                  <tr key={idx} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors bg-white group">
-                    
-                    <td className="p-4 font-bold text-slate-400 text-center">
-                      {indexOfFirstItem + idx + 1}
-                    </td>
-                    
-                      <td className="p-4 text-slate-500 text-[11px] sm:text-xs text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                         <CalendarDays size={14} className="text-slate-400 opacity-70" />
-                         <span className="text-slate-700 font-bold">
-                            {new Date(member.date).toLocaleDateString("en-GB", { day: '2-digit', month: 'short', year: 'numeric' })}
-                         </span>
-                      </div>
-                    </td>
-                    
-                    {/* 🔥 YAHAN UPDATE KIYA HAI: User ID Star-Number pattern me dikhegi */}
-                    <td className="p-4 font-black text-slate-900">
-                      <div className="flex items-center gap-2">
-                          <div className="p-1.5 rounded-md bg-slate-100 text-slate-500 group-hover:bg-blue-50 group-hover:text-blue-500 transition-colors">
-                              <Users size={14} strokeWidth={3} />
-                          </div>
-                          #{maskUserId(member.userId)}
-                      </div>
-                    </td>
-                    
-                    <td className="p-4 font-bold text-slate-700 capitalize">
-                      {member.name || "Unknown User"}
-                    </td>
-                    
-                    <td className="p-4 text-center">
-                      <div className="flex justify-center items-center gap-2 bg-slate-50 py-1.5 px-3 rounded-lg border border-slate-100 w-max mx-auto hover:border-slate-200 transition-colors">
-                          <img 
-                             src={`https://flagcdn.com/w40/${fixCountryCode(member.country)}.png`} 
-                             alt={member.country}
-                             className="w-6 h-auto rounded-[2px] shadow-[0_0_2px_rgba(0,0,0,0.2)]"
-                             onError={(e) => { e.target.src = 'https://flagcdn.com/w40/un.png'; }} 
-                          />
-                          <span className="text-[10px] font-black text-slate-500 uppercase">
-                              {getFullCountryName(member.country)}
+      <div className="relative mx-auto max-w-[1440px]">
+
+        {/* COMPLETE GLOBAL TEAM MEMBERS */}
+        <section className="rounded-[26px] border border-white/[0.09] bg-[#171927] p-4 shadow-[0_18px_50px_rgba(0,0,0,0.22)] sm:p-6">
+
+          {/* HEADER */}
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+
+            <div>
+              <h1 className="text-xl font-bold text-[#f0efff] sm:text-2xl">
+                Complete Global Team Members
+              </h1>
+
+              <p className="mt-1 text-sm text-[#969bb3]">
+                Latest joined members appear first.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => fetchGlobalTeam(true)}
+              disabled={refreshing}
+              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#202231] px-4 py-2.5 text-xs font-bold text-white transition hover:border-violet-300/30 disabled:opacity-50"
+            >
+              <RefreshCw
+                size={15}
+                className={refreshing ? "animate-spin" : ""}
+              />
+              Refresh
+            </button>
+
+          </div>
+
+          {/* TOTAL MEMBERS */}
+          <div className="mb-5 rounded-2xl border border-violet-400/15 bg-violet-400/[0.06] p-4">
+
+            <p className="text-xs font-semibold text-[#969bb3]">
+              Total Global Team Members
+            </p>
+
+            <p className="mt-1 text-3xl font-extrabold text-violet-300">
+              {members.length.toLocaleString("en-US")}
+            </p>
+
+          </div>
+
+          {/* SEARCH */}
+          <div className="mb-5">
+
+            <div className="relative">
+              <Search
+                size={17}
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-[#777d96]"
+              />
+
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search by User ID or name..."
+                className="h-12 w-full rounded-xl border border-white/[0.09] bg-[#11131f] pl-11 pr-4 text-sm text-white outline-none transition placeholder:text-[#777d96] focus:border-violet-400/50"
+              />
+            </div>
+
+          </div>
+
+          {/* LOADING */}
+          {loading ? (
+
+            <div className="py-14 text-center">
+
+              <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-violet-300/20 border-t-violet-300" />
+
+              <p className="mt-3 text-sm text-violet-200">
+                Loading global team members...
+              </p>
+
+            </div>
+
+          ) : filteredMembers.length === 0 ? (
+
+            /* EMPTY STATE */
+            <div className="rounded-2xl border border-white/[0.07] bg-[#11131f] py-12 text-center">
+
+              <Users
+                size={35}
+                className="mx-auto text-[#777d96]"
+              />
+
+              <p className="mt-3 text-sm font-semibold text-white">
+                No members found
+              </p>
+
+              <p className="mt-1 text-xs text-[#969bb3]">
+                No matching global team members are available.
+              </p>
+
+            </div>
+
+          ) : (
+
+            <>
+
+              {/* DESKTOP TABLE */}
+              <div className="hidden overflow-x-auto rounded-2xl border border-white/[0.08] sm:block">
+
+                <table className="w-full min-w-[650px] text-left">
+
+                  <thead className="bg-[#11131f]">
+
+                    <tr className="text-[11px] uppercase tracking-wide text-[#969bb3]">
+
+                      <th className="px-4 py-4">
+                        No.
+                      </th>
+
+                      <th className="px-4 py-4">
+                        Member
+                      </th>
+
+                      <th className="px-4 py-4">
+                        User ID
+                      </th>
+
+                      <th className="px-4 py-4">
+                        Sequence
+                      </th>
+
+                      <th className="px-4 py-4">
+                        Package
+                      </th>
+
+                      <th className="px-4 py-4">
+                        Date
+                      </th>
+
+                    </tr>
+
+                  </thead>
+
+                  <tbody>
+
+                    {currentItems.map((member, index) => (
+
+                      <tr
+                        key={`${member.userId}-${member.globalPlacementSequence}`}
+                        className="border-t border-white/[0.06] transition hover:bg-white/[0.025]"
+                      >
+
+                        <td className="px-4 py-4">
+
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-400/10 text-xs font-extrabold text-violet-300">
+                            {firstIndex + index + 1}
                           </span>
-                      </div>
-                    </td>
 
-                    <td className="p-4 text-center">
-                      <div className="inline-flex items-center gap-1.5 bg-green-50 border border-green-100 text-green-600 py-1 px-2.5 rounded-lg">
-                         <span className="font-black text-xs">${member.amount || 30}</span>
-                         <span className="w-1 h-1 bg-green-500 rounded-full animate-pulse"></span>
-                         <span className="text-[9px] font-black uppercase">Active</span>
-                      </div>
-                    </td>
-                    
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                        </td>
 
-        {!loading && members.length > 0 && (
-           <div className="p-4 border-t border-slate-100 bg-slate-50 flex flex-col sm:flex-row justify-between items-center gap-4">
-              <span className="text-slate-500 text-[10px] md:text-xs font-black uppercase tracking-widest">
-                Showing {indexOfFirstItem + 1} to {Math.min(indexOfLastItem, members.length)} of {members.length} Users
-              </span>
-              <div className="flex items-center gap-2">
-                 <button onClick={() => setCurrentPage(p => Math.max(p - 1, 1))} disabled={currentPage === 1} className={`p-2 rounded-lg flex items-center justify-center transition-all ${currentPage === 1 ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-white text-slate-700 hover:text-blue-600 shadow-sm border border-slate-200'}`}><ChevronLeft size={18} /></button>
-                 <div className="flex items-center gap-1 px-2">
-                    <span className="bg-blue-600 text-white text-xs font-black px-3 py-1.5 rounded-lg shadow-sm">{currentPage}</span>
-                    <span className="text-slate-400 text-xs font-bold px-1">/</span>
-                    <span className="text-slate-600 text-xs font-bold">{totalPages}</span>
-                 </div>
-                 <button onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))} disabled={currentPage === totalPages} className={`p-2 rounded-lg flex items-center justify-center transition-all ${currentPage === totalPages ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-white text-slate-700 hover:text-blue-600 shadow-sm border border-slate-200'}`}><ChevronRight size={18} /></button>
+                        <td className="px-4 py-4">
+
+                          <span className="text-sm font-bold text-white">
+                            {member.name || "User"}
+                          </span>
+
+                        </td>
+
+                        <td className="px-4 py-4">
+
+                          <div className="flex items-center gap-2">
+
+                            <span className="whitespace-nowrap text-xs font-bold text-cyan-300">
+                              {member.userId || "N/A"}
+                            </span>
+
+                            {member.userId && (
+
+                              <button
+                                type="button"
+                                title="Copy User ID"
+                                onClick={() => copyUserId(member.userId)}
+                                className="rounded-md p-1.5 text-[#969bb3] transition hover:bg-white/10 hover:text-white"
+                              >
+
+                                {copiedId === String(member.userId) ? (
+                                  <CheckCircle2
+                                    size={14}
+                                    className="text-emerald-400"
+                                  />
+                                ) : (
+                                  <Copy size={14} />
+                                )}
+
+                              </button>
+
+                            )}
+
+                          </div>
+
+                        </td>
+
+                        <td className="px-4 py-4">
+
+                          <span className="rounded-lg bg-violet-400/10 px-2.5 py-1.5 text-xs font-bold text-violet-300">
+                            #{member.globalPlacementSequence ?? "N/A"}
+                          </span>
+
+                        </td>
+
+                        <td className="px-4 py-4">
+
+                          <span className="text-xs font-semibold text-[#d2d4e0]">
+                            ${money(getMemberAmount(member))}
+                          </span>
+
+                        </td>
+
+                        <td className="px-4 py-4">
+
+                          <span className="whitespace-nowrap text-xs text-[#969bb3]">
+                            {formatDate(getMemberDate(member))}
+                          </span>
+
+                        </td>
+
+                      </tr>
+
+                    ))}
+
+                  </tbody>
+
+                </table>
+
               </div>
-           </div>
-        )}
+
+              {/* MOBILE CARDS */}
+              <div className="space-y-3 sm:hidden">
+
+                {currentItems.map((member, index) => (
+
+                  <div
+                    key={`${member.userId}-${member.globalPlacementSequence}`}
+                    className="rounded-2xl border border-white/[0.08] bg-[#11131f] p-3"
+                  >
+
+                    <div className="flex items-start gap-2.5">
+
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-400/10 text-xs font-extrabold text-violet-300">
+                        {firstIndex + index + 1}
+                      </span>
+
+                      <div className="min-w-0 flex-1">
+
+                        <p className="truncate text-sm font-bold text-white">
+                          {member.name || "User"}
+                        </p>
+
+                      </div>
+
+                    </div>
+
+                    {/* COMPLETE USER ID */}
+                    <div className="mt-3 rounded-xl border border-cyan-400/10 bg-cyan-400/[0.04] p-2.5">
+
+                      <p className="text-[9px] font-bold uppercase tracking-wider text-[#858ba3]">
+                        Complete User ID
+                      </p>
+
+                      <div className="mt-1 flex items-center justify-between gap-2">
+
+                        <span className="break-all text-sm font-extrabold text-cyan-300">
+                          {member.userId || "N/A"}
+                        </span>
+
+                        {member.userId && (
+
+                          <button
+                            type="button"
+                            onClick={() => copyUserId(member.userId)}
+                            className="shrink-0 rounded-lg border border-white/10 p-2 text-[#969bb3] hover:text-white"
+                          >
+
+                            {copiedId === String(member.userId) ? (
+                              <CheckCircle2
+                                size={15}
+                                className="text-emerald-400"
+                              />
+                            ) : (
+                              <Copy size={15} />
+                            )}
+
+                          </button>
+
+                        )}
+
+                      </div>
+
+                    </div>
+
+                    {/* MEMBER DETAILS */}
+                    <div className="mt-3 grid grid-cols-3 gap-2">
+
+                      <div>
+
+                        <p className="text-[9px] text-[#858ba3]">
+                          Sequence
+                        </p>
+
+                        <p className="mt-1 text-xs font-bold text-violet-300">
+                          #{member.globalPlacementSequence ?? "N/A"}
+                        </p>
+
+                      </div>
+
+                      <div>
+
+                        <p className="text-[9px] text-[#858ba3]">
+                          Package
+                        </p>
+
+                        <p className="mt-1 text-xs font-bold text-white">
+                          ${money(getMemberAmount(member))}
+                        </p>
+
+                      </div>
+
+                      <div>
+
+                        <p className="text-[9px] text-[#858ba3]">
+                          Joined
+                        </p>
+
+                        <p className="mt-1 text-xs font-bold text-[#c3c6d7]">
+                          {formatDate(getMemberDate(member))}
+                        </p>
+
+                      </div>
+
+                    </div>
+
+                  </div>
+
+                ))}
+
+              </div>
+
+              {/* PAGINATION */}
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
+
+                <p className="text-xs text-[#969bb3]">
+
+                  Showing{" "}
+                  {firstIndex + 1}–
+                  {Math.min(
+                    firstIndex + ITEMS_PER_PAGE,
+                    filteredMembers.length
+                  )}{" "}
+                  of{" "}
+                  {filteredMembers.length.toLocaleString("en-US")}{" "}
+                  members
+
+                </p>
+
+                <div className="flex items-center gap-2">
+
+                  <button
+                    type="button"
+                    disabled={currentPage === 1}
+                    onClick={() =>
+                      setCurrentPage((page) =>
+                        Math.max(1, page - 1)
+                      )
+                    }
+                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-[#202231] text-white transition hover:border-violet-300/30 disabled:cursor-not-allowed disabled:opacity-30"
+                  >
+                    <ChevronLeft size={18} />
+                  </button>
+
+                  <span className="min-w-[100px] text-center text-xs font-bold text-white">
+                    Page {currentPage} / {totalPages}
+                  </span>
+
+                  <button
+                    type="button"
+                    disabled={currentPage >= totalPages}
+                    onClick={() =>
+                      setCurrentPage((page) =>
+                        Math.min(totalPages, page + 1)
+                      )
+                    }
+                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-[#202231] text-white transition hover:border-violet-300/30 disabled:cursor-not-allowed disabled:opacity-30"
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+
+                </div>
+
+              </div>
+
+            </>
+
+          )}
+
+        </section>
+
       </div>
 
-    </div>
+    </main>
   );
 };
 

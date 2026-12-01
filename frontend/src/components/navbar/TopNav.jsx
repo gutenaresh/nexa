@@ -1,85 +1,64 @@
- 
-
-
-
-
 import React from "react";
-import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
-import {
-  Menu, LogOut, ChevronRight
-} from "lucide-react";
+import { Menu, Bell } from "lucide-react";
 
 const TopNav = ({ onHamburgerClick }) => {
-  const navigate = useNavigate();
-  const { logout } = useAuth();
-
   const handleLogoClick = () => {
     window.location.href = "/dashboard";
   };
 
-  const handleLogout = () => {
-    logout();
-  };
-
   return (
-    <header className="fixed inset-x-0 top-0 z-50 h-[72px] border-b border-[#b99a5a]/25 bg-[#090909] text-[#f3ead8] shadow-[0_10px_35px_rgba(0,0,0,0.45)] sm:h-[82px]">
-      <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#d9bd78] to-transparent opacity-80" />
+    <header className="fixed inset-x-0 top-0 z-50 h-[72px] border-b border-white/[0.08] bg-[#080910] text-[#f5f3ff] shadow-[0_8px_30px_rgba(0,0,0,0.42)] sm:h-[78px]">
+      <div className="mx-auto flex h-full w-full max-w-[1600px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-5 lg:px-7">
+        {/* Menu */}
+        <button
+          type="button"
+          onClick={onHamburgerClick}
+          aria-label="Open navigation menu"
+          title="Open menu"
+          className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[15px] border border-white/[0.10] bg-[#14151f] text-[#c8cbe0] shadow-[inset_0_1px_0_rgba(255,255,255,0.035)] transition hover:border-violet-400/40 hover:bg-[#1b1b2a] active:scale-95 sm:h-[54px] sm:w-[54px] sm:rounded-[19px]"
+        >
+          <Menu size={24} strokeWidth={2.1} className="sm:h-[27px] sm:w-[27px]" />
+        </button>
 
-      <div className="mx-auto flex h-full max-w-[1600px] items-center justify-between px-3 sm:px-6 lg:px-8">
-
+        {/* Nexa Global brand */}
         <button
           type="button"
           onClick={handleLogoClick}
-          aria-label="Go to dashboard"
-          className="group flex min-w-0 items-center gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#d9bd78] focus-visible:ring-offset-4 focus-visible:ring-offset-[#090909]"
+          aria-label="Nexa Global dashboard"
+          className="group flex min-w-0 flex-1 items-center gap-2.5 text-left outline-none sm:flex-initial sm:gap-3"
         >
-          <span className="relative flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full border border-[#d5b66e]/55 bg-[radial-gradient(circle_at_35%_25%,#3a2d16_0%,#17130c_55%,#0b0a08_100%)] p-[5px] shadow-[0_0_0_4px_rgba(201,164,92,0.06),0_5px_20px_rgba(0,0,0,0.5)] transition duration-300 group-hover:border-[#f0d99d] group-hover:shadow-[0_0_0_5px_rgba(201,164,92,0.1),0_5px_24px_rgba(201,164,92,0.14)] sm:h-[56px] sm:w-[56px]">
-            <img
-              src="/global-wealth-logo.png"
-              alt="Global Wealth"
-              className="h-full w-full rounded-full object-contain"
-              onError={(event) => {
-                event.currentTarget.style.visibility = "hidden";
-              }}
-            />
-            <span className="pointer-events-none absolute inset-[2px] rounded-full border border-[#e7d29b]/10" />
+          <span className="relative flex h-[40px] w-[40px] shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-violet-300/45 bg-gradient-to-br from-[#25205a] via-[#17183d] to-[#101326] shadow-[0_0_18px_rgba(112,81,255,0.15)] sm:h-[48px] sm:w-[48px] sm:rounded-[14px]">
+            <span className="bg-gradient-to-br from-[#a994ff] via-[#72b8ff] to-[#c18bff] bg-clip-text font-['Space_Grotesk',sans-serif] text-[27px] font-extrabold leading-none text-transparent sm:text-[32px]">
+              N
+            </span>
+            <span className="absolute right-[5px] top-[5px] h-[5px] w-[5px] rounded-full bg-[#f16acb] shadow-[0_0_8px_rgba(241,106,203,0.8)] sm:right-[6px] sm:top-[6px]" />
           </span>
-
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate font-serif text-[16px] font-bold leading-none tracking-[0.07em] text-[#f1dfb8] transition-colors group-hover:text-[#ffe9b4] sm:text-[20px] sm:tracking-[0.1em]">
-              GLOBAL WEALTH
-            </span>
-            <span className="mt-2 flex items-center gap-2 text-[8px] font-semibold uppercase tracking-[0.24em] text-[#9d8757] sm:text-[9px]">
-              <span className="h-px w-4 bg-[#b99a5a]/70" />
-              Member Dashboard
-              <span className="hidden h-px w-4 bg-[#b99a5a]/70 min-[420px]:block" />
-            </span>
+          <span className="min-w-0 whitespace-nowrap font-['DM_Sans',sans-serif] text-[18px] font-bold leading-none tracking-[-0.055em] text-[#f1efff] sm:text-[25px]">
+            NEXA <span className="font-semibold text-[#a994ff]">GLOBAL</span>
           </span>
         </button>
 
+        {/* Notifications and member profile */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-        
-
-          <span className="mx-0.5 hidden h-8 w-px bg-gradient-to-b from-transparent via-[#b99a5a]/40 to-transparent sm:block" />
-
           <button
             type="button"
-            onClick={onHamburgerClick}
-            aria-label="Open navigation"
-            title="Open menu"
-            className="group inline-flex h-10 items-center gap-2 rounded-full border border-[#c9a45c]/45 bg-gradient-to-br from-[#d4b66f] via-[#b18b43] to-[#80602b] px-3 text-[#171108] shadow-[0_4px_15px_rgba(178,139,67,0.15)] transition-all duration-300 hover:brightness-110 hover:shadow-[0_5px_22px_rgba(201,164,92,0.25)] active:scale-95 sm:h-11 sm:gap-2.5 sm:px-4"
+            aria-label="Notifications"
+            title="Notifications"
+            className="flex h-[44px] w-[44px] items-center justify-center rounded-[15px] border border-white/[0.10] bg-[#14151f] text-[#c8cbe0] shadow-[inset_0_1px_0_rgba(255,255,255,0.035)] transition hover:border-violet-400/40 hover:bg-[#1b1b2a] sm:h-[54px] sm:w-[54px] sm:rounded-[19px]"
           >
-            <Menu size={19} strokeWidth={2.3} className="transition-transform duration-300 group-hover:rotate-[-8deg]" />
-            <span className="hidden text-[10px] font-extrabold uppercase tracking-[0.16em] sm:inline">
-              Menu
-            </span>
-            <ChevronRight size={14} strokeWidth={2.5} className="hidden opacity-70 sm:block" />
+            <Bell size={21} strokeWidth={1.9} className="sm:h-[25px] sm:w-[25px]" />
           </button>
+
+          <div
+            aria-label="Nexa Global member profile"
+            title="Nexa Global member"
+            className="flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full border border-violet-300/30 bg-gradient-to-br from-[#7658f0] to-[#4936c8] font-['DM_Sans',sans-serif] text-[14px] font-bold tracking-[-0.04em] text-white shadow-[0_5px_18px_rgba(91,65,220,0.28)] sm:h-[60px] sm:w-[60px] sm:text-[18px]"
+          >
+            NG
+          </div>
         </div>
       </div>
-
-      <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#d5b66e]/25 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-violet-400/20 to-transparent" />
     </header>
   );
 };

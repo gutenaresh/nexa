@@ -1,61 +1,4 @@
 
-// const mongoose = require("mongoose");
-
-// const DummyUserSchema = new mongoose.Schema(
-//   {
-//     userId: {
-//       type: String,
-//       required: true,
-//       unique: true,
-//       trim: true,
-//       index: true
-//     },
-
-//     name: {
-//       type: String,
-//       required: true,
-//       trim: true
-//     },
-
-//     packageType: {
-//       type: String,
-//       enum: ["Normal", "Auto Compound V2"],
-//       required: true
-//     },
-
-//     package: {
-//       type: Number,
-//       required: true,
-//       min: 0
-//     },
-
-//     country: {
-//       type: String,
-//       default: "India"
-//     },
-
-//     isDummy: {
-//       type: Boolean,
-//       default: true,
-//       immutable: true
-//     },
-
-//     createdAt: {
-//       type: Date,
-//       default: Date.now
-//     }
-//   },
-//   {
-//     timestamps: false
-//   }
-// );
-
-// module.exports =
-//   mongoose.models.DummyUser ||
-//   mongoose.model("DummyUser", DummyUserSchema);
-
-
-
 const mongoose = require("mongoose");
 
 const DummyUserSchema = new mongoose.Schema(
@@ -77,18 +20,18 @@ const DummyUserSchema = new mongoose.Schema(
     packageType: {
       type: String,
       enum: ["Normal", "Auto Compound V2"],
-      required: true
+      default: null
     },
 
     package: {
       type: Number,
-      required: true,
+      default: 31,
       min: 0
     },
 
     durationDays: {
       type: Number,
-      required: true
+      default: 0
     },
 
     promoUserId: {
@@ -112,6 +55,32 @@ const DummyUserSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
       immutable: true
+    },
+
+    isToppedUp: {
+      type: Boolean,
+      default: true,
+      index: true
+    },
+
+    globalPlacementSequence: {
+      type: Number,
+      default: null,
+      unique: true,
+      sparse: true
+    },
+
+    globalPlacementParentId: {
+      type: String,
+      default: null,
+      index: true
+    },
+
+    // Exact Global Placement timestamp
+    globalPlacementAt: {
+      type: Date,
+      default: null,
+      index: true
     },
 
     createdAt: {

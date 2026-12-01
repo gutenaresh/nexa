@@ -142,7 +142,7 @@ const Support = () => {
           <div>
             <p className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.34em] text-amber-300">
               <span className="h-px w-8 bg-amber-300" />
-              Global Wealth · Client Care
+              NEXA GLobal · Client Care
             </p>
             <div className="flex items-center gap-4">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-300/25 bg-amber-300/[0.08] text-amber-200">

@@ -70,7 +70,7 @@
 //         <div className="mb-7">
 //           <div className="mb-3 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.3em] text-[#b99a5a]">
 //             <span className="h-px w-7 bg-[#b99a5a]" />
-//             Global Wealth / Account
+//             NEXA GLobal / Account
 //           </div>
 //           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
 //             <div>
@@ -187,7 +187,7 @@
 
 //         <p className="mt-6 flex items-center justify-center gap-2 text-center text-[9px] uppercase tracking-[0.2em] text-[#5e574b]">
 //           <Sparkles size={11} className="text-[#9c8048]" />
-//           Global Wealth · Member profile
+//           NEXA GLobal · Member profile
 //         </p>
 //       </div>
 //     </main>
@@ -273,7 +273,7 @@ function UserProfile() {
         <div className="mb-7">
           <div className="mb-3 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.3em] text-[#b99a5a]">
             <span className="h-px w-7 bg-[#b99a5a]" />
-            Global Wealth / Account
+            NEXA GLobal / Account
           </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -394,7 +394,7 @@ function UserProfile() {
 
         <p className="mt-6 flex items-center justify-center gap-2 text-center text-[9px] uppercase tracking-[0.2em] text-[#5e574b]">
           <Sparkles size={11} className="text-[#9c8048]" />
-          Global Wealth · Member profile
+          NEXA GLobal · Member profile
         </p>
       </div>
     </main>

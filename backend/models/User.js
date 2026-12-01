@@ -83,7 +83,27 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: ""
   },
+  // ==========================================
+// GLOBAL SINGLE LEG PLACEMENT
+// ==========================================
+globalPlacementSequence: {
+    type: Number,
+    default: undefined
+},
 
+globalPlacementParentId: {
+    type: String,
+    default: null,
+    index: true
+},
+
+// Exact Global Placement timestamp
+globalPlacementAt: {
+  type: Date,
+  default: null,
+  index: true
+},
+ 
   // ==========================================
   // SECURITY & TRACKING
   // ==========================================
@@ -331,7 +351,7 @@ salaryLastPaidDate: {
   // ==========================================
   role: {
     type: String,
-    enum: ['user', 'admin', 'promo', 'leader'],
+    enum: ['user', 'promo', 'leader'],
     default: 'user'
   },
   isBlocked: {

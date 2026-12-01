@@ -157,8 +157,8 @@ const ForgotPassword = () => {
       `}</style>
 
       <aside className="gw-forgot-art">
-        <Link to="/" className="gw-forgot-logo" aria-label="Global Wealth home">
-          <img src="/global-wealth-logo.png" alt="Global Wealth"/>
+        <Link to="/" className="gw-forgot-logo" aria-label="NEXA GLobal home">
+          <img src="/global-wealth-logo.png" alt="NEXA GLobal"/>
         </Link>
 
         <div className="gw-forgot-art-center">
@@ -166,13 +166,13 @@ const ForgotPassword = () => {
           <div className="gw-forgot-kicker">ACCOUNT RECOVERY</div>
           <h1>YOUR ACCESS.<br/><span className="gw-forgot-gold">RESTORED WITH CARE.</span></h1>
           <p className="gw-forgot-art-copy">
-            A simple recovery step to help you get back to your Global Wealth member space.
+            A simple recovery step to help you get back to your NEXA GLobal member space.
           </p>
         </div>
 
         <div className="gw-forgot-art-foot">
           <span><ShieldCheck size={13}/> ACCOUNT SECURITY</span>
-          <span>GLOBAL WEALTH</span>
+          <span>NEXA GLobal</span>
         </div>
       </aside>
 
@@ -181,8 +181,8 @@ const ForgotPassword = () => {
 
         <section className="gw-forgot-card">
           <div className="gw-forgot-mobile-logo">
-            <Link to="/" aria-label="Global Wealth home">
-              <img src="/global-wealth-logo.png" alt="Global Wealth"/>
+            <Link to="/" aria-label="NEXA GLobal home">
+              <img src="/global-wealth-logo.png" alt="NEXA GLobal"/>
             </Link>
           </div>
 

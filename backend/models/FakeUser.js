@@ -27,6 +27,11 @@ const fakeUserSchema = new mongoose.Schema({
         type: Number, 
         default: 30 
     }, 
+    globalPlacementSequence: {
+    type: Number,
+    default: null,
+    index: true
+},
     date: { 
         type: Date, 
         default: Date.now 

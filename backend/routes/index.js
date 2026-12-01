@@ -1,55 +1,99 @@
-
-const express = require('express');
+const express = require("express");
 const router = express.Router();
 
-// Settings
-router.use('/setting', require('./setting'));
+// ==========================================
+// SETTINGS
+// ==========================================
 
-// Auth
-router.use('/auth', require('./auth'));
+router.use("/setting", require("./setting"));
 
-// User
-router.use('/user', require('./user'));
+// ==========================================
+// AUTH
+// ==========================================
 
-// Admin Auth
-router.use('/admin', require('./adminAuth'));
+router.use("/auth", require("./auth"));
 
-// Admin Manual Transaction
-router.use('/admin', require('./adminManualTransaction'));
+// ==========================================
+// USER
+// ==========================================
 
-// Admin Promo Video
-router.use('/admin/video', require('./adminPromoVideo'));
+router.use("/user", require("./user"));
 
-// Admin Reports
-router.use('/admin', require('./adminReports'));
+// ==========================================
+// ADMIN AUTH
+// ==========================================
 
-// Admin Notifications
-router.use('/admin/notifications', require('./adminNotification'));
+router.use("/admin", require("./adminAuth"));
 
-// Other Modules
-router.use('/referral', require('./referral'));
-router.use('/transaction', require('./transaction'));
-router.use('/wallet', require('./wallet'));
-router.use('/income', require('./incomeRoutes'));
-router.use('/deposit', require('./depositRoutes'));
-router.use('/package', require('./package'));
-router.use('/support', require('./support'));
-router.use('/dashboard', require('./dashboard'));
-router.use('/community', require('./community'));
+// ==========================================
+// ADMIN MANUAL TRANSACTION
+// ==========================================
 
-  
-// Auto Compound V2
-router.use('/auto-compound-v2', require('./autoCompoundV2Routes'));
+router.use("/admin", require("./adminManualTransaction"));
 
-router.use('/promo', require('./promoRoutes'));
+// ==========================================
+// ADMIN PROMO VIDEO
+// ==========================================
 
+router.use("/admin/video", require("./adminPromoVideo"));
 
-// Generic Admin Routes - LAST
-router.use('/admin', require('./admin'));
+// ==========================================
+// ADMIN REPORTS
+// ==========================================
 
-// Root Test
-router.get('/', (req, res) => {
-    res.send('API is running');
+router.use("/admin", require("./adminReports"));
+
+// ==========================================
+// ADMIN NOTIFICATIONS
+// ==========================================
+
+router.use(
+    "/admin/notifications",
+    require("./adminNotification")
+);
+
+// ==========================================
+// OTHER MODULES
+// ==========================================
+
+router.use("/referral", require("./referral"));
+router.use("/transaction", require("./transaction"));
+router.use("/wallet", require("./wallet"));
+router.use("/income", require("./incomeRoutes"));
+router.use("/deposit", require("./depositRoutes"));
+router.use("/package", require("./package"));
+router.use("/support", require("./support"));
+router.use("/dashboard", require("./dashboard"));
+router.use("/community", require("./community"));
+router.use("/promo", require("./promoRoutes"));
+
+// ==========================================
+// GLOBAL TEAM & DAILY USER STATISTICS
+// ==========================================
+
+router.use("/global-stats", require("./globalStats"));
+
+// ==========================================
+// GLOBAL ACHIEVEMENT
+// ==========================================
+
+router.use(
+    "/global-achievement",
+    require("./globalAchievementRoutes")
+);
+
+// ==========================================
+// GENERIC ADMIN ROUTES - LAST
+// ==========================================
+
+router.use("/admin", require("./admin"));
+
+// ==========================================
+// ROOT TEST
+// ==========================================
+
+router.get("/", (req, res) => {
+    res.send("NEXA GLobal API is running");
 });
 
 module.exports = router;

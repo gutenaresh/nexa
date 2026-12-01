@@ -1,6 +1,22 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ArrowLeftRight,
+  Wallet,
+  Coins,
+  Search,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Filter,
+  ReceiptText,
+  TrendingDown,
+  TrendingUp,
+  X,
+} from "lucide-react";
 
 const CREDIT_TYPES = [
   "deposit",
@@ -45,10 +61,61 @@ const formatDate = (value) => {
   });
 };
 
+const formatTime = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleTimeString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+};
+
 const titleCaseType = (type) => {
   if (!type) return "Transaction";
   if (type === "manual_credit") return "Deposit";
-  return type.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+  return type
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+};
+
+const statusStyle = (status) => {
+  const value = String(status || "success").toLowerCase();
+  if (["success", "completed", "approved"].includes(value)) {
+    return "border-emerald-400/25 bg-emerald-400/10 text-emerald-300";
+  }
+  if (["pending", "processing"].includes(value)) {
+    return "border-amber-300/25 bg-amber-300/10 text-amber-200";
+  }
+  return "border-rose-400/25 bg-rose-400/10 text-rose-300";
+};
+
+const SummaryCard = ({ icon: Icon, label, value, tone, helper }) => {
+  const tones = {
+    violet: "border-violet-400/20 bg-violet-400/[0.07] text-violet-300",
+    emerald: "border-emerald-400/20 bg-emerald-400/[0.07] text-emerald-300",
+    rose: "border-rose-400/20 bg-rose-400/[0.07] text-rose-300",
+    cyan: "border-cyan-400/20 bg-cyan-400/[0.07] text-cyan-300",
+  };
+
+  return (
+    <div className="min-w-0 rounded-2xl border border-white/[0.08] bg-[#141827]/90 p-3 shadow-[0_12px_30px_rgba(0,0,0,.16)] sm:p-4">
+      <div className="flex items-center gap-2.5">
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${tones[tone] || tones.violet}`}>
+          <Icon size={17} />
+        </span>
+        <p className="min-w-0 truncate text-[9px] font-extrabold uppercase tracking-[0.13em] text-slate-400 sm:text-[10px]">
+          {label}
+        </p>
+      </div>
+      <p className={`mt-3 truncate text-[17px] font-black tracking-tight sm:text-xl ${tones[tone]?.split(" ").at(-1) || "text-white"}`}>
+        {value}
+      </p>
+      <p className="mt-1 truncate text-[9px] text-slate-500 sm:text-[10px]">{helper}</p>
+    </div>
+  );
 };
 
 const WalletHistoryPage = () => {
@@ -65,6 +132,8 @@ const WalletHistoryPage = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let mounted = true;
+
     const fetchWalletHistory = async () => {
       if (!user?.userId) {
         setLoading(false);
@@ -76,6 +145,7 @@ const WalletHistoryPage = () => {
         const res = await api.get(
           `/wallet/history/${user.userId}?t=${new Date().getTime()}`
         );
+        if (!mounted) return;
         setTransactions(Array.isArray(res.data.history) ? res.data.history : []);
         setBalances(
           res.data.balances || {
@@ -85,13 +155,16 @@ const WalletHistoryPage = () => {
         );
       } catch (err) {
         console.error("Error fetching wallet history:", err);
-        setTransactions([]);
+        if (mounted) setTransactions([]);
       } finally {
-        setLoading(false);
+        if (mounted) setLoading(false);
       }
     };
 
     fetchWalletHistory();
+    return () => {
+      mounted = false;
+    };
   }, [user?.userId]);
 
   const classified = useMemo(
@@ -109,22 +182,23 @@ const WalletHistoryPage = () => {
     [transactions]
   );
 
-  const totals = useMemo(() => {
-    return classified.reduce(
-      (result, tx) => {
-        if (tx._direction === "credit") result.credit += tx._amount;
-        if (tx._direction === "debit") result.debit += tx._amount;
-        return result;
-      },
-      { credit: 0, debit: 0 }
-    );
-  }, [classified]);
+  const totals = useMemo(
+    () =>
+      classified.reduce(
+        (result, tx) => {
+          if (tx._direction === "credit") result.credit += tx._amount;
+          if (tx._direction === "debit") result.debit += tx._amount;
+          return result;
+        },
+        { credit: 0, debit: 0 }
+      ),
+    [classified]
+  );
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     return classified.filter((tx) => {
-      const matchesDirection =
-        direction === "all" || tx._direction === direction;
+      const matchesDirection = direction === "all" || tx._direction === direction;
       const matchesSearch =
         !term ||
         String(tx.type || "").toLowerCase().includes(term) ||
@@ -144,185 +218,186 @@ const WalletHistoryPage = () => {
   const startIndex = (safePage - 1) * entriesPerPage;
   const visibleItems = filtered.slice(startIndex, startIndex + entriesPerPage);
 
-  const statusStyle = (status) => {
-    const value = String(status || "success").toLowerCase();
-    if (["success", "completed", "approved"].includes(value)) {
-      return "border-emerald-400/25 bg-emerald-400/10 text-emerald-300";
-    }
-    if (["pending", "processing"].includes(value)) {
-      return "border-amber-300/25 bg-amber-300/10 text-amber-200";
-    }
-    return "border-rose-400/25 bg-rose-400/10 text-rose-300";
-  };
+  const directionOptions = [
+    { value: "all", label: "All activity" },
+    { value: "credit", label: "Credits" },
+    { value: "debit", label: "Debits" },
+  ];
 
   return (
-    <main className="min-h-screen w-full bg-[#070b12] px-4 pb-12 pt-24 font-sans text-white sm:px-6 lg:px-10">
-      <div className="mx-auto max-w-7xl">
-        {/* Editorial page heading */}
-        <header className="relative mb-9 overflow-hidden border-b border-white/10 pb-7">
-          <div className="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-amber-400/10 blur-3xl" />
-          <div className="relative flex flex-col justify-between gap-5 md:flex-row md:items-end">
-            <div>
-              <div className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.32em] text-amber-300">
-                <span className="h-px w-8 bg-amber-300" />
-                Global Wealth / Account
+    <main className="relative min-h-screen w-full overflow-hidden bg-[#080b14] px-3 pb-10 pt-20 font-sans text-white sm:px-5 sm:pt-24 lg:px-8">
+      <div className="pointer-events-none absolute -right-32 -top-28 h-[340px] w-[340px] rounded-full bg-violet-600/[0.10] blur-[110px]" />
+      <div className="pointer-events-none absolute -left-36 top-[520px] h-[340px] w-[340px] rounded-full bg-cyan-500/[0.07] blur-[110px]" />
+
+      <div className="relative mx-auto max-w-[1440px]">
+        {/* PAGE HERO */}
+        <header className="relative mb-5 overflow-hidden rounded-[24px] border border-violet-300/15 bg-gradient-to-br from-[#1e1b38] via-[#151a2c] to-[#101522] p-4 shadow-[0_20px_55px_rgba(0,0,0,.25)] sm:mb-6 sm:rounded-[28px] sm:p-6 lg:p-7">
+          <div className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full border border-violet-200/[0.08]" />
+          <div className="pointer-events-none absolute -right-3 -top-8 h-36 w-36 rounded-full bg-violet-500/[0.12] blur-3xl" />
+          <div className="relative grid gap-5 lg:grid-cols-[1fr_auto] lg:items-end">
+            <div className="min-w-0">
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-violet-300/[0.08] px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.2em] text-violet-200 sm:text-[10px]">
+                <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_10px_rgba(103,232,249,.8)]" />
+                Nexa Global · Wallet Center
               </div>
-              <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl">
-                Wallet <span className="font-light text-amber-300">Journal</span>
+              <h1 className="text-[26px] font-black leading-tight tracking-tight text-white sm:text-4xl lg:text-[42px]">
+                Wallet <span className="bg-gradient-to-r from-violet-300 via-fuchsia-200 to-cyan-300 bg-clip-text text-transparent">Activity</span>
               </h1>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-slate-400">
-                A clear record of every movement in your fund wallet, from incoming credits to outgoing debits.
-              </p>
+             
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-[9px] font-semibold text-slate-500 sm:mt-5 sm:text-[10px]">
+                <span className="rounded-lg border border-white/[0.08] bg-black/20 px-2.5 py-1.5">MEMBER ID: {user?.userId || "—"}</span>
+                <span className="rounded-lg border border-white/[0.08] bg-black/20 px-2.5 py-1.5">TIMEZONE: IST · UTC+5:30</span>
+              </div>
             </div>
-            <div className="relative min-w-[210px] border-l-2 border-amber-300 pl-4">
-              <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
-                Current fund wallet
-              </p>
-              <p className="mt-1 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-                {formatMoney(balances.walletBalance)}
-              </p>
-              <p className="mt-2 text-xs text-slate-500">Available balance</p>
+
+            <div className="grid grid-cols-2 gap-2 lg:min-w-[350px] lg:grid-cols-1">
+              <div className="rounded-2xl border border-violet-300/20 bg-[#0b1020]/65 p-3 sm:p-4">
+                <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.14em] text-slate-400 sm:text-[10px]">
+                  <Wallet size={14} className="text-violet-300" /> Fund wallet
+                </div>
+                <p className="mt-2 break-all text-[17px] font-black tracking-tight text-white sm:text-2xl">{formatMoney(balances.walletBalance)}</p>
+                <p className="mt-1 text-[9px] text-slate-500">Current available balance</p>
+              </div>
+           
             </div>
           </div>
         </header>
 
-        {/* Transaction flow summary — deliberately typographic, not repeated cards */}
-        <section className="mb-10 grid gap-6 border-b border-white/10 pb-8 sm:grid-cols-3">
-          <div className="sm:pr-5">
-            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">Total recorded credits</p>
-            <p className="mt-2 text-2xl font-semibold text-emerald-300">{formatMoney(totals.credit)}</p>
-            <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
-              <span className="text-emerald-300">↗</span> Incoming wallet movements
-            </div>
-          </div>
-          <div className="border-y border-white/10 py-5 sm:border-x sm:border-y-0 sm:px-6 sm:py-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">Total recorded debits</p>
-            <p className="mt-2 text-2xl font-semibold text-rose-300">{formatMoney(totals.debit)}</p>
-            <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
-              <span className="text-rose-300">↘</span> Outgoing wallet movements
-            </div>
-          </div>
-          <div className="sm:pl-6">
-            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">Journal entries</p>
-            <p className="mt-2 text-2xl font-semibold text-amber-200">{transactions.length.toLocaleString("en-US")}</p>
-            <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
-              <span className="text-amber-300">◈</span> All transactions received
-            </div>
+        {/* SUMMARY */}
+        <section className="mb-5 grid grid-cols-2 gap-2.5 sm:mb-7 sm:grid-cols-3 sm:gap-3.5">
+          <SummaryCard icon={TrendingUp} label="Total credits" value={formatMoney(totals.credit)} tone="emerald" helper="Incoming wallet movements" />
+          <SummaryCard icon={TrendingDown} label="Total debits" value={formatMoney(totals.debit)} tone="rose" helper="Outgoing wallet movements" />
+          <div className="col-span-2 sm:col-span-1">
+            <SummaryCard icon={ReceiptText} label="Transactions" value={transactions.length.toLocaleString("en-US")} tone="violet" helper="Total recorded entries" />
           </div>
         </section>
 
-        {/* Controls */}
-        <section className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-amber-300">Activity record</p>
-            <h2 className="mt-1 text-xl font-semibold text-white">Transaction timeline</h2>
-            <p className="mt-1 text-xs text-slate-500">Dates are displayed in Indian Standard Time (IST).</p>
+        {/* ACTIVITY CONTROLS */}
+        <section className="mb-4 rounded-2xl border border-white/[0.08] bg-[#121827]/90 p-3 sm:mb-5 sm:p-4">
+          <div className="mb-3 flex items-center gap-2">
+            <Filter size={15} className="text-violet-300" />
+            <div>
+              <h2 className="text-xs font-extrabold text-white sm:text-sm">Transaction history</h2>
+              <p className="mt-0.5 text-[9px] text-slate-500 sm:text-[10px]">Search and filter your wallet activity</p>
+            </div>
           </div>
-          <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
-            <div className="flex rounded-lg border border-white/10 bg-white/[0.03] p-1">
-              {[
-                ["all", "All"],
-                ["credit", "Credits"],
-                ["debit", "Debits"],
-              ].map(([value, label]) => (
+
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/[0.08] bg-[#090e19] p-1 sm:inline-flex sm:w-auto">
+              {directionOptions.map(({ value, label }) => (
                 <button
                   key={value}
                   type="button"
                   onClick={() => setDirection(value)}
-                  className={`rounded-md px-4 py-2 text-xs font-semibold transition ${
+                  className={`rounded-lg px-2.5 py-2 text-[10px] font-bold transition sm:px-4 sm:text-xs ${
                     direction === value
-                      ? "bg-amber-300 text-[#17130a]"
-                      : "text-slate-400 hover:text-white"
+                      ? "bg-gradient-to-r from-violet-500 to-indigo-500 text-white shadow-[0_5px_16px_rgba(124,92,240,.25)]"
+                      : "text-slate-400 hover:bg-white/[0.05] hover:text-white"
                   }`}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            <label className="relative block min-w-0 flex-1 sm:min-w-[250px]">
+
+            <label className="relative block w-full lg:max-w-[390px]">
               <span className="sr-only">Search transactions</span>
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">⌕</span>
+              <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
               <input
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search type, details, status..."
-                className="w-full rounded-lg border border-white/10 bg-[#0d1420] py-3 pl-9 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-amber-300/60"
+                placeholder="Search type, details, amount or status..."
+                className="w-full rounded-xl border border-white/[0.09] bg-[#090e19] py-3 pl-9 pr-10 text-xs text-white outline-none transition placeholder:text-slate-600 focus:border-violet-300/50 focus:ring-2 focus:ring-violet-400/10 sm:text-sm"
               />
+              {search && (
+                <button type="button" onClick={() => setSearch("")} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white">
+                  <X size={15} />
+                </button>
+              )}
             </label>
           </div>
         </section>
 
-        {/* Timeline ledger */}
-        <section className="overflow-hidden border-y border-white/10">
-          <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,2fr)_130px_150px] gap-4 border-b border-white/10 bg-white/[0.025] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 md:grid">
-            <span>Transaction</span>
-            <span>Description</span>
-            <span>Status</span>
-            <span className="text-right">Amount / Date</span>
+        {/* TRANSACTION LIST */}
+        <section className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111827]/90 shadow-[0_18px_45px_rgba(0,0,0,.18)] sm:rounded-[22px]">
+          <div className="flex items-center justify-between border-b border-white/[0.07] px-3 py-3 sm:px-5 sm:py-4">
+            <div>
+              <h3 className="text-[11px] font-extrabold uppercase tracking-[0.13em] text-slate-200 sm:text-xs">Activity ledger</h3>
+              <p className="mt-1 text-[9px] text-slate-500 sm:text-[10px]">{filtered.length.toLocaleString("en-US")} matching entries</p>
+            </div>
+            <span className="rounded-lg border border-violet-300/15 bg-violet-300/[0.07] px-2.5 py-1.5 text-[9px] font-bold text-violet-200">{direction === "all" ? "ALL ACTIVITY" : direction.toUpperCase()}</span>
           </div>
 
           {loading ? (
-            <div className="flex min-h-[230px] items-center justify-center gap-3 text-sm text-amber-200">
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-amber-300/30 border-t-amber-300" />
+            <div className="flex min-h-[220px] items-center justify-center gap-3 text-xs font-semibold text-violet-200 sm:text-sm">
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-violet-300/25 border-t-violet-300" />
               Loading wallet activity...
             </div>
           ) : visibleItems.length === 0 ? (
-            <div className="py-20 text-center">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-white/10 text-xl text-slate-500">⌕</div>
-              <p className="font-medium text-slate-300">No matching transactions</p>
-              <p className="mt-1 text-sm text-slate-500">Try another search term or activity filter.</p>
+            <div className="flex min-h-[230px] flex-col items-center justify-center px-5 py-12 text-center">
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-violet-300/15 bg-violet-300/[0.06] text-violet-300">
+                <ReceiptText size={24} />
+              </span>
+              <p className="mt-4 text-sm font-bold text-slate-200">No matching transactions</p>
+              <p className="mt-1 max-w-xs text-[10px] leading-relaxed text-slate-500 sm:text-xs">Try another search term or switch the activity filter to see more records.</p>
+              {(search || direction !== "all") && (
+                <button type="button" onClick={() => { setSearch(""); setDirection("all"); }} className="mt-4 rounded-lg border border-violet-300/20 bg-violet-300/[0.08] px-3 py-2 text-[10px] font-bold text-violet-200 hover:bg-violet-300/[0.14]">Clear filters</button>
+              )}
             </div>
           ) : (
             <div>
               {visibleItems.map((tx, index) => {
                 const isCredit = tx._direction === "credit";
                 const isDebit = tx._direction === "debit";
-                const amountTone = isCredit
-                  ? "text-emerald-300"
-                  : isDebit
-                  ? "text-rose-300"
-                  : "text-white";
+                const amountTone = isCredit ? "text-emerald-300" : isDebit ? "text-rose-300" : "text-slate-100";
                 const sign = isCredit ? "+" : isDebit ? "−" : "";
+                const Icon = isCredit ? ArrowDownLeft : isDebit ? ArrowUpRight : ArrowLeftRight;
+                const iconTone = isCredit
+                  ? "border-emerald-400/20 bg-emerald-400/[0.08] text-emerald-300"
+                  : isDebit
+                  ? "border-rose-400/20 bg-rose-400/[0.08] text-rose-300"
+                  : "border-violet-300/15 bg-violet-300/[0.06] text-violet-200";
+                const txDate = tx.createdAt || tx.date;
+
                 return (
                   <article
                     key={tx._id || `${startIndex}-${index}`}
-                    className="group grid gap-3 border-b border-white/[0.07] px-4 py-5 transition hover:bg-white/[0.025] sm:px-5 md:grid-cols-[minmax(0,1.5fr)_minmax(0,2fr)_130px_150px] md:items-center md:gap-4"
+                    className="grid gap-3 border-b border-white/[0.06] px-3 py-3.5 transition last:border-b-0 hover:bg-white/[0.025] sm:px-5 sm:py-4 md:grid-cols-[minmax(0,1.35fr)_minmax(0,2fr)_auto_auto] md:items-center md:gap-5"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-lg ${
-                        isCredit
-                          ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-300"
-                          : isDebit
-                          ? "border-rose-400/25 bg-rose-400/10 text-rose-300"
-                          : "border-white/10 bg-white/[0.04] text-slate-300"
-                      }`}>
-                        {isCredit ? "↙" : isDebit ? "↗" : "◇"}
-                      </div>
+                      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${iconTone} sm:h-11 sm:w-11`}>
+                        <Icon size={19} />
+                      </span>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-white">{titleCaseType(tx.type)}</p>
-                        <p className="mt-1 text-[11px] text-slate-500">Entry #{startIndex + index + 1}</p>
+                        <p className="truncate text-xs font-extrabold text-white sm:text-sm">{titleCaseType(tx.type)}</p>
+                        <p className="mt-1 text-[9px] font-medium text-slate-500 sm:text-[10px]">ENTRY #{startIndex + index + 1}</p>
                       </div>
                     </div>
 
-                    <div className="min-w-0 md:py-1">
-                      <p className="break-words text-sm leading-5 text-slate-300">{tx.description || "—"}</p>
-                      <p className="mt-1 text-[11px] text-slate-500 md:hidden">{formatDate(tx.createdAt || tx.date)} · IST</p>
+                    <div className="min-w-0 pl-[52px] md:pl-0">
+                      <p className="break-words text-[10px] leading-relaxed text-slate-300 sm:text-xs">{tx.description || "No additional description"}</p>
+                      <p className="mt-1.5 flex items-center gap-1.5 text-[9px] text-slate-500 md:hidden">
+                        <CalendarDays size={11} />
+                        {formatDate(txDate)}{formatTime(txDate) ? ` · ${formatTime(txDate)}` : ""} IST
+                      </p>
                     </div>
 
-                    <div>
-                      <span className={`inline-flex rounded-full border px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.16em] ${statusStyle(tx.status)}`}>
+                    <div className="pl-[52px] md:pl-0">
+                      <span className={`inline-flex rounded-full border px-2.5 py-1 text-[8px] font-extrabold uppercase tracking-[0.12em] sm:text-[9px] ${statusStyle(tx.status)}`}>
                         {tx.status || "Success"}
                       </span>
                     </div>
 
-                    <div className="flex items-end justify-between gap-3 md:block md:text-right">
-                      <span className="text-[10px] uppercase tracking-[0.15em] text-slate-600 md:hidden">Amount</span>
+                    <div className="flex items-center justify-between gap-3 border-t border-white/[0.05] pt-2 pl-[52px] md:block md:border-0 md:pt-0 md:pl-0 md:text-right">
+                      <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-600 md:hidden">Amount</span>
                       <div>
-                        <p className={`text-base font-semibold tabular-nums ${amountTone}`}>
+                        <p className={`text-sm font-black tabular-nums sm:text-base ${amountTone}`}>
                           {sign}{formatMoney(tx.amount)}
                         </p>
-                        <p className="mt-1 hidden text-[11px] text-slate-500 md:block">{formatDate(tx.createdAt || tx.date)} · IST</p>
+                        <p className="mt-1 hidden text-[10px] text-slate-500 md:block">
+                          {formatDate(txDate)}{formatTime(txDate) ? ` · ${formatTime(txDate)}` : ""} IST
+                        </p>
                       </div>
                     </div>
                   </article>
@@ -332,45 +407,48 @@ const WalletHistoryPage = () => {
           )}
         </section>
 
-        {/* Pagination */}
-        <footer className="mt-5 flex flex-col gap-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+        {/* PAGINATION */}
+        <footer className="mt-4 flex flex-col gap-3 rounded-2xl border border-white/[0.07] bg-[#111827]/75 p-3 text-[10px] text-slate-400 sm:mt-5 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span>Rows per page</span>
+            <span className="font-semibold">Rows per page</span>
             <select
               value={entriesPerPage}
               onChange={(event) => setEntriesPerPage(Number(event.target.value))}
-              className="rounded-md border border-white/10 bg-[#0d1420] px-2.5 py-2 text-white outline-none focus:border-amber-300/60"
+              className="rounded-lg border border-white/[0.10] bg-[#090e19] px-2.5 py-2 text-[10px] font-bold text-white outline-none focus:border-violet-300/50"
             >
               {[10, 25, 50, 100].map((count) => (
                 <option key={count} value={count}>{count}</option>
               ))}
             </select>
-            <span className="ml-1">
+            <span className="text-slate-500">
               Showing {filtered.length ? startIndex + 1 : 0}–{Math.min(startIndex + entriesPerPage, filtered.length)} of {filtered.length}
             </span>
           </div>
-          <div className="flex items-center gap-2 self-end sm:self-auto">
+
+          <div className="flex items-center justify-between gap-2 sm:justify-end">
             <button
               type="button"
               onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
               disabled={safePage === 1}
-              className="rounded-md border border-white/10 px-4 py-2 font-semibold text-slate-300 transition hover:border-amber-300/50 hover:text-amber-200 disabled:cursor-not-allowed disabled:opacity-30"
+              className="inline-flex items-center gap-1 rounded-lg border border-white/[0.10] px-3 py-2 font-bold text-slate-300 transition hover:border-violet-300/40 hover:text-violet-200 disabled:cursor-not-allowed disabled:opacity-30"
             >
-              Previous
+              <ChevronLeft size={14} /> Previous
             </button>
-            <span className="min-w-[72px] text-center text-slate-300">
-              {safePage} / {totalPages}
-            </span>
+            <span className="min-w-[64px] text-center font-bold text-white">{safePage} / {totalPages}</span>
             <button
               type="button"
               onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
               disabled={safePage >= totalPages}
-              className="rounded-md border border-white/10 px-4 py-2 font-semibold text-slate-300 transition hover:border-amber-300/50 hover:text-amber-200 disabled:cursor-not-allowed disabled:opacity-30"
+              className="inline-flex items-center gap-1 rounded-lg border border-white/[0.10] px-3 py-2 font-bold text-slate-300 transition hover:border-violet-300/40 hover:text-violet-200 disabled:cursor-not-allowed disabled:opacity-30"
             >
-              Next
+              Next <ChevronRight size={14} />
             </button>
           </div>
         </footer>
+
+        <p className="mt-4 text-center text-[9px] leading-relaxed text-slate-600 sm:text-[10px]">
+          Wallet records are displayed as returned by your account history service. Dates and times use Indian Standard Time (IST).
+        </p>
       </div>
     </main>
   );

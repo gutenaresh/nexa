@@ -1,313 +1,47 @@
-// import React, { useEffect, useState, useCallback } from "react";
-// import api from "../../api/axios";
-// import { useAuth } from '../../context/AuthContext';
-// import { Search, ChevronLeft, ChevronRight, ArrowRightLeft, ArrowUpRight, ArrowDownLeft, Wallet } from "lucide-react";
-
-// const MyTransfers = () => {
-//   const { user } = useAuth();
-//   const [transfers, setTransfers] = useState([]);
-//   const [view, setView] = useState("sent");
-//   const [currentPage, setCurrentPage] = useState(1);
-//   const [searchTerm, setSearchTerm] = useState("");
-//   const [itemsPerPage, setItemsPerPage] = useState(10);
-//   const [loading, setLoading] = useState(true);
-
-//   const userId = user?.userId;
-
-//   const fetchTransfers = useCallback(async () => {
-//     if (!userId) return;
-//     try {
-//       setLoading(true);
-//       const res = await api.get(
-//         `/transaction/transactions/${userId}?type=transfer&t=${new Date().getTime()}`
-//       );
-      
-//       const rawData = res.data || [];
-
-//       // 🔥 DUPLICATE FIX LOGIC: Ek hi transfer ki 2 entry aane par use 1 bana dega
-//       const uniqueData = rawData.reduce((acc, current) => {
-//         // Check karega ki kya same amount, same sender aur same receiver ki entry pehle se hai (within 10 seconds)
-//         const isDuplicate = acc.find(item => 
-//           item.amount === current.amount && 
-//           item.toUserId === current.toUserId && 
-//           item.fromUserId === current.fromUserId &&
-//           Math.abs(new Date(item.createdAt).getTime() - new Date(current.createdAt).getTime()) < 10000 
-//         );
-        
-//         if (!isDuplicate) {
-//           acc.push(current);
-//         }
-//         return acc;
-//       }, []);
-
-//       // Ensure the newest transfers are on top
-//       const sortedData = uniqueData.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-//       setTransfers(sortedData);
-//     } catch (err) {
-//       console.error("❌ Failed to fetch transfers", err);
-//     } finally {
-//       setLoading(false);
-//     }
-//   }, [userId]);
-
-//   useEffect(() => {
-//     fetchTransfers();
-//   }, [fetchTransfers]);
-
-//   const sentTransfers = transfers.filter((txn) => String(txn.fromUserId) === String(userId));
-//   const receivedTransfers = transfers.filter((txn) => String(txn.toUserId) === String(userId));
-  
-//   const filtered = view === "sent" ? sentTransfers : receivedTransfers;
-
-//   // 🔥 TOTALS CALCULATION
-//   const totalSentAmount = sentTransfers.reduce((sum, txn) => sum + Number(txn.amount || 0), 0);
-//   const totalReceivedAmount = receivedTransfers.reduce((sum, txn) => sum + Number(txn.amount || 0), 0);
-
-//   const searchedTransfers = filtered.filter((txn) => {
-//     const searchLower = searchTerm.toLowerCase();
-//     return view === "sent"
-//       ? txn.toUserId?.toString().toLowerCase().includes(searchLower)
-//       : txn.fromUserId?.toString().toLowerCase().includes(searchLower);
-//   });
-
-//   const totalPages = Math.ceil(searchedTransfers.length / itemsPerPage) || 1;
-//   const paginatedTransfers = searchedTransfers.slice(
-//     (currentPage - 1) * itemsPerPage,
-//     currentPage * itemsPerPage
-//   );
-
-//   const handlePrev = () => currentPage > 1 && setCurrentPage(p => p - 1);
-//   const handleNext = () => currentPage < totalPages && setCurrentPage(p => p + 1);
-
-//   return (
-//     <div className="w-full max-w-7xl mx-auto pb-10 relative z-10 animate-in fade-in duration-500">
-      
-//       {/* Scrollbar CSS */}
-//       <style>{`
-//         .custom-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
-//         .custom-scroll::-webkit-scrollbar-track { background: #050505; }
-//         .custom-scroll::-webkit-scrollbar-thumb { background: #f97316; border-radius: 10px; }
-//       `}</style>
-
-//       {/* Header */}
-//       <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-6 gap-4">
-//         <div>
-//           <h2 className="text-2xl md:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-red-500 uppercase tracking-wide flex items-center gap-3">
-//              <ArrowRightLeft className="text-green-500" size={28} /> P2P Transfers
-//           </h2>
-//           <p className="text-black text-xs md:text-sm font-bold tracking-widest uppercase mt-1">
-//             Manage your sent and received funds
-//           </p>
-//         </div>
-//       </div>
-
-//       {/* 🔥 SUMMARY BOXES (TOTAL SENT & RECEIVED) */}
-//       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-//         <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-5 flex items-center justify-between group hover:shadow-md transition-all">
-//           <div>
-//             <p className="text-gray-500 text-xs font-black uppercase tracking-widest mb-1">Total Sent</p>
-//             <h3 className="text-2xl font-black text-red-500">${totalSentAmount.toFixed(2)}</h3>
-//           </div>
-//           <div className="h-12 w-12 bg-red-50 rounded-xl flex items-center justify-center text-red-500 group-hover:scale-110 transition-transform">
-//             <ArrowUpRight size={24} strokeWidth={3} />
-//           </div>
-//         </div>
-        
-//         <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-5 flex items-center justify-between group hover:shadow-md transition-all">
-//           <div>
-//             <p className="text-gray-500 text-xs font-black uppercase tracking-widest mb-1">Total Received</p>
-//             <h3 className="text-2xl font-black text-green-500">${totalReceivedAmount.toFixed(2)}</h3>
-//           </div>
-//           <div className="h-12 w-12 bg-green-50 rounded-xl flex items-center justify-center text-green-500 group-hover:scale-110 transition-transform">
-//             <ArrowDownLeft size={24} strokeWidth={3} />
-//           </div>
-//         </div>
-//       </div>
-
-//       {/* Toggle View (Sent / Received) */}
-//       <div className="flex gap-4 mb-6 bg-white shadow-sm p-2 w-fit rounded-xl border border-slate-200">
-//         <button
-//           onClick={() => { setView("sent"); setSearchTerm(""); setCurrentPage(1); }}
-//           className={`flex items-center gap-2 px-6 py-2.5 rounded-lg text-xs md:text-sm font-black tracking-widest uppercase transition-all ${
-//             view === "sent" 
-//               ? "bg-green-500 text-slate-900 shadow-[0_0_15px_rgba(249,115,22,0.4)]" 
-//               : "bg-transparent text-gray-500 hover:text-slate-900"
-//           }`}
-//         >
-//           <ArrowUpRight size={16} /> Sent
-//         </button>
-//         <button
-//           onClick={() => { setView("received"); setSearchTerm(""); setCurrentPage(1); }}
-//           className={`flex items-center gap-2 px-6 py-2.5 rounded-lg text-xs md:text-sm font-black tracking-widest uppercase transition-all ${
-//             view === "received" 
-//               ? "bg-green-500 text-slate-900 shadow-[0_0_15px_rgba(34,197,94,0.4)]" 
-//               : "bg-transparent text-gray-500 hover:text-slate-900"
-//           }`}
-//         >
-//           <ArrowDownLeft size={16} /> Received
-//         </button>
-//       </div>
-
-//       {/* Filters (Search & Entries) */}
-//       <div className="flex flex-col sm:flex-row gap-4 mb-6 justify-between items-center bg-white shadow-sm p-4 rounded-2xl border border-slate-200">
-        
-//         <div className="relative w-full sm:w-80 group">
-//            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-//              <Search size={16} className="text-gray-500 group-focus-within:text-green-500 transition-colors" />
-//            </div>
-//            <input
-//              type="text"
-//              placeholder={view === "sent" ? "Search Receiver ID..." : "Search Sender ID..."}
-//              value={searchTerm}
-//              onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-//              className="w-full bg-white border border-slate-200 text-slate-900 text-sm font-bold tracking-wide rounded-xl px-4 py-3 pl-10 focus:border-green-500 focus:outline-none transition-all placeholder-slate-400"
-//            />
-//         </div>
-
-//         <div className="flex items-center gap-3 w-full sm:w-auto">
-//            <span className="text-xs font-bold text-gray-500 uppercase tracking-widest whitespace-nowrap">Show:</span>
-//            <select
-//              value={itemsPerPage}
-//              onChange={(e) => {
-//                setItemsPerPage(Number(e.target.value));
-//                setCurrentPage(1);
-//              }}
-//              className="w-full sm:w-auto bg-white border border-slate-200 text-slate-900 text-sm font-bold rounded-xl px-4 py-3 focus:border-green-500 focus:outline-none transition-all appearance-none cursor-pointer"
-//            >
-//              <option value={10}>10 Rows</option>
-//              <option value={20}>20 Rows</option>
-//              <option value={50}>50 Rows</option>
-//              <option value={100}>100 Rows</option>
-//            </select>
-//         </div>
-//       </div>
-
-//       {/* Table Box */}
-//       <div className="bg-white shadow-sm backdrop-blur-xl rounded-2xl border border-slate-200 overflow-hidden shadow-2xl relative">
-//         <div className="absolute top-0 right-0 w-64 h-64 bg-green-600/5 blur-[100px] pointer-events-none rounded-full"></div>
-        
-//         <div className="overflow-x-auto custom-scroll w-full relative z-10">
-//           <table className="w-full text-xs sm:text-sm text-left whitespace-nowrap">
-//             <thead className="bg-slate-50 text-green-500 text-[10px] md:text-xs uppercase tracking-widest border-b border-slate-200">
-//               <tr>
-//                 <th className="p-4 font-black text-center w-16">Sr.</th>
-//                                 <th className="p-4 font-black text-right">Date & Time</th>
-
-//                 <th className="p-4 font-black">Type</th>
-//                 <th className="p-4 font-black">{view === "sent" ? "To User" : "From User"}</th>
-//                 <th className="p-4 font-black text-center">Amount</th>
-//               </tr>
-//             </thead>
-//             <tbody className="text-slate-600">
-//               {loading ? (
-//                 <tr>
-//                   <td colSpan="5" className="text-center py-12">
-//                     <svg className="animate-spin h-8 w-8 text-green-500 mx-auto mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-//                     <span className="text-xs font-bold uppercase tracking-widest text-gray-500">Loading Transfers...</span>
-//                   </td>
-//                 </tr>
-//               ) : paginatedTransfers.length === 0 ? (
-//                 <tr>
-//                   <td colSpan="5" className="text-center py-12">
-//                     <span className="text-gray-500 font-bold text-sm uppercase tracking-widest">
-//                       No {view} transfers found
-//                     </span>
-//                   </td>
-//                 </tr>
-//               ) : (
-//                 paginatedTransfers.map((txn, idx) => {
-//                   const date = new Date(txn.createdAt);
-//                   const isSent = view === "sent";
-                  
-//                   return (
-//                     <tr key={txn._id || idx} className="border-b border-slate-100 hover:bg-white/5 transition-colors bg-white">
-                      
-//                       <td className="p-4 font-bold text-gray-500 text-center">
-//                         {(currentPage - 1) * itemsPerPage + idx + 1}
-//                       </td>
-
-//                       <td className="p-4 text-gray-500 font-mono text-[10px] sm:text-xs text-right">
-//                         <div className="flex flex-col items-end">
-//                            <span className="text-slate-600">{date.toLocaleDateString("en-GB", { day: '2-digit', month: 'short', year: 'numeric' })}</span>
-//                            <span>{date.toLocaleTimeString("en-US", { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
-//                         </div>
-//                       </td>
-
-//                       <td className="p-4">
-//                         <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-black tracking-widest uppercase border ${
-//                           isSent 
-//                             ? "bg-red-50 text-red-500 border-red-200" 
-//                             : "bg-green-50 text-green-500 border-green-200"
-//                         }`}>
-//                           {isSent ? <ArrowUpRight size={12} strokeWidth={3} /> : <ArrowDownLeft size={12} strokeWidth={3} />}
-//                           {isSent ? "Sent" : "Received"}
-//                         </span>
-//                       </td>
-
-//                       <td className="p-4 font-black text-slate-900">
-//                          <span className="bg-slate-50 px-3 py-1.5 border border-slate-200 rounded-lg">
-//                            {isSent ? txn.toUserId : txn.fromUserId}
-//                          </span>
-//                       </td>
-
-//                       <td className="p-4 font-black text-center">
-//                         <span className={`text-base drop-shadow-md ${isSent ? "text-red-500" : "text-green-500"}`}>
-//                           {isSent ? "-" : "+"} ${Number(txn.amount || 0).toFixed(2)}
-//                         </span>
-//                       </td>
-                    
-//                     </tr>
-//                   );
-//                 })
-//               )}
-//             </tbody>
-//           </table>
-//         </div>
-
-//         {/* Pagination Footer */}
-//         {!loading && searchedTransfers.length > 0 && (
-//            <div className="p-4 border-t border-slate-100 bg-slate-50 flex flex-col sm:flex-row justify-between items-center gap-4 relative z-10">
-//               <span className="text-gray-500 text-[10px] md:text-xs font-black uppercase tracking-widest">
-//                 Showing {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, searchedTransfers.length)} of {searchedTransfers.length} Entries
-//               </span>
-              
-//               <div className="flex items-center gap-2">
-//                  <button
-//                    onClick={handlePrev}
-//                    disabled={currentPage === 1}
-//                    className={`p-2 rounded-lg flex items-center justify-center transition-all ${currentPage === 1 ? 'bg-white/5 text-gray-400 cursor-not-allowed border border-transparent' : 'bg-white text-slate-900 hover:bg-green-50 hover:text-green-500 border border-slate-200 hover:border-green-500/30 shadow-sm'}`}
-//                  >
-//                    <ChevronLeft size={18} />
-//                  </button>
-                 
-//                  <span className="bg-white border border-slate-200 text-slate-900 text-xs font-bold px-4 py-2 rounded-lg shadow-sm">
-//                     {currentPage} / {totalPages}
-//                  </span>
-                 
-//                  <button
-//                    onClick={handleNext}
-//                    disabled={currentPage === totalPages}
-//                    className={`p-2 rounded-lg flex items-center justify-center transition-all ${currentPage === totalPages ? 'bg-white/5 text-gray-400 cursor-not-allowed border border-transparent' : 'bg-white text-slate-900 hover:bg-green-50 hover:text-green-500 border border-slate-200 hover:border-green-500/30 shadow-sm'}`}
-//                  >
-//                    <ChevronRight size={18} />
-//                  </button>
-//               </div>
-//            </div>
-//         )}
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default MyTransfers;
-
-
-
-
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import api from "../../api/axios";
-import { useAuth } from '../../context/AuthContext';
-import { Search, ChevronLeft, ChevronRight, ArrowRightLeft, ArrowUpRight, ArrowDownLeft, Wallet, Coins } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
+import {
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  ArrowRightLeft,
+  ArrowUpRight,
+  ArrowDownLeft,
+  Wallet,
+  RefreshCw,
+  Send,
+  Download,
+} from "lucide-react";
+
+const formatAmount = (value) => {
+  const amount = Number(value);
+  return Number.isFinite(amount)
+    ? amount.toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })
+    : "0.00";
+};
+
+const formatDateTime = (value) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return { date: "Date unavailable", time: "" };
+  return {
+    date: date.toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "Asia/Kolkata",
+    }),
+    time: date.toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+      timeZone: "Asia/Kolkata",
+    }),
+  };
+};
 
 const MyTransfers = () => {
   const { user } = useAuth();
@@ -317,73 +51,93 @@ const MyTransfers = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const userId = user?.userId;
 
   const fetchTransfers = useCallback(async () => {
-    if (!userId) return;
+    if (!userId) {
+      setTransfers([]);
+      setLoading(false);
+      setError("User account was not found. Please sign in again.");
+      return;
+    }
+
     try {
       setLoading(true);
-      
-      // 🌟 Yahan hum `/wallet/history` use karenge kyunki wahan Decimal128 fix aur saare naye types hain
-      const res = await api.get(`/wallet/history/${userId}?t=${new Date().getTime()}`);
-      
+      setError("");
+      const res = await api.get(
+        `/wallet/history/${encodeURIComponent(userId)}?t=${Date.now()}`
+      );
+
       let rawData = [];
-      if (res.data && res.data.history) {
-          rawData = res.data.history;
+      if (res.data && Array.isArray(res.data.history)) {
+        rawData = res.data.history;
       } else if (Array.isArray(res.data)) {
-          rawData = res.data;
+        rawData = res.data;
       }
 
-      // 🔥 FILTER SIRF P2P TRANSFERS KE LIYE (MAIN, USDT BEP20, & CCT)
-      const p2pData = rawData.filter(t => {
-          const isTransferType = ['transfer', 'cct_transfer', 'usdt_bep20_transfer'].includes(t.type);
-          const isUsdtReceiverCredit = (t.type === 'credit' && t.source === 'usdt_bep20_transfer');
-          return isTransferType || isUsdtReceiverCredit;
-      });
+      // Only show main Wallet P2P transfers.
+      const p2pData = rawData.filter(
+        (transaction) =>
+          String(transaction.type || "").toLowerCase() === "transfer"
+      );
 
-      // 🧹 CLEANUP & STANDARDIZE DATA
-      const formattedData = p2pData.map(txn => {
-          const amt = Number(txn.amount || txn.grossAmount || 0);
-          
-          const isSender = String(txn.fromUserId) === String(userId) || 
-                          (!txn.fromUserId && String(txn.userId) === String(userId));
-          const isReceiver = String(txn.toUserId) === String(userId);
-          
-          let currency = "wallet ";
-          if (txn.type === 'cct_transfer') currency = "CCT";
-          if (txn.source === 'usdt_bep20' || txn.source === 'usdt_bep20_transfer' || txn.type === 'usdt_bep20_transfer') currency = "USDT";
-
-          return {
-              ...txn,
-              amt,
-              isSent: isSender && !isReceiver ? true : (isReceiver ? false : true),
-              partyId: isSender && !isReceiver ? txn.toUserId : (txn.fromUserId || txn.userId),
-              currency,
-              dateObj: txn.createdAt || txn.date || new Date()
-          };
-      });
-
-      // 🔥 DUPLICATE FIX LOGIC
-      const uniqueData = formattedData.reduce((acc, current) => {
-        const isDuplicate = acc.find(item => 
-          item.amt === current.amt && 
-          item.currency === current.currency &&
-          item.isSent === current.isSent &&
-          item.partyId === current.partyId &&
-          Math.abs(new Date(item.dateObj).getTime() - new Date(current.dateObj).getTime()) < 10000 
+      // Normalize the API records for the sent / received views.
+      const formattedData = p2pData.map((transaction) => {
+        const amountValue =
+          transaction.amount ?? transaction.grossAmount ?? 0;
+        const amount = Number(
+          amountValue && typeof amountValue === "object" && amountValue.$numberDecimal
+            ? amountValue.$numberDecimal
+            : amountValue
         );
-        
-        if (!isDuplicate) {
-          acc.push(current);
-        }
-        return acc;
+        const safeAmount = Number.isFinite(amount) ? amount : 0;
+
+        const isSender =
+          String(transaction.fromUserId) === String(userId) ||
+          (!transaction.fromUserId && String(transaction.userId) === String(userId));
+        const isReceiver = String(transaction.toUserId) === String(userId);
+
+        return {
+          ...transaction,
+          amt: Math.abs(safeAmount),
+          isSent: isSender && !isReceiver ? true : isReceiver ? false : true,
+          partyId:
+            isSender && !isReceiver
+              ? transaction.toUserId
+              : transaction.fromUserId || transaction.userId,
+          dateObj: transaction.createdAt || transaction.date || new Date(),
+        };
+      });
+
+      // Preserve the existing duplicate-removal window (10 seconds).
+      const uniqueData = formattedData.reduce((accumulator, current) => {
+        const isDuplicate = accumulator.find(
+          (item) =>
+            item.amt === current.amt &&
+            item.isSent === current.isSent &&
+            String(item.partyId || "") === String(current.partyId || "") &&
+            Math.abs(
+              new Date(item.dateObj).getTime() - new Date(current.dateObj).getTime()
+            ) < 10000
+        );
+
+        if (!isDuplicate) accumulator.push(current);
+        return accumulator;
       }, []);
 
-      const sortedData = uniqueData.sort((a, b) => new Date(b.dateObj) - new Date(a.dateObj));
+      const sortedData = uniqueData.sort(
+        (a, b) => new Date(b.dateObj).getTime() - new Date(a.dateObj).getTime()
+      );
       setTransfers(sortedData);
-    } catch (err) {
-      console.error("❌ Failed to fetch transfers", err);
+    } catch (fetchError) {
+      console.error("Failed to fetch transfers", fetchError);
+      setTransfers([]);
+      setError(
+        fetchError.response?.data?.message ||
+          "Unable to load transfer history. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -393,266 +147,415 @@ const MyTransfers = () => {
     fetchTransfers();
   }, [fetchTransfers]);
 
-  const sentTransfers = transfers.filter((txn) => txn.isSent);
-  const receivedTransfers = transfers.filter((txn) => !txn.isSent);
-  
-  const filtered = view === "sent" ? sentTransfers : receivedTransfers;
+  const sentTransfers = useMemo(
+    () => transfers.filter((transaction) => transaction.isSent),
+    [transfers]
+  );
+  const receivedTransfers = useMemo(
+    () => transfers.filter((transaction) => !transaction.isSent),
+    [transfers]
+  );
+  const filteredTransfers = view === "sent" ? sentTransfers : receivedTransfers;
 
-  // 🔥 TOTALS CALCULATION (Alag alag taaki USDT/Main aur CCT mix na ho jaye)
-  const totalSentUSD = sentTransfers.filter(t => t.currency !== 'CCT').reduce((sum, txn) => sum + txn.amt, 0);
-  const totalSentCCT = sentTransfers.filter(t => t.currency === 'CCT').reduce((sum, txn) => sum + txn.amt, 0);
-  
-  const totalReceivedUSD = receivedTransfers.filter(t => t.currency !== 'CCT').reduce((sum, txn) => sum + txn.amt, 0);
-  const totalReceivedCCT = receivedTransfers.filter(t => t.currency === 'CCT').reduce((sum, txn) => sum + txn.amt, 0);
-
-  const searchedTransfers = filtered.filter((txn) => {
-    const searchLower = searchTerm.toLowerCase();
-    return txn.partyId?.toString().toLowerCase().includes(searchLower) ||
-           txn.currency.toLowerCase().includes(searchLower);
-  });
-
-  const totalPages = Math.ceil(searchedTransfers.length / itemsPerPage) || 1;
-  const paginatedTransfers = searchedTransfers.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+  const totalSentAmount = useMemo(
+    () => sentTransfers.reduce((sum, transaction) => sum + transaction.amt, 0),
+    [sentTransfers]
+  );
+  const totalReceivedAmount = useMemo(
+    () =>
+      receivedTransfers.reduce((sum, transaction) => sum + transaction.amt, 0),
+    [receivedTransfers]
   );
 
-  const handlePrev = () => currentPage > 1 && setCurrentPage(p => p - 1);
-  const handleNext = () => currentPage < totalPages && setCurrentPage(p => p + 1);
+  const searchedTransfers = useMemo(() => {
+    const searchLower = searchTerm.trim().toLowerCase();
+    if (!searchLower) return filteredTransfers;
+    return filteredTransfers.filter(
+      (transaction) =>
+        String(transaction.partyId || "").toLowerCase().includes(searchLower)
+    );
+  }, [filteredTransfers, searchTerm]);
+
+  const totalPages = Math.max(1, Math.ceil(searchedTransfers.length / itemsPerPage));
+  const safePage = Math.min(currentPage, totalPages);
+  const firstIndex = (safePage - 1) * itemsPerPage;
+  const paginatedTransfers = searchedTransfers.slice(
+    firstIndex,
+    firstIndex + itemsPerPage
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [view, searchTerm, itemsPerPage]);
+
+  const handlePrev = () => setCurrentPage((page) => Math.max(1, page - 1));
+  const handleNext = () =>
+    setCurrentPage((page) => Math.min(totalPages, page + 1));
+
+  const isSentView = view === "sent";
+
+  const WalletBadge = () => (
+    <span className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300/20 bg-sky-300/10 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-sky-200">
+      <Wallet size={12} />
+      Wallet
+    </span>
+  );
+
+  const AmountValue = ({ transaction }) => (
+    <span
+      className={`inline-flex items-center justify-end gap-1.5 whitespace-nowrap text-base font-bold tabular-nums ${
+        isSentView ? "text-rose-300" : "text-emerald-300"
+      }`}
+    >
+      {isSentView ? <ArrowUpRight size={15} /> : <ArrowDownLeft size={15} />}
+      {isSentView ? "−" : "+"}
+      ${formatAmount(transaction.amt)}
+    </span>
+  );
+
+  const TransferRow = ({ transaction, index }) => {
+    const dateTime = formatDateTime(transaction.dateObj);
+    return (
+      <tr className="border-b border-white/[0.055] transition-colors hover:bg-violet-300/[0.035]">
+        <td className="px-4 py-4 text-center text-xs tabular-nums text-slate-500">
+          {firstIndex + index + 1}
+        </td>
+        <td className="whitespace-nowrap px-4 py-4">
+          <p className="text-xs font-semibold text-slate-200">{dateTime.date}</p>
+          <p className="mt-1 text-[10px] text-slate-500">{dateTime.time} IST</p>
+        </td>
+        <td className="px-4 py-4 text-center">
+          <WalletBadge />
+        </td>
+        <td className="px-4 py-4 text-center">
+          <span className="inline-flex max-w-[190px] items-center rounded-lg border border-white/[0.08] bg-white/[0.035] px-3 py-1.5 font-mono text-xs font-semibold text-slate-200">
+            <span className="truncate">{transaction.partyId || "—"}</span>
+          </span>
+        </td>
+        <td className="px-5 py-4 text-right">
+          <AmountValue transaction={transaction} />
+        </td>
+      </tr>
+    );
+  };
 
   return (
-    <div className="w-full max-w-7xl mx-auto pb-10 relative z-10 animate-in fade-in duration-500">
-      
-      {/* Scrollbar CSS */}
-      <style>{`
-        .custom-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
-        .custom-scroll::-webkit-scrollbar-track { background: #050505; }
-        .custom-scroll::-webkit-scrollbar-thumb { background: #f97316; border-radius: 10px; }
-      `}</style>
-
-      {/* Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-6 gap-4">
-        <div>
-          <h2 className="text-2xl md:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-red-500 uppercase tracking-wide flex items-center gap-3">
-             <ArrowRightLeft className="text-green-500" size={28} /> P2P Transfers
-          </h2>
-          <p className="text-black text-xs md:text-sm font-bold tracking-widest uppercase mt-1">
-            Manage your sent and received funds
-          </p>
-        </div>
+    <main className="relative min-h-screen w-full overflow-hidden bg-[#080914] px-3 pb-10 pt-5 font-sans text-white sm:px-5 sm:pt-7 lg:px-8">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute -left-40 top-24 h-96 w-96 rounded-full bg-violet-600/[0.10] blur-[125px]" />
+        <div className="absolute -right-40 top-[35%] h-[30rem] w-[30rem] rounded-full bg-cyan-500/[0.07] blur-[135px]" />
       </div>
 
-      {/* 🔥 SUMMARY BOXES (TOTAL SENT & RECEIVED WITH CCT SPLIT) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-        <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-5 flex items-center justify-between group hover:shadow-md transition-all relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-red-500/5 blur-[20px] rounded-full"></div>
-          <div className="relative z-10">
-            <p className="text-gray-500 text-xs font-black uppercase tracking-widest mb-2">Total Sent</p>
-            <div className="flex flex-col gap-1">
-              <h3 className="text-2xl font-black text-red-500 flex items-center gap-2">
-                <Wallet size={18} /> ${totalSentUSD.toFixed(2)}
-              </h3>
-              <h3 className="text-sm font-black text-indigo-600 flex items-center gap-2">
-                <Coins size={14} /> {totalSentCCT.toFixed(2)} CCT
-              </h3>
+      <div className="relative mx-auto w-full max-w-7xl">
+        {/* Compact page heading; no oversized hero section. */}
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-violet-300/20 bg-violet-300/[0.09] text-violet-200">
+              <ArrowRightLeft size={21} />
+            </span>
+            <div>
+              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-cyan-300/75">
+                Main Wallet activity
+              </p>
+              <h1 className="mt-0.5 text-xl font-bold tracking-tight text-white sm:text-2xl">
+                My Transfers
+              </h1>
+              <p className="mt-1 text-[11px] text-slate-400">
+                Review main Wallet transfers you have sent and received
+              </p>
             </div>
           </div>
-          <div className="h-12 w-12 bg-red-50 rounded-xl flex items-center justify-center text-red-500 group-hover:scale-110 transition-transform relative z-10">
-            <ArrowUpRight size={24} strokeWidth={3} />
-          </div>
-        </div>
-        
-        <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-5 flex items-center justify-between group hover:shadow-md transition-all relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-green-500/5 blur-[20px] rounded-full"></div>
-          <div className="relative z-10">
-            <p className="text-gray-500 text-xs font-black uppercase tracking-widest mb-2">Total Received</p>
-            <div className="flex flex-col gap-1">
-              <h3 className="text-2xl font-black text-green-500 flex items-center gap-2">
-                <Wallet size={18} /> ${totalReceivedUSD.toFixed(2)}
-              </h3>
-              <h3 className="text-sm font-black text-indigo-600 flex items-center gap-2">
-                <Coins size={14} /> {totalReceivedCCT.toFixed(2)} CCT
-              </h3>
-            </div>
-          </div>
-          <div className="h-12 w-12 bg-green-50 rounded-xl flex items-center justify-center text-green-500 group-hover:scale-110 transition-transform relative z-10">
-            <ArrowDownLeft size={24} strokeWidth={3} />
-          </div>
-        </div>
-      </div>
-
-      {/* Toggle View (Sent / Received) */}
-      <div className="flex gap-4 mb-6 bg-white shadow-sm p-2 w-fit rounded-xl border border-slate-200">
-        <button
-          onClick={() => { setView("sent"); setSearchTerm(""); setCurrentPage(1); }}
-          className={`flex items-center gap-2 px-6 py-2.5 rounded-lg text-xs md:text-sm font-black tracking-widest uppercase transition-all ${
-            view === "sent" 
-              ? "bg-red-500 text-white shadow-[0_0_15px_rgba(239,68,68,0.4)]" 
-              : "bg-transparent text-gray-500 hover:text-slate-900"
-          }`}
-        >
-          <ArrowUpRight size={16} /> Sent
-        </button>
-        <button
-          onClick={() => { setView("received"); setSearchTerm(""); setCurrentPage(1); }}
-          className={`flex items-center gap-2 px-6 py-2.5 rounded-lg text-xs md:text-sm font-black tracking-widest uppercase transition-all ${
-            view === "received" 
-              ? "bg-green-500 text-white shadow-[0_0_15px_rgba(34,197,94,0.4)]" 
-              : "bg-transparent text-gray-500 hover:text-slate-900"
-          }`}
-        >
-          <ArrowDownLeft size={16} /> Received
-        </button>
-      </div>
-
-      {/* Filters (Search & Entries) */}
-      <div className="flex flex-col sm:flex-row gap-4 mb-6 justify-between items-center bg-white shadow-sm p-4 rounded-2xl border border-slate-200">
-        
-        <div className="relative w-full sm:w-80 group">
-           <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-             <Search size={16} className="text-gray-500 group-focus-within:text-green-500 transition-colors" />
-           </div>
-           <input
-             type="text"
-             placeholder={view === "sent" ? "Search Receiver ID or USDT/CCT..." : "Search Sender ID or USDT/CCT..."}
-             value={searchTerm}
-             onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-             className="w-full bg-white border border-slate-200 text-slate-900 text-sm font-bold tracking-wide rounded-xl px-4 py-3 pl-10 focus:border-green-500 focus:outline-none transition-all placeholder-slate-400"
-           />
+          <button
+            type="button"
+            onClick={fetchTransfers}
+            disabled={loading}
+            className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl border border-white/10 bg-white/[0.04] px-4 text-xs font-semibold text-slate-200 transition hover:border-cyan-300/25 hover:bg-cyan-300/[0.07] hover:text-cyan-100 disabled:cursor-not-allowed disabled:opacity-50 sm:self-center"
+          >
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+            Refresh
+          </button>
         </div>
 
-        <div className="flex items-center gap-3 w-full sm:w-auto">
-           <span className="text-xs font-bold text-gray-500 uppercase tracking-widest whitespace-nowrap">Show:</span>
-           <select
-             value={itemsPerPage}
-             onChange={(e) => {
-               setItemsPerPage(Number(e.target.value));
-               setCurrentPage(1);
-             }}
-             className="w-full sm:w-auto bg-white border border-slate-200 text-slate-900 text-sm font-bold rounded-xl px-4 py-3 focus:border-green-500 focus:outline-none transition-all appearance-none cursor-pointer"
-           >
-             <option value={10}>10 Rows</option>
-             <option value={20}>20 Rows</option>
-             <option value={50}>50 Rows</option>
-             <option value={100}>100 Rows</option>
-           </select>
-        </div>
-      </div>
-
-      {/* Table Box */}
-      <div className="bg-white shadow-sm backdrop-blur-xl rounded-2xl border border-slate-200 overflow-hidden shadow-2xl relative">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-green-600/5 blur-[100px] pointer-events-none rounded-full"></div>
-        
-        <div className="overflow-x-auto custom-scroll w-full relative z-10">
-          <table className="w-full text-xs sm:text-sm text-left whitespace-nowrap">
-            <thead className="bg-slate-50 text-slate-500 text-[10px] md:text-xs uppercase tracking-widest border-b border-slate-200">
-              <tr>
-                <th className="p-4 font-black text-center w-16">Sr.</th>
-                <th className="p-4 font-black text-left">Date & Time</th>
-                <th className="p-4 font-black text-center">Wallet Type</th>
-                <th className="p-4 font-black text-center">{view === "sent" ? "To User" : "From User"}</th>
-                <th className="p-4 font-black text-right pr-6">Amount</th>
-              </tr>
-            </thead>
-            <tbody className="text-slate-600">
-              {loading ? (
-                <tr>
-                  <td colSpan="5" className="text-center py-12">
-                    <svg className="animate-spin h-8 w-8 text-green-500 mx-auto mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                    <span className="text-xs font-bold uppercase tracking-widest text-gray-500">Loading Transfers...</span>
-                  </td>
-                </tr>
-              ) : paginatedTransfers.length === 0 ? (
-                <tr>
-                  <td colSpan="5" className="text-center py-12">
-                    <span className="text-gray-500 font-bold text-sm uppercase tracking-widest">
-                      No {view} transfers found
-                    </span>
-                  </td>
-                </tr>
-              ) : (
-                paginatedTransfers.map((txn, idx) => {
-                  const date = new Date(txn.dateObj);
-                  const isSent = view === "sent";
-                  
-                  // 🔥 Currency Badge Styles
-                  let badgeStyle = "bg-green-50 text-green-600 border-green-200";
-                  if (txn.currency === "USDT") badgeStyle = "bg-cyan-50 text-cyan-600 border-cyan-200";
-                  if (txn.currency === "CCT") badgeStyle = "bg-indigo-50 text-indigo-600 border-indigo-200";
-
-                  return (
-                    <tr key={txn._id || idx} className="border-b border-slate-100 hover:bg-slate-50 transition-colors bg-white">
-                      
-                      <td className="p-4 font-bold text-gray-500 text-center">
-                        {(currentPage - 1) * itemsPerPage + idx + 1}
-                      </td>
-
-                      <td className="p-4 text-gray-500 font-mono text-[10px] sm:text-xs text-left">
-                        <div className="flex flex-col">
-                           <span className="text-slate-600">{date.toLocaleDateString("en-GB", { day: '2-digit', month: 'short', year: 'numeric' })}</span>
-                           <span>{date.toLocaleTimeString("en-US", { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
-                        </div>
-                      </td>
-
-                      <td className="p-4 text-center">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-black tracking-widest uppercase border ${badgeStyle}`}>
-                          {txn.currency === "CCT" ? <Coins size={12} strokeWidth={3} /> : <Wallet size={12} strokeWidth={3} />}
-                          {txn.currency}
-                        </span>
-                      </td>
-
-                      <td className="p-4 font-black text-slate-900 text-center">
-                         <span className="bg-slate-100 px-3 py-1.5 border border-slate-200 rounded-lg">
-                           {txn.partyId || "-"}
-                         </span>
-                      </td>
-
-                      <td className="p-4 font-black text-right pr-6">
-                        <span className={`text-base drop-shadow-md ${isSent ? "text-red-500" : "text-green-500"}`}>
-                          {isSent ? "-" : "+"} {txn.currency !== "CCT" && "$"}{Number(txn.amt).toFixed(2)} {txn.currency === "CCT" && "CCT"}
-                        </span>
-                      </td>
-                    
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination Footer */}
-        {!loading && searchedTransfers.length > 0 && (
-           <div className="p-4 border-t border-slate-100 bg-slate-50 flex flex-col sm:flex-row justify-between items-center gap-4 relative z-10">
-              <span className="text-gray-500 text-[10px] md:text-xs font-black uppercase tracking-widest">
-                Showing {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, searchedTransfers.length)} of {searchedTransfers.length} Entries
-              </span>
-              
-              <div className="flex items-center gap-2">
-                 <button
-                   onClick={handlePrev}
-                   disabled={currentPage === 1}
-                   className={`p-2 rounded-lg flex items-center justify-center transition-all ${currentPage === 1 ? 'bg-white/5 text-gray-400 cursor-not-allowed border border-transparent' : 'bg-white text-slate-900 hover:bg-green-50 hover:text-green-500 border border-slate-200 hover:border-green-500/30 shadow-sm'}`}
-                 >
-                   <ChevronLeft size={18} />
-                 </button>
-                 
-                 <span className="bg-white border border-slate-200 text-slate-900 text-xs font-bold px-4 py-2 rounded-lg shadow-sm">
-                    {currentPage} / {totalPages}
-                 </span>
-                 
-                 <button
-                   onClick={handleNext}
-                   disabled={currentPage === totalPages}
-                   className={`p-2 rounded-lg flex items-center justify-center transition-all ${currentPage === totalPages ? 'bg-white/5 text-gray-400 cursor-not-allowed border border-transparent' : 'bg-white text-slate-900 hover:bg-green-50 hover:text-green-500 border border-slate-200 hover:border-green-500/30 shadow-sm'}`}
-                 >
-                   <ChevronRight size={18} />
-                 </button>
+        {/* Sent / received totals */}
+        <section className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="relative overflow-hidden rounded-2xl border border-rose-300/15 bg-gradient-to-br from-rose-400/[0.09] via-[#141421] to-[#0d0e1b] p-4 sm:p-5">
+            <div className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-rose-400/[0.08] blur-2xl" />
+            <div className="relative flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.17em] text-rose-200/65">
+                  Total sent
+                </p>
+                <p className="mt-2 text-2xl font-bold tabular-nums text-white">
+                  ${formatAmount(totalSentAmount)}
+                </p>
+                <p className="mt-1 text-xs text-slate-400">Main Wallet transfers</p>
               </div>
-           </div>
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-300/20 bg-rose-300/10 text-rose-200">
+                <Send size={21} />
+              </span>
+            </div>
+          </div>
+
+          <div className="relative overflow-hidden rounded-2xl border border-emerald-300/15 bg-gradient-to-br from-emerald-400/[0.08] via-[#121923] to-[#0d0e1b] p-4 sm:p-5">
+            <div className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-emerald-400/[0.08] blur-2xl" />
+            <div className="relative flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.17em] text-emerald-200/65">
+                  Total received
+                </p>
+                <p className="mt-2 text-2xl font-bold tabular-nums text-white">
+                  ${formatAmount(totalReceivedAmount)}
+                </p>
+                <p className="mt-1 text-xs text-slate-400">Main Wallet transfers</p>
+              </div>
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-300/20 bg-emerald-300/10 text-emerald-200">
+                <Download size={21} />
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* View switcher and record tools */}
+        <section className="mb-4 rounded-2xl border border-white/[0.08] bg-[#101221]/90 p-3 shadow-[0_16px_45px_rgba(0,0,0,.18)] sm:p-4">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/[0.06] bg-black/20 p-1 sm:inline-flex sm:w-fit">
+              <button
+                type="button"
+                onClick={() => setView("sent")}
+                aria-pressed={view === "sent"}
+                className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-xs font-bold transition ${
+                  view === "sent"
+                    ? "border border-rose-300/20 bg-rose-300/10 text-rose-100 shadow-[0_4px_18px_rgba(251,113,133,.08)]"
+                    : "text-slate-400 hover:bg-white/[0.04] hover:text-white"
+                }`}
+              >
+                <ArrowUpRight size={15} /> Sent
+                <span className="rounded-md bg-black/20 px-1.5 py-0.5 text-[10px]">
+                  {sentTransfers.length}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("received")}
+                aria-pressed={view === "received"}
+                className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-xs font-bold transition ${
+                  view === "received"
+                    ? "border border-emerald-300/20 bg-emerald-300/10 text-emerald-100 shadow-[0_4px_18px_rgba(52,211,153,.08)]"
+                    : "text-slate-400 hover:bg-white/[0.04] hover:text-white"
+                }`}
+              >
+                <ArrowDownLeft size={15} /> Received
+                <span className="rounded-md bg-black/20 px-1.5 py-0.5 text-[10px]">
+                  {receivedTransfers.length}
+                </span>
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <label className="relative block min-w-0 sm:w-72">
+                <span className="sr-only">Search transfers</span>
+                <Search
+                  size={15}
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"
+                />
+                <input
+                  type="search"
+                  value={searchTerm}
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                  placeholder={
+                    isSentView
+                      ? "Search receiver user ID..."
+                      : "Search sender user ID..."
+                  }
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#090b16] pl-10 pr-3 text-xs text-white outline-none transition placeholder:text-slate-600 focus:border-violet-300/40 focus:ring-2 focus:ring-violet-400/10"
+                />
+              </label>
+              <label className="flex items-center gap-2 text-[10px] font-medium text-slate-500">
+                <span className="whitespace-nowrap">Rows</span>
+                <select
+                  value={itemsPerPage}
+                  onChange={(event) => setItemsPerPage(Number(event.target.value))}
+                  className="h-10 min-w-[92px] rounded-xl border border-white/10 bg-[#090b16] px-3 text-xs font-semibold text-slate-200 outline-none focus:border-cyan-300/35"
+                >
+                  {[10, 20, 50, 100].map((value) => (
+                    <option key={value} value={value}>
+                      {value} rows
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </div>
+          <div className="mt-3 flex items-center justify-between border-t border-white/[0.055] pt-3 text-[10px] text-slate-500">
+            <span>
+              {isSentView ? "Outgoing Wallet transfers" : "Incoming Wallet transfers"}
+            </span>
+            <span className="font-semibold text-slate-300">
+              {searchedTransfers.length.toLocaleString("en-IN")} records
+            </span>
+          </div>
+        </section>
+
+        {error && !loading && (
+          <div className="mb-4 rounded-xl border border-rose-300/15 bg-rose-400/[0.07] px-4 py-3 text-xs text-rose-200">
+            {error}
+          </div>
         )}
+
+        {/* Desktop transaction table */}
+        <section className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0e1120]/95 shadow-[0_22px_60px_rgba(0,0,0,.25)]">
+          <div className="hidden overflow-x-auto lg:block">
+            <table className="w-full min-w-[760px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-white/[0.07] bg-white/[0.025]">
+                  <th className="w-16 px-4 py-4 text-center text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                    No.
+                  </th>
+                  <th className="px-4 py-4 text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                    Date &amp; time
+                  </th>
+                  <th className="px-4 py-4 text-center text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                    Wallet
+                  </th>
+                  <th className="px-4 py-4 text-center text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                    {isSentView ? "To user" : "From user"}
+                  </th>
+                  <th className="px-5 py-4 text-right text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                    Amount
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {loading ? (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-16 text-center">
+                      <span className="mx-auto mb-3 block h-7 w-7 animate-spin rounded-full border-2 border-violet-300/20 border-t-cyan-300" />
+                      <span className="text-xs text-slate-400">Loading transfers...</span>
+                    </td>
+                  </tr>
+                ) : paginatedTransfers.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-16 text-center">
+                      <span className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-white/[0.08] bg-white/[0.025] text-slate-500">
+                        <ArrowRightLeft size={20} />
+                      </span>
+                      <p className="text-sm font-semibold text-slate-300">
+                        No {view} transfers found
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Your matching transfer records will appear here.
+                      </p>
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedTransfers.map((transaction, index) => (
+                    <TransferRow
+                      key={transaction._id || `${transaction.dateObj}-${index}`}
+                      transaction={transaction}
+                      index={index}
+                    />
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile and tablet transaction cards */}
+          <div className="grid gap-3 p-3 lg:hidden sm:p-4">
+            {loading ? (
+              <div className="py-14 text-center">
+                <span className="mx-auto mb-3 block h-7 w-7 animate-spin rounded-full border-2 border-violet-300/20 border-t-cyan-300" />
+                <span className="text-xs text-slate-400">Loading transfers...</span>
+              </div>
+            ) : paginatedTransfers.length === 0 ? (
+              <div className="rounded-xl border border-white/[0.06] bg-black/10 px-4 py-12 text-center">
+                <ArrowRightLeft size={22} className="mx-auto mb-3 text-slate-500" />
+                <p className="text-sm font-semibold text-slate-300">
+                  No {view} transfers found
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Try another search or switch the transfer tab.
+                </p>
+              </div>
+            ) : (
+              paginatedTransfers.map((transaction, index) => {
+                const dateTime = formatDateTime(transaction.dateObj);
+                return (
+                  <article
+                    key={transaction._id || `${transaction.dateObj}-${index}`}
+                    className="rounded-xl border border-white/[0.08] bg-gradient-to-br from-white/[0.045] to-white/[0.015] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,.035)]"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[9px] font-bold uppercase tracking-[0.15em] text-slate-500">
+                          {isSentView ? "Sent to" : "Received from"}
+                        </p>
+                        <p className="mt-1 break-all font-mono text-sm font-semibold text-slate-100">
+                          {transaction.partyId || "—"}
+                        </p>
+                      </div>
+                      <AmountValue transaction={transaction} />
+                    </div>
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-3">
+                      <WalletBadge />
+                      <div className="text-right">
+                        <p className="text-[10px] font-semibold text-slate-300">
+                          {dateTime.date}
+                        </p>
+                        <p className="mt-0.5 text-[9px] text-slate-500">
+                          {dateTime.time} IST
+                        </p>
+                      </div>
+                    </div>
+                    <p className="mt-3 text-right text-[9px] tabular-nums text-slate-600">
+                      #{firstIndex + index + 1}
+                    </p>
+                  </article>
+                );
+              })
+            )}
+          </div>
+
+          {/* Pagination */}
+          {!loading && searchedTransfers.length > 0 && (
+            <footer className="flex flex-col gap-3 border-t border-white/[0.07] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <p className="text-[10px] text-slate-500">
+                Showing{" "}
+                <span className="font-semibold text-slate-200">
+                  {firstIndex + 1}–{Math.min(firstIndex + itemsPerPage, searchedTransfers.length)}
+                </span>{" "}
+                of{" "}
+                <span className="font-semibold text-slate-200">
+                  {searchedTransfers.length}
+                </span>{" "}
+                entries
+              </p>
+              <div className="flex items-center justify-between gap-2 sm:justify-end">
+                <button
+                  type="button"
+                  onClick={handlePrev}
+                  disabled={safePage === 1}
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/10 px-3 text-[10px] font-semibold text-slate-300 transition hover:border-violet-300/30 hover:bg-violet-300/[0.06] disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  <ChevronLeft size={14} /> Previous
+                </button>
+                <span className="min-w-[72px] rounded-lg border border-violet-300/15 bg-violet-300/[0.07] px-3 py-2 text-center text-[10px] font-bold text-violet-100">
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  disabled={safePage >= totalPages}
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/10 px-3 text-[10px] font-semibold text-slate-300 transition hover:border-cyan-300/30 hover:bg-cyan-300/[0.06] disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  Next <ChevronRight size={14} />
+                </button>
+              </div>
+            </footer>
+          )}
+        </section>
       </div>
-    </div>
+    </main>
   );
 };
 

@@ -163,20 +163,20 @@ const ResetPassword = () => {
       `}</style>
 
       <aside className="gw-reset-art">
-        <Link to="/" className="gw-reset-logo" aria-label="Global Wealth home">
-          <img src="/global-wealth-logo.png" alt="Global Wealth"/>
+        <Link to="/" className="gw-reset-logo" aria-label="NEXA GLobal home">
+          <img src="/global-wealth-logo.png" alt="NEXA GLobal"/>
         </Link>
         <div className="gw-reset-art-center">
           <div className="gw-reset-emblem"><KeyRound size={72} strokeWidth={1.1}/></div>
           <div className="gw-reset-kicker">SECURE PASSWORD UPDATE</div>
           <h1>A FRESH START.<br/><span className="gw-reset-gold">A SECURE SIGN-IN.</span></h1>
           <p className="gw-reset-art-copy">
-            Choose a new password for your Global Wealth account and keep your member access protected.
+            Choose a new password for your NEXA GLobal account and keep your member access protected.
           </p>
         </div>
         <div className="gw-reset-art-foot">
           <span><ShieldCheck size={13}/> ACCOUNT SECURITY</span>
-          <span>GLOBAL WEALTH</span>
+          <span>NEXA GLobal</span>
         </div>
       </aside>
 
@@ -184,8 +184,8 @@ const ResetPassword = () => {
         <Link to="/login" className="gw-reset-back"><ArrowLeft size={14}/> Back to login</Link>
         <section className="gw-reset-card">
           <div className="gw-reset-mobile-logo">
-            <Link to="/" aria-label="Global Wealth home">
-              <img src="/global-wealth-logo.png" alt="Global Wealth"/>
+            <Link to="/" aria-label="NEXA GLobal home">
+              <img src="/global-wealth-logo.png" alt="NEXA GLobal"/>
             </Link>
           </div>
 

@@ -11,8 +11,8 @@ import {
   RefreshCw,
   TrendingUp,
   ReceiptText,
+  Users,
 } from "lucide-react";
-import SpinnerOverlay from "../../components/common/SpinnerOverlay";
 
 const DirectIncome = () => {
   const userId = getUserId();
@@ -106,6 +106,7 @@ const DirectIncome = () => {
       day: "2-digit",
       month: "short",
       year: "numeric",
+      timeZone: "Asia/Kolkata",
     });
   };
 
@@ -125,185 +126,210 @@ const DirectIncome = () => {
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-[#070707] px-3 py-5 font-sans text-white sm:px-5 md:px-8 md:py-8">
-      <div className="pointer-events-none absolute -left-32 top-10 h-80 w-80 rounded-full bg-amber-500/10 blur-[115px]" />
-      <div className="pointer-events-none absolute -right-24 top-1/3 h-96 w-96 rounded-full bg-yellow-300/[0.07] blur-[130px]" />
-      <div className="pointer-events-none absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-orange-500/[0.06] blur-[110px]" />
+    <main className="relative min-h-screen w-full overflow-hidden bg-[#080914] px-3 pb-10 pt-5 font-sans text-white sm:px-5 sm:pt-7 lg:px-8">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute -left-40 top-24 h-96 w-96 rounded-full bg-violet-600/[0.09] blur-[125px]" />
+        <div className="absolute -right-40 top-[35%] h-[30rem] w-[30rem] rounded-full bg-cyan-500/[0.07] blur-[135px]" />
+      </div>
 
-      {loading && <SpinnerOverlay />}
-
-      <main className="relative mx-auto max-w-7xl">
-        {/* Page heading */}
-        <section className="relative mb-6 overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.045] p-5 shadow-[0_20px_70px_rgba(0,0,0,0.35)] backdrop-blur-2xl sm:p-7">
-          <div className="pointer-events-none absolute -right-8 -top-16 h-56 w-56 rounded-full border border-amber-300/10" />
-          <div className="pointer-events-none absolute -right-1 -top-9 h-40 w-40 rounded-full border border-amber-300/10" />
-          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-300/20 bg-amber-300/[0.08] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.24em] text-amber-200">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-300 shadow-[0_0_10px_rgba(252,211,77,0.9)]" />
-                Earnings Overview
-              </div>
-              <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-                Direct <span className="bg-gradient-to-r from-amber-200 via-yellow-400 to-orange-300 bg-clip-text text-transparent">Income</span>
+      <div className="relative mx-auto w-full max-w-7xl">
+        {/* Compact page heading - no oversized hero section. */}
+        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-violet-300/20 bg-violet-300/[0.09] text-violet-200">
+              <Users size={21} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-cyan-300/75">
+                Earnings · Referral network
+              </p>
+              <h1 className="mt-0.5 text-xl font-bold tracking-tight text-white sm:text-2xl">
+                Direct Income
               </h1>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-white/45">
-                Review income generated from your direct referrals and explore each transaction.
+              <p className="mt-1 text-[11px] text-slate-400">
+                Income generated from your direct referrals
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={fetchDirectIncome}
+            disabled={loading}
+            className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl border border-white/10 bg-white/[0.04] px-4 text-xs font-semibold text-slate-200 transition hover:border-cyan-300/25 hover:bg-cyan-300/[0.07] hover:text-cyan-100 disabled:cursor-not-allowed disabled:opacity-50 sm:self-center"
+          >
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+            Refresh
+          </button>
+        </div>
+
+        {/* Summary cards */}
+        <section className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <article className="relative overflow-hidden rounded-2xl border border-violet-300/15 bg-gradient-to-br from-violet-400/[0.10] via-[#141526] to-[#0d0e1b] p-4 sm:p-5">
+            <div className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-violet-400/[0.08] blur-2xl" />
+            <div className="relative flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-200/65">
+                  Total direct income
+                </p>
+                <p className="mt-2 text-2xl font-bold tabular-nums text-white">
+                  ${formatMoney(totalIncome)}
+                </p>
+                <p className="mt-1 text-[10px] text-slate-500">All loaded income records</p>
+              </div>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-violet-300/20 bg-violet-300/10 text-violet-200">
+                <DollarSign size={20} />
+              </span>
+            </div>
+          </article>
+
+          <article className="relative overflow-hidden rounded-2xl border border-cyan-300/15 bg-gradient-to-br from-cyan-400/[0.08] via-[#111a25] to-[#0d0e1b] p-4 sm:p-5">
+            <div className="relative flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-cyan-200/65">
+                  Transactions
+                </p>
+                <p className="mt-2 text-2xl font-bold tabular-nums text-white">
+                  {transactions.length.toLocaleString("en-IN")}
+                </p>
+                <p className="mt-1 text-[10px] text-slate-500">Direct-income entries</p>
+              </div>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-300/20 bg-cyan-300/10 text-cyan-200">
+                <ReceiptText size={20} />
+              </span>
+            </div>
+          </article>
+
+          <article className="relative overflow-hidden rounded-2xl border border-emerald-300/15 bg-gradient-to-br from-emerald-400/[0.07] via-[#121a20] to-[#0d0e1b] p-4 sm:p-5">
+            <div className="relative flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200/65">
+                  Matching records
+                </p>
+                <p className="mt-2 text-2xl font-bold tabular-nums text-white">
+                  {filtered.length.toLocaleString("en-IN")}
+                </p>
+                <p className="mt-1 text-[10px] text-slate-500">Based on current search</p>
+              </div>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-300/20 bg-emerald-300/10 text-emerald-200">
+                <TrendingUp size={20} />
+              </span>
+            </div>
+          </article>
+        </section>
+
+        {error && (
+          <div className="mb-4 rounded-xl border border-rose-300/15 bg-rose-400/[0.07] px-4 py-3 text-xs text-rose-200">
+            {error}
+          </div>
+        )}
+
+        {/* Transactions directory */}
+        <section className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0e1120]/95 shadow-[0_22px_60px_rgba(0,0,0,.25)]">
+          <div className="flex flex-col gap-3 border-b border-white/[0.07] p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h2 className="text-sm font-bold text-white sm:text-base">Income transactions</h2>
+              <p className="mt-1 text-[10px] text-slate-500">
+                Search and review your direct-income history
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={fetchDirectIncome}
-              disabled={loading}
-              className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-xl border border-amber-200/25 bg-amber-300/[0.09] px-4 py-2.5 text-sm font-semibold text-amber-100 transition hover:border-amber-200/50 hover:bg-amber-300/[0.15] disabled:cursor-not-allowed disabled:opacity-50 sm:self-center"
-            >
-              <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-              Refresh
-            </button>
-          </div>
-        </section>
-
-        {/* Summary cards */}
-        <section className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="relative overflow-hidden rounded-2xl border border-amber-200/15 bg-amber-200/[0.045] p-5 backdrop-blur-xl">
-            <div className="absolute -right-5 -top-8 h-24 w-24 rounded-full bg-amber-300/[0.09] blur-2xl" />
-            <div className="relative flex items-center justify-between">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/40">Total Direct Income</p>
-                <p className="mt-2 text-3xl font-semibold tabular-nums text-amber-200">${formatMoney(totalIncome)}</p>
-                <p className="mt-1 text-xs text-white/35">All loaded direct-income records</p>
-              </div>
-              <div className="grid h-12 w-12 place-items-center rounded-2xl border border-amber-200/15 bg-amber-200/[0.08] text-amber-200">
-                <DollarSign size={23} />
-              </div>
-            </div>
-          </div>
-
-          <div className="relative overflow-hidden rounded-2xl border border-emerald-300/15 bg-emerald-300/[0.035] p-5 backdrop-blur-xl">
-            <div className="relative flex items-center justify-between">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/40">Transactions</p>
-                <p className="mt-2 text-3xl font-semibold tabular-nums text-white">{transactions.length}</p>
-                <p className="mt-1 text-xs text-white/35">Direct-income entries</p>
-              </div>
-              <div className="grid h-12 w-12 place-items-center rounded-2xl border border-emerald-300/15 bg-emerald-300/[0.08] text-emerald-300">
-                <ReceiptText size={23} />
-              </div>
-            </div>
-          </div>
-
-          <div className="relative overflow-hidden rounded-2xl border border-orange-300/15 bg-orange-300/[0.035] p-5 backdrop-blur-xl">
-            <div className="relative flex items-center justify-between">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/40">Matching Records</p>
-                <p className="mt-2 text-3xl font-semibold tabular-nums text-orange-200">{filtered.length}</p>
-                <p className="mt-1 text-xs text-white/35">Based on current search</p>
-              </div>
-              <div className="grid h-12 w-12 place-items-center rounded-2xl border border-orange-300/15 bg-orange-300/[0.08] text-orange-200">
-                <TrendingUp size={23} />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Transactions directory */}
-        <section className="overflow-hidden rounded-[26px] border border-white/10 bg-white/[0.04] shadow-[0_20px_70px_rgba(0,0,0,0.3)] backdrop-blur-2xl">
-          <div className="flex flex-col gap-4 border-b border-white/[0.08] p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h2 className="text-lg font-semibold text-white">Income Transactions</h2>
-              <p className="mt-1 text-xs text-white/40">Search and review your direct-income history</p>
-            </div>
-
-            <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
-              <label className="flex items-center gap-2 text-xs text-white/45">
-                <span className="whitespace-nowrap">Show</span>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <label className="flex items-center gap-2 text-[10px] text-slate-500">
+                <span className="whitespace-nowrap">Rows</span>
                 <select
                   value={entriesPerPage}
-                  onChange={(e) => setEntriesPerPage(Number(e.target.value))}
-                  className="rounded-xl border border-white/10 bg-[#151515] px-3 py-2.5 text-sm text-white outline-none transition focus:border-amber-300/50"
+                  onChange={(event) => setEntriesPerPage(Number(event.target.value))}
+                  className="h-10 rounded-xl border border-white/10 bg-[#090b16] px-3 text-xs font-semibold text-slate-200 outline-none transition focus:border-cyan-300/35"
                 >
                   <option value={10}>10</option>
                   <option value={25}>25</option>
                   <option value={50}>50</option>
                   <option value={100}>100</option>
                 </select>
-                <span>entries</span>
               </label>
 
-              <div className="relative w-full sm:w-72">
-                <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" />
+              <label className="relative block min-w-0 sm:w-72">
+                <span className="sr-only">Search direct income</span>
+                <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
                 <input
-                  type="text"
+                  type="search"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search User ID or details..."
-                  className="w-full rounded-xl border border-white/10 bg-black/30 py-2.5 pl-10 pr-4 text-sm text-white outline-none placeholder:text-white/25 transition focus:border-amber-300/50 focus:bg-black/40"
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search user ID or details..."
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#090b16] pl-10 pr-3 text-xs text-white outline-none transition placeholder:text-slate-600 focus:border-violet-300/40 focus:ring-2 focus:ring-violet-400/10"
                 />
-              </div>
+              </label>
             </div>
           </div>
 
-          {error && (
-            <div className="mx-4 mt-4 rounded-xl border border-red-400/20 bg-red-400/[0.07] px-4 py-3 text-sm text-red-200 sm:mx-6">
-              {error}
-            </div>
-          )}
-
-          {/* Desktop transaction table */}
+          {/* Desktop table */}
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[820px] border-collapse text-left">
               <thead>
-                <tr className="bg-white/[0.025] text-[10px] uppercase tracking-[0.18em] text-amber-100/55">
-                  <th className="px-5 py-4 text-center font-semibold">Sr.</th>
-                  <th className="px-5 py-4 font-semibold">Date</th>
-                  <th className="px-5 py-4 font-semibold">From User</th>
-                  <th className="px-5 py-4 text-center font-semibold">Package</th>
-                  <th className="px-5 py-4 text-center font-semibold">Income</th>
-                  <th className="px-5 py-4 font-semibold">Description</th>
+                <tr className="border-b border-white/[0.07] bg-white/[0.025] text-[9px] uppercase tracking-[0.16em] text-slate-500">
+                  <th className="px-5 py-4 text-center font-bold">No.</th>
+                  <th className="px-5 py-4 font-bold">Date</th>
+                  <th className="px-5 py-4 font-bold">From user</th>
+                  <th className="px-5 py-4 text-center font-bold">Package</th>
+                  <th className="px-5 py-4 text-center font-bold">Income</th>
+                  <th className="px-5 py-4 font-bold">Description</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.06] text-sm">
+              <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="px-5 py-14 text-center text-sm text-amber-100/65">
-                      Loading income records...
+                    <td colSpan={6} className="px-5 py-16 text-center">
+                      <span className="mx-auto mb-3 block h-7 w-7 animate-spin rounded-full border-2 border-violet-300/20 border-t-cyan-300" />
+                      <span className="text-xs text-slate-400">Loading direct-income records...</span>
                     </td>
                   </tr>
                 ) : paginated.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-5 py-14 text-center text-sm text-white/35">
-                      No Direct Income Records Found
+                    <td colSpan={6} className="px-5 py-16 text-center">
+                      <span className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-white/[0.08] bg-white/[0.025] text-slate-500">
+                        <ReceiptText size={20} />
+                      </span>
+                      <p className="text-sm font-semibold text-slate-300">No direct income records found</p>
+                      <p className="mt-1 text-xs text-slate-500">Try another user ID or description.</p>
                     </td>
                   </tr>
                 ) : (
-                  paginated.map((txn, idx) => {
+                  paginated.map((txn, index) => {
                     const packageAmount = getPackageAmount(txn);
                     const cleanDescription = getCleanDescription(txn);
                     return (
-                      <tr key={txn._id || idx} className="transition hover:bg-white/[0.035]">
-                        <td className="px-5 py-4 text-center text-white/35">{indexOfFirst + idx + 1}</td>
-                        <td className="px-5 py-4 whitespace-nowrap text-white/55">
+                      <tr
+                        key={txn._id || index}
+                        className="border-b border-white/[0.045] transition-colors hover:bg-violet-300/[0.035]"
+                      >
+                        <td className="px-5 py-4 text-center text-xs tabular-nums text-slate-500">
+                          {indexOfFirst + index + 1}
+                        </td>
+                        <td className="whitespace-nowrap px-5 py-4 text-xs text-slate-400">
                           <span className="inline-flex items-center gap-2">
-                            <CalendarDays size={14} className="text-white/30" />
+                            <CalendarDays size={14} className="text-slate-500" />
                             {formatDate(txn.createdAt)}
                           </span>
                         </td>
-                        <td className="px-5 py-4 font-semibold text-white/85">
+                        <td className="px-5 py-4 text-xs font-semibold text-slate-200">
                           <span className="inline-flex items-center gap-2">
-                            <UserCircle size={17} className="text-amber-200" />
+                            <UserCircle size={16} className="text-violet-300" />
                             {txn.fromUserId || "N/A"}
                           </span>
                         </td>
                         <td className="px-5 py-4 text-center">
-                          <span className="inline-flex rounded-full border border-amber-200/20 bg-amber-200/[0.08] px-3 py-1 text-xs font-semibold text-amber-100">
+                          <span className="inline-flex rounded-lg border border-violet-300/20 bg-violet-300/[0.08] px-3 py-1.5 text-[11px] font-semibold tabular-nums text-violet-100">
                             ${formatMoney(packageAmount)}
                           </span>
                         </td>
-                        <td className="px-5 py-4 text-center font-bold text-emerald-300">
+                        <td className="px-5 py-4 text-center text-sm font-bold tabular-nums text-emerald-300">
                           + ${formatMoney(txn.amount)}
                         </td>
-                        <td className="max-w-[240px] px-5 py-4 text-xs text-white/45">
-                          <span className="block truncate" title={cleanDescription}>{cleanDescription}</span>
+                        <td className="max-w-[260px] px-5 py-4 text-xs text-slate-400">
+                          <span className="block truncate" title={cleanDescription}>
+                            {cleanDescription}
+                          </span>
                         </td>
                       </tr>
                     );
@@ -314,44 +340,59 @@ const DirectIncome = () => {
           </div>
 
           {/* Mobile transaction cards */}
-          <div className="space-y-3 p-3 md:hidden">
+          <div className="grid gap-3 p-3 md:hidden">
             {loading ? (
-              <div className="py-12 text-center text-sm text-amber-100/65">Loading income records...</div>
+              <div className="py-14 text-center">
+                <span className="mx-auto mb-3 block h-7 w-7 animate-spin rounded-full border-2 border-violet-300/20 border-t-cyan-300" />
+                <span className="text-xs text-slate-400">Loading direct-income records...</span>
+              </div>
             ) : paginated.length === 0 ? (
-              <div className="py-12 text-center text-sm text-white/35">No Direct Income Records Found</div>
+              <div className="rounded-xl border border-white/[0.06] bg-black/10 px-4 py-12 text-center">
+                <ReceiptText size={22} className="mx-auto mb-3 text-slate-500" />
+                <p className="text-sm font-semibold text-slate-300">No direct income records found</p>
+                <p className="mt-1 text-xs text-slate-500">Try another search.</p>
+              </div>
             ) : (
-              paginated.map((txn, idx) => {
+              paginated.map((txn, index) => {
                 const packageAmount = getPackageAmount(txn);
                 const cleanDescription = getCleanDescription(txn);
                 return (
-                  <article key={txn._id || idx} className="rounded-2xl border border-white/[0.09] bg-black/20 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.035)]">
+                  <article
+                    key={txn._id || index}
+                    className="rounded-xl border border-white/[0.08] bg-gradient-to-br from-white/[0.045] to-white/[0.015] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,.035)]"
+                  >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-[10px] uppercase tracking-[0.16em] text-white/35">From User</p>
-                        <p className="mt-1 flex items-center gap-2 truncate font-semibold text-amber-100">
-                          <UserCircle size={16} />
+                        <p className="text-[9px] font-bold uppercase tracking-[0.15em] text-slate-500">From user</p>
+                        <p className="mt-1 flex items-center gap-2 break-all text-sm font-semibold text-slate-100">
+                          <UserCircle size={16} className="shrink-0 text-violet-300" />
                           {txn.fromUserId || "N/A"}
                         </p>
                       </div>
-                      <span className="shrink-0 rounded-full border border-emerald-300/20 bg-emerald-300/[0.08] px-3 py-1 text-xs font-bold text-emerald-300">
+                      <span className="shrink-0 rounded-lg border border-emerald-300/20 bg-emerald-300/[0.08] px-3 py-1.5 text-xs font-bold tabular-nums text-emerald-300">
                         + ${formatMoney(txn.amount)}
                       </span>
                     </div>
                     <div className="my-4 h-px bg-white/[0.07]" />
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <p className="text-[10px] uppercase tracking-[0.14em] text-white/35">Package</p>
-                        <p className="mt-1 text-sm font-semibold text-amber-100">${formatMoney(packageAmount)}</p>
+                        <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">Package</p>
+                        <p className="mt-1 text-sm font-semibold tabular-nums text-violet-100">
+                          ${formatMoney(packageAmount)}
+                        </p>
                       </div>
                       <div>
-                        <p className="text-[10px] uppercase tracking-[0.14em] text-white/35">Date</p>
-                        <p className="mt-1 text-sm text-white/65">{formatDate(txn.createdAt)}</p>
+                        <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">Date</p>
+                        <p className="mt-1 text-sm text-slate-300">{formatDate(txn.createdAt)}</p>
                       </div>
                     </div>
-                    <div className="mt-4">
-                      <p className="text-[10px] uppercase tracking-[0.14em] text-white/35">Description</p>
-                      <p className="mt-1 break-words text-sm text-white/60">{cleanDescription}</p>
+                    <div className="mt-4 border-t border-white/[0.06] pt-3">
+                      <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">Description</p>
+                      <p className="mt-1 break-words text-xs leading-5 text-slate-400">{cleanDescription}</p>
                     </div>
+                    <p className="mt-3 text-right text-[9px] tabular-nums text-slate-600">
+                      #{indexOfFirst + index + 1}
+                    </p>
                   </article>
                 );
               })
@@ -360,53 +401,51 @@ const DirectIncome = () => {
 
           {/* Pagination */}
           {!loading && filtered.length > 0 && (
-            <div className="flex flex-col gap-4 border-t border-white/[0.08] px-4 py-4 sm:px-6 md:flex-row md:items-center md:justify-between">
-              <p className="text-xs text-white/40">
-                Showing <span className="font-semibold text-white/80">{indexOfFirst + 1}</span>
-                {" "}to <span className="font-semibold text-white/80">{indexOfLast}</span>
-                {" "}of <span className="font-semibold text-white/80">{filtered.length}</span> entries
+            <footer className="flex flex-col gap-3 border-t border-white/[0.07] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <p className="text-[10px] text-slate-500">
+                Showing{" "}
+                <span className="font-semibold text-slate-200">{indexOfFirst + 1}–{indexOfLast}</span>
+                {" "}of{" "}
+                <span className="font-semibold text-slate-200">{filtered.length}</span> entries
               </p>
-
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
                   disabled={safePage === 1}
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 text-xs font-medium text-white/65 transition hover:border-amber-200/30 hover:text-amber-100 disabled:cursor-not-allowed disabled:opacity-25"
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/10 px-3 text-[10px] font-semibold text-slate-300 transition hover:border-violet-300/30 hover:bg-violet-300/[0.06] disabled:cursor-not-allowed disabled:opacity-30"
                 >
                   <ChevronLeft size={14} /> Previous
                 </button>
-
                 {pageNumbers.map((page) => (
                   <button
                     type="button"
                     key={page}
                     onClick={() => setCurrentPage(page)}
                     aria-current={safePage === page ? "page" : undefined}
-                    className={`h-9 min-w-9 rounded-lg border px-3 text-xs font-semibold transition ${safePage === page ? "border-amber-200/40 bg-amber-200/[0.13] text-amber-100 shadow-[0_0_18px_rgba(251,191,36,0.08)]" : "border-white/10 text-white/50 hover:border-white/20 hover:text-white"}`}
+                    className={`h-9 min-w-9 rounded-lg border px-3 text-[10px] font-bold transition ${
+                      safePage === page
+                        ? "border-violet-300/35 bg-violet-300/[0.12] text-violet-100"
+                        : "border-white/10 text-slate-400 hover:border-white/20 hover:text-white"
+                    }`}
                   >
                     {page}
                   </button>
                 ))}
-
                 <button
                   type="button"
                   onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
                   disabled={safePage === totalPages}
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 text-xs font-medium text-white/65 transition hover:border-amber-200/30 hover:text-amber-100 disabled:cursor-not-allowed disabled:opacity-25"
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/10 px-3 text-[10px] font-semibold text-slate-300 transition hover:border-cyan-300/30 hover:bg-cyan-300/[0.06] disabled:cursor-not-allowed disabled:opacity-30"
                 >
                   Next <ChevronRight size={14} />
                 </button>
               </div>
-            </div>
+            </footer>
           )}
         </section>
-
-        <p className="mt-5 text-center text-[10px] tracking-wide text-white/20">
-          DIRECT INCOME • TRANSACTION HISTORY
-        </p>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 };
 

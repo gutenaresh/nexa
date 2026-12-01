@@ -6,6 +6,7 @@ import {
   ArrowRight,
   BadgeCheck,
   Check,
+  Copy,
   ChevronDown,
   CircleAlert,
   Globe2,
@@ -22,6 +23,40 @@ import {
   EyeOff,
   LoaderCircle,
 } from "lucide-react";
+
+const nexaDialCodes = [
+  { name: "India", dial: "+91", flag: "🇮🇳" },
+  { name: "United States", dial: "+1", flag: "🇺🇸" },
+  { name: "United Kingdom", dial: "+44", flag: "🇬🇧" },
+  { name: "United Arab Emirates", dial: "+971", flag: "🇦🇪" },
+  { name: "Saudi Arabia", dial: "+966", flag: "🇸🇦" },
+  { name: "Canada", dial: "+1", flag: "🇨🇦" },
+  { name: "Australia", dial: "+61", flag: "🇦🇺" },
+  { name: "Pakistan", dial: "+92", flag: "🇵🇰" },
+  { name: "Bangladesh", dial: "+880", flag: "🇧🇩" },
+  { name: "Nepal", dial: "+977", flag: "🇳🇵" },
+  { name: "Sri Lanka", dial: "+94", flag: "🇱🇰" },
+  { name: "Singapore", dial: "+65", flag: "🇸🇬" },
+  { name: "Malaysia", dial: "+60", flag: "🇲🇾" },
+  { name: "Nigeria", dial: "+234", flag: "🇳🇬" },
+  { name: "South Africa", dial: "+27", flag: "🇿🇦" },
+  { name: "Germany", dial: "+49", flag: "🇩🇪" },
+  { name: "France", dial: "+33", flag: "🇫🇷" },
+  { name: "Italy", dial: "+39", flag: "🇮🇹" },
+  { name: "Spain", dial: "+34", flag: "🇪🇸" },
+  { name: "Japan", dial: "+81", flag: "🇯🇵" },
+  { name: "China", dial: "+86", flag: "🇨🇳" },
+  { name: "Turkey", dial: "+90", flag: "🇹🇷" },
+  { name: "Qatar", dial: "+974", flag: "🇶🇦" },
+  { name: "Kuwait", dial: "+965", flag: "🇰🇼" },
+  { name: "Oman", dial: "+968", flag: "🇴🇲" },
+  { name: "Bahrain", dial: "+973", flag: "🇧🇭" },
+  { name: "Russia", dial: "+7", flag: "🇷🇺" },
+  { name: "Brazil", dial: "+55", flag: "🇧🇷" },
+  { name: "Mexico", dial: "+52", flag: "🇲🇽" },
+  { name: "Indonesia", dial: "+62", flag: "🇮🇩" },
+  { name: "Thailand", dial: "+66", flag: "🇹🇭" },
+];
 
 const countryList = [
     "Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Antigua and Barbuda", "Argentina", "Armenia", "Australia", "Austria", "Azerbaijan",
@@ -66,7 +101,21 @@ const Register = () => {
   const [showCountryDropdown, setShowCountryDropdown] = useState(false);
   const [searchCountry, setSearchCountry] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [phoneCountry, setPhoneCountry] = useState({ name: "India", dial: "+91", flag: "🇮🇳" });
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showModalPassword, setShowModalPassword] = useState(true);
+  const [copiedCredential, setCopiedCredential] = useState("");
+
+  const copyCredential = async (value, field) => {
+    try {
+      await navigator.clipboard.writeText(String(value ?? ""));
+      setCopiedCredential(field);
+      window.setTimeout(() => setCopiedCredential(""), 1800);
+    } catch {
+      setError("Unable to copy automatically. Please select and copy the detail.");
+    }
+  };
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -150,18 +199,17 @@ const Register = () => {
       setError("Please select your country.");
       return;
     }
-    if (!formData.walletAddress.trim()) {
-      setError("USDT BEP-20 Wallet Address is required.");
+    if (formData.password.length < 8 || formData.password.length > 30) {
+      setError("Password must be between 8 and 30 characters.");
       return;
     }
-    if (!formData.agreeTerms) {
-      setError("Please agree to the terms of service.");
+    if (formData.password !== confirmPassword) {
+      setError("Passwords do not match.");
       return;
     }
-
     setLoading(true);
     try {
-      const res = await api.post("/auth/register", formData);
+      const res = await api.post("/auth/register", { ...formData, country: phoneCountry.name });
       const formattedDate = new Date().toISOString().split("T")[0];
 
       setModalData({
@@ -252,9 +300,19 @@ const Register = () => {
         .gw-reg-country-option{width:100%;padding:10px;text-align:left;border:0;border-bottom:1px solid rgba(255,255,255,.04);background:transparent;color:#e9dfc8;font:11px 'DM Sans';cursor:pointer}
         .gw-reg-country-option:hover,.gw-reg-country-option[aria-selected="true"]{background:rgba(216,173,75,.13);color:var(--gold-light)}
         .gw-reg-country-empty{padding:13px;color:var(--muted);font-size:10px}
-        .gw-reg-terms{grid-column:1/-1;display:flex;align-items:flex-start;gap:10px;margin:5px 0 1px;color:#b7ad98;font-size:10px;line-height:1.65}
-        .gw-reg-terms input{width:15px;height:15px;flex:none;margin:1px 0 0;accent-color:#d8ad4b}
-        .gw-reg-terms a{color:var(--gold-light);text-decoration:underline}
+
+        .nexa-reg-phone-row{display:grid;grid-template-columns:minmax(145px,.42fr) minmax(0,1fr);gap:10px}
+        .nexa-reg-dial-select{
+          width:100%;min-width:0;height:53px;padding:0 12px;border:1px solid rgba(191,180,220,.16);
+          border-radius:15px;outline:none;background:#0c0d19;color:#f2edff;font:500 12px 'DM Sans';
+        }
+        .nexa-reg-dial-select:focus{border-color:rgba(153,120,255,.82);box-shadow:0 0 0 4px rgba(132,94,255,.12)}
+        .nexa-reg-mobile{min-width:0;padding-left:18px}
+        @media(max-width:480px){
+          .nexa-reg-phone-row{grid-template-columns:minmax(115px,.42fr) minmax(0,1fr);gap:8px}
+          .nexa-reg-dial-select{height:51px;padding:0 8px;font-size:11px}
+          .nexa-reg-mobile{padding-left:13px}
+        }
         .gw-reg-submit{grid-column:1/-1;width:100%;height:49px;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:3px;border:0;border-radius:3px;background:linear-gradient(110deg,#f8e6aa,#d8ad4b 55%,#a97625);color:#171104;font:900 10px 'DM Sans';letter-spacing:.16em;text-transform:uppercase;cursor:pointer;box-shadow:0 9px 28px rgba(216,173,75,.13);transition:filter .2s,transform .2s}
         .gw-reg-submit:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-2px)}
         .gw-reg-submit:disabled{opacity:.6;cursor:not-allowed}
@@ -310,18 +368,200 @@ const Register = () => {
         @media(prefers-reduced-motion:reduce){
           .gw-register *,.gw-register *:before,.gw-register *:after{transition-duration:.01ms!important;animation-duration:.01ms!important}
         }
+
+        /* NEXA GLOBAL registration — matching the supplied violet cosmic login reference */
+        .gw-register{
+          --black:#080617;--panel:#111222;--panel2:#17162d;--gold:#9b79ff;
+          --gold-light:#f2edff;--gold-deep:#6545dc;--text:#f5f1ff;--muted:#b7aecf;
+          --line:rgba(170,145,255,.25);
+          min-height:100vh;padding:22px clamp(12px,2.4vw,34px);
+          background:
+            radial-gradient(ellipse at 10% 12%,rgba(91,40,190,.48),transparent 38%),
+            radial-gradient(ellipse at 91% 84%,rgba(18,155,183,.25),transparent 37%),
+            radial-gradient(ellipse at 90% 4%,rgba(165,54,145,.23),transparent 32%),
+            linear-gradient(135deg,#1b1040 0%,#0b081c 57%,#070615 100%);
+          color:var(--text);
+        }
+        .gw-register:before{
+          background:
+            radial-gradient(circle at 15% 20%,rgba(255,255,255,.55) 1px,transparent 2px),
+            radial-gradient(circle at 35% 75%,rgba(255,255,255,.35) 1px,transparent 2px),
+            radial-gradient(circle at 75% 18%,rgba(255,255,255,.4) 1px,transparent 2px),
+            radial-gradient(circle at 90% 58%,rgba(255,255,255,.35) 1px,transparent 2px);
+          background-size:170px 170px,230px 230px,190px 190px,250px 250px;
+        }
+        .gw-register:after{inset:8px;border:1px solid rgba(174,148,255,.1)}
+        .gw-reg-shell{
+          width:min(1450px,100%);min-height:calc(100svh - 44px);
+          grid-template-columns:minmax(0,1.05fr) minmax(500px,.95fr);
+          border:1px solid rgba(174,148,255,.24);border-radius:25px;overflow:hidden;
+          background:rgba(11,9,27,.84);
+          box-shadow:0 30px 100px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.035);
+        }
+        .gw-reg-aside{
+          min-width:0;padding:clamp(28px,4vw,58px);
+          background:
+            radial-gradient(ellipse at 30% 20%,rgba(92,45,190,.62),transparent 52%),
+            radial-gradient(ellipse at 88% 90%,rgba(16,149,179,.24),transparent 42%),
+            linear-gradient(145deg,#26134f 0%,#100a2b 60%,#080718 100%);
+          color:#f7f3ff;
+        }
+        .gw-reg-aside:before{
+          width:min(760px,95%);height:auto;aspect-ratio:1;left:-25%;bottom:-24%;
+          border:8px solid rgba(74,220,241,.16);border-left-color:rgba(74,220,241,.58);
+          border-bottom-color:rgba(155,117,255,.5);transform:rotate(23deg);
+          box-shadow:0 0 0 18px rgba(110,82,226,.07),0 0 0 52px rgba(110,82,226,.045),0 0 0 95px rgba(110,82,226,.025);
+        }
+        .gw-reg-aside:after{
+          content:"N";right:-10px;bottom:50px;color:rgba(190,165,255,.055);
+          font:700 clamp(150px,20vw,260px)/.8 'Space Grotesk';letter-spacing:-.13em;
+        }
+        .gw-reg-brand{
+          position:relative;z-index:2;display:flex;align-items:center;gap:12px;
+          width:max-content;max-width:100%;padding:0;border:0;background:transparent;
+          color:#f7f3ff;text-decoration:none;
+        }
+        .nexa-reg-mark{
+          width:49px;height:49px;display:grid;place-items:center;border-radius:15px;
+          border:1px solid rgba(184,158,255,.72);background:linear-gradient(145deg,#39216f,#11112d);
+          color:#61def5;font:800 28px 'Space Grotesk';box-shadow:0 0 28px rgba(116,75,255,.25);
+        }
+        .nexa-reg-mark span{color:#f16acb}
+        .nexa-reg-word{font:700 23px 'Space Grotesk';letter-spacing:-.045em;white-space:nowrap}
+        .nexa-reg-word b{color:#a991ff}
+        .gw-reg-aside-copy{max-width:590px;margin:clamp(65px,12vh,150px) 0 45px}
+        .gw-reg-eyebrow{color:#a990ff;font-size:10px;letter-spacing:.2em}
+        .gw-reg-aside h1{
+          color:#f7f3ff;font-size:clamp(45px,5.3vw,76px);line-height:1.02;
+          letter-spacing:-.07em;
+        }
+        .gw-reg-aside h1 span{
+          background:linear-gradient(90deg,#c6a8ff,#7f91ff);background-clip:text;
+          -webkit-background-clip:text;color:transparent;
+        }
+        .gw-reg-aside-copy p{max-width:420px;color:#c3badb;font-size:14px;line-height:1.8}
+        .gw-reg-benefits{gap:14px}
+        .gw-reg-benefit{color:#eee9ff;font-size:12px;letter-spacing:0}
+        .gw-reg-benefit svg{color:#5de1f4;width:19px;height:19px}
+        .gw-reg-benefit:nth-child(2) svg{color:#a990ff}
+        .gw-reg-benefit:nth-child(3) svg{color:#f16acb}
+        .gw-reg-benefit:nth-child(4) svg{color:#62d9e9}
+        .gw-reg-aside-foot{color:#9389ad}
+        .gw-reg-main{
+          min-width:0;padding:clamp(28px,4vw,56px);
+          background:radial-gradient(ellipse at 90% 95%,rgba(19,150,179,.12),transparent 42%);
+        }
+        .gw-reg-back{color:#aaa1c4;font-size:11px}
+        .gw-reg-back:hover{color:#cbbaff}
+        .gw-reg-step{color:#9d91c0}
+        .gw-reg-kicker{color:#65dff6;font-size:10px}
+        .gw-reg-kicker:before{background:#65dff6}
+        .gw-reg-heading h2{color:#f5f1ff;font-size:clamp(34px,3.5vw,48px)}
+        .gw-reg-heading p{color:#c1b8d6;font-size:13px}
+        .gw-reg-form{gap:16px 14px}
+        .gw-reg-field label{color:#d5cde6;font-size:11px;letter-spacing:.02em;text-transform:none}
+        .gw-reg-field-icon{color:#9e86f4}
+        .gw-reg-input,.gw-reg-select-trigger{
+          height:53px;border:1px solid rgba(191,180,220,.16);border-radius:15px;
+          background:#0c0d19;color:#f7f3ff;font-size:13px;
+        }
+        .gw-reg-input::placeholder{color:#898ba5}
+        .gw-reg-input:focus,.gw-reg-select-trigger:focus{
+          border-color:rgba(153,120,255,.82);box-shadow:0 0 0 4px rgba(132,94,255,.12);background:#101020;
+        }
+        .gw-reg-eye{color:#a9a0c2}
+        .gw-reg-sponsor-status.valid{color:#34d399}
+        .gw-reg-sponsor-status.invalid{color:#ff9292}
+        .gw-reg-country-menu{border:1px solid var(--line);border-radius:14px;background:#111126}
+        .gw-reg-country-search{border:1px solid rgba(170,145,255,.25);border-radius:10px;background:#080817;color:#fff}
+        .gw-reg-country-option{color:#e9e2fa}
+        .gw-reg-country-option:hover,.gw-reg-country-option[aria-selected="true"]{background:rgba(132,94,255,.16);color:#d9caff}
+        .gw-reg-terms{color:#bdb4d2;font-size:11px}
+        .gw-reg-terms input{accent-color:#8060f4}
+        .gw-reg-terms a{color:#b79eff}
+        .gw-reg-submit{
+          min-height:56px;border:1px solid rgba(198,181,255,.42);border-radius:16px;
+          background:linear-gradient(110deg,#8962ff,#5b3de3);color:#fff;
+          font:700 13px 'DM Sans';letter-spacing:0;text-transform:none;
+          box-shadow:0 12px 32px rgba(99,65,224,.28),inset 0 1px rgba(255,255,255,.2);
+        }
+        .gw-reg-submit:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}
+        .gw-reg-login{color:#aaa2bd;font-size:12px}
+        .gw-reg-login a{color:#b59aff}
+        .gw-reg-security{color:#9189a8;font-size:10px}
+        .gw-reg-security svg{color:#5de1f4}
+        .gw-reg-modal{
+          border:1px solid rgba(170,145,255,.35);border-radius:22px;
+          background:linear-gradient(160deg,#19152f,#090817 75%);
+        }
+        .gw-reg-modal h3{color:#f4efff}
+        .gw-reg-success-icon{border-color:rgba(93,225,244,.45);background:rgba(93,225,244,.08);color:#5de1f4}
+        .gw-reg-detail-row strong{color:#f4efff}
+        .gw-reg-modal-login{
+          border-radius:13px;background:linear-gradient(110deg,#8962ff,#5b3de3);
+          color:#fff;font:700 12px 'DM Sans';letter-spacing:0;text-transform:none;
+        }
+        @media(max-width:1000px){
+          .gw-reg-shell{grid-template-columns:minmax(0,.88fr) minmax(440px,1.12fr)}
+          .gw-reg-aside{padding:34px 28px}
+          .gw-reg-main{padding:34px 30px}
+          .gw-reg-aside-copy{margin-top:85px}
+          .gw-reg-aside h1{font-size:clamp(40px,5vw,58px)}
+        }
+        @media(max-width:760px){
+          .gw-register{padding:12px;align-items:flex-start}
+          .gw-reg-shell{width:100%;min-height:0;grid-template-columns:1fr;border-radius:21px}
+          .gw-reg-aside{min-height:0;padding:22px 22px 20px}
+          .gw-reg-aside-copy{margin:25px 0 18px}
+          .gw-reg-aside h1{font-size:clamp(34px,8vw,48px);margin:10px 0}
+          .gw-reg-aside-copy p{font-size:12px;max-width:520px}
+          .gw-reg-benefits{grid-template-columns:1fr 1fr;gap:10px}
+          .gw-reg-benefit{font-size:10px}
+          .gw-reg-aside-foot{display:none}
+          .gw-reg-main{padding:26px 22px 30px}
+          .gw-reg-topline{margin-bottom:20px}
+        }
+        @media(max-width:480px){
+          .gw-register{padding:8px}
+          .gw-reg-shell{border-radius:17px}
+          .gw-reg-aside{padding:18px 17px}
+          .nexa-reg-mark{width:43px;height:43px;font-size:25px}
+          .nexa-reg-word{font-size:20px}
+          .gw-reg-aside-copy{margin:20px 0 14px}
+          .gw-reg-aside h1{font-size:35px}
+          .gw-reg-benefits{grid-template-columns:1fr 1fr}
+          .gw-reg-benefit{font-size:9px;gap:7px}
+          .gw-reg-main{padding:22px 16px 25px}
+          .gw-reg-heading h2{font-size:32px}
+          .gw-reg-form{grid-template-columns:1fr;gap:13px}
+          .gw-reg-field.full,.gw-reg-submit{grid-column:1}
+          .gw-reg-input,.gw-reg-select-trigger{height:51px}
+          .gw-reg-topline{gap:8px}
+          .gw-reg-step{font-size:8px}
+        }
+        @media(prefers-reduced-motion:reduce){
+          .gw-register *,.gw-register *:before,.gw-register *:after{transition-duration:.01ms!important;animation-duration:.01ms!important}
+        }
+
       `}</style>
 
       <div className="gw-reg-shell">
         <aside className="gw-reg-aside">
+          <div className="nexa-reg-cosmic" aria-hidden="true">
+            <div className="nexa-reg-orbit"></div>
+            <div className="nexa-reg-planet"></div>
+            <span className="nexa-reg-moon nexa-reg-moon-one"></span>
+            <span className="nexa-reg-moon nexa-reg-moon-two"></span>
+          </div>
           <div>
-            <Link to="/" className="gw-reg-brand" aria-label="Global Wealth home">
-              <img src="/global-wealth-logo.png" alt="Global Wealth"/>
+            <Link to="/" className="gw-reg-brand nexa-reg-brand" aria-label="Nexa Global home">
+              <span className="nexa-reg-mark">N<span>.</span></span>
+              <span className="nexa-reg-word">NEXA <b>GLOBAL</b></span>
             </Link>
             <div className="gw-reg-aside-copy">
-              <div className="gw-reg-eyebrow">THE GLOBAL WEALTH EXPERIENCE</div>
+              <div className="gw-reg-eyebrow">THE NEXA GLOBAL EXPERIENCE</div>
               <h1>YOUR<br/>JOURNEY.<br/><span>YOUR WORLD.</span></h1>
-              <p>Make your introduction to Global Wealth. Create your membership and explore the digital platform.</p>
+              <p>Create your Nexa Global membership and access your connected account experience.</p>
             </div>
           </div>
           <div>
@@ -331,7 +571,7 @@ const Register = () => {
               <div className="gw-reg-benefit"><ShieldCheck size={15}/> Account awareness</div>
               <div className="gw-reg-benefit"><Sparkles size={15}/> A fresh experience</div>
             </div>
-            <div className="gw-reg-aside-foot">Global Wealth · Strength · Vision · Progress</div>
+            <div className="gw-reg-aside-foot">Nexa Global · Connect · Explore · Manage</div>
           </div>
         </aside>
 
@@ -343,8 +583,8 @@ const Register = () => {
 
           <div className="gw-reg-heading">
             <div className="gw-reg-kicker">CREATE YOUR ACCOUNT</div>
-            <h2>Begin with the essentials.</h2>
-            <p>Enter your details below to set up your Global Wealth membership.</p>
+            <h2>Create your account</h2>
+            <p>It takes a minute. You need a referral code from a member.</p>
           </div>
 
           {error && (
@@ -356,7 +596,7 @@ const Register = () => {
 
           <form className="gw-reg-form" onSubmit={handleSubmit}>
             {/* <div className="gw-reg-field full">
-              <label htmlFor="gw-sponsor">Sponsor ID *</label>
+              <label htmlFor="gw-sponsor">Referral code</label>
               <div className="gw-reg-input-wrap">
                 <UserRound className="gw-reg-field-icon" size={16}/>
                 <input id="gw-sponsor" className="gw-reg-input" type="text" name="sponsorId" value={formData.sponsorId} onChange={handleChange} placeholder="Enter sponsor ID" autoComplete="off" required/>
@@ -367,7 +607,7 @@ const Register = () => {
             </div> */}
 
             <div className="gw-reg-field full">
-  <label htmlFor="gw-sponsor">Sponsor ID *</label>
+  <label htmlFor="gw-sponsor">Referral code</label>
 
   <div
     className="gw-reg-input-wrap"
@@ -427,56 +667,69 @@ const Register = () => {
 )}
 </div>
 
-            <div className="gw-reg-field">
-              <label htmlFor="gw-name">Full name *</label>
+            <div className="gw-reg-field full">
+              <label htmlFor="gw-name">Full name</label>
               <div className="gw-reg-input-wrap">
                 <UserRound className="gw-reg-field-icon" size={16}/>
-                <input id="gw-name" className="gw-reg-input" type="text" name="name" value={formData.name} onChange={handleChange} placeholder="Your full name" autoComplete="name" required/>
-              </div>
-            </div>
-
-            <div className="gw-reg-field" ref={countryRef}>
-              <label>Country *</label>
-              <div className="gw-reg-input-wrap">
-                <MapPin className="gw-reg-field-icon" size={16}/>
-                <button type="button" className={`gw-reg-select-trigger ${!formData.country ? "placeholder" : ""}`} aria-expanded={showCountryDropdown} onClick={() => setShowCountryDropdown((v) => !v)}>
-                  <span>{formData.country || "Choose country"}</span>
-                  <ChevronDown size={15}/>
-                </button>
-              </div>
-              {showCountryDropdown && (
-                <div className="gw-reg-country-menu">
-                  <input className="gw-reg-country-search" type="search" placeholder="Search country…" value={searchCountry} onChange={(e) => setSearchCountry(e.target.value)} autoFocus/>
-                  <div className="gw-reg-country-list">
-                    {filteredCountries.length ? filteredCountries.map((country) => (
-                      <button className="gw-reg-country-option" type="button" key={country} aria-selected={formData.country === country} onClick={() => handleCountrySelect(country)}>{country}</button>
-                    )) : <div className="gw-reg-country-empty">No country found</div>}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="gw-reg-field">
-              <label htmlFor="gw-email">Email address *</label>
-              <div className="gw-reg-input-wrap">
-                <Mail className="gw-reg-field-icon" size={16}/>
-                <input id="gw-email" className="gw-reg-input" type="email" name="email" value={formData.email} onChange={handleChange} placeholder="name@example.com" autoComplete="email" required/>
-              </div>
-            </div>
-
-            <div className="gw-reg-field">
-              <label htmlFor="gw-mobile">Mobile number *</label>
-              <div className="gw-reg-input-wrap">
-                <Phone className="gw-reg-field-icon" size={16}/>
-                <input id="gw-mobile" className="gw-reg-input" type="tel" name="mobile" value={formData.mobile} onChange={handleChange} placeholder="Enter mobile number" autoComplete="tel" required/>
+                <input id="gw-name" className="gw-reg-input" type="text" name="name" value={formData.name} onChange={handleChange} placeholder="Your name" autoComplete="name" required/>
               </div>
             </div>
 
             <div className="gw-reg-field full">
-              <label htmlFor="gw-wallet">USDT BEP-20 wallet address *</label>
+              <label htmlFor="gw-email">Email</label>
+              <div className="gw-reg-input-wrap">
+                <Mail className="gw-reg-field-icon" size={16}/>
+                <input id="gw-email" className="gw-reg-input" type="email" name="email" value={formData.email} onChange={handleChange} placeholder="you@example.com" autoComplete="email" required/>
+              </div>
+            </div>
+
+            <div className="gw-reg-field full">
+              <label htmlFor="gw-mobile">Phone</label>
+              <div className="nexa-reg-phone-row">
+                <select
+                  className="nexa-reg-dial-select"
+                  aria-label="Country calling code"
+                  value={phoneCountry.dial}
+                  onChange={(event) => {
+                    const selected = nexaDialCodes.find((item) => item.dial === event.target.value) || nexaDialCodes[0];
+                    setPhoneCountry(selected);
+                    setFormData((prev) => ({ ...prev, country: selected.name }));
+                  }}
+                >
+                  {nexaDialCodes.map((item) => (
+                    <option key={`${item.name}-${item.dial}`} value={item.dial}>{item.flag} {item.dial} {item.name}</option>
+                  ))}
+                </select>
+                <input
+                  id="gw-mobile"
+                  className="gw-reg-input nexa-reg-mobile"
+                  type="tel"
+                  name="mobile"
+                  value={formData.mobile}
+                  onChange={handleChange}
+                  placeholder="Phone number"
+                  autoComplete="tel-national"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="gw-reg-field full">
+              <label htmlFor="gw-wallet">USDT BEP-20 Wallet Address *</label>
               <div className="gw-reg-input-wrap">
                 <Wallet className="gw-reg-field-icon" size={16}/>
-                <input id="gw-wallet" className="gw-reg-input" type="text" name="walletAddress" value={formData.walletAddress} onChange={handleChange} placeholder="Enter your BEP-20 wallet address" autoComplete="off" required/>
+                <input
+                  id="gw-wallet"
+                  className="gw-reg-input"
+                  type="text"
+                  name="walletAddress"
+                  value={formData.walletAddress}
+                  onChange={handleChange}
+                  placeholder="Enter your BEP-20 wallet address"
+                  autoComplete="off"
+                  spellCheck={false}
+                  required
+                />
               </div>
             </div>
 
@@ -489,13 +742,36 @@ const Register = () => {
               </div>
             </div>
 
-            <label className="gw-reg-terms">
-              <input type="checkbox" name="agreeTerms" checked={formData.agreeTerms} onChange={handleChange}/>
-              <span>I have read and agree to the terms of service and understand that digital-asset activities involve risk.</span>
-            </label>
+            <div className="gw-reg-field full">
+              <label htmlFor="gw-confirm-password">Confirm password *</label>
+              <div className="gw-reg-input-wrap">
+                <KeyRound className="gw-reg-field-icon" size={16}/>
+                <input
+                  id="gw-confirm-password"
+                  className="gw-reg-input password"
+                  type={showConfirmPassword ? "text" : "password"}
+                  value={confirmPassword}
+                  onChange={(event) => {
+                    setConfirmPassword(event.target.value);
+                    if (error) setError("");
+                  }}
+                  placeholder="Repeat your password"
+                  autoComplete="new-password"
+                  required
+                />
+                <button
+                  className="gw-reg-eye"
+                  type="button"
+                  aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                  onClick={() => setShowConfirmPassword((value) => !value)}
+                >
+                  {showConfirmPassword ? <EyeOff size={16}/> : <Eye size={16}/>}
+                </button>
+              </div>
+            </div>
 
             <button className="gw-reg-submit" type="submit" disabled={loading || checkingSponsor || sponsorIsInvalid}>
-              {loading ? <><LoaderCircle size={16} className="gw-spin"/> Creating account…</> : <>Create my account <ArrowRight size={16}/></>}
+              {loading ? <><LoaderCircle size={16} className="gw-spin"/> Creating account…</> : <>Create account <ArrowRight size={16}/></>}
             </button>
           </form>
 
@@ -506,32 +782,123 @@ const Register = () => {
 
       {showModal && modalData && (
         <div className="gw-reg-modal-backdrop" role="presentation">
-          <div className="gw-reg-modal" role="dialog" aria-modal="true" aria-labelledby="gw-success-title">
-            <button className="gw-reg-modal-close" type="button" aria-label="Close" onClick={() => navigate("/login")}><X size={17}/></button>
-            <div className="gw-reg-success-icon"><Check size={29}/></div>
-            <h3 id="gw-success-title">You're registered.</h3>
-            <p className="gw-reg-modal-sub">Your Global Wealth account has been created successfully. Keep these account details somewhere safe.</p>
-            <div className="gw-reg-details">
-              <div className="gw-reg-detail-row"><span>Full name</span><strong>{modalData.name}</strong></div>
-              <div className="gw-reg-detail-row"><span>User ID</span><strong>{modalData.userId}</strong></div>
-              <div className="gw-reg-detail-row">
-                <span>Login password</span>
-                <strong className="gw-reg-secret">
-                  {showModalPassword ? modalData.password : "••••••••"}
-                 </strong>
-              </div>
-              <div className="gw-reg-detail-row"><span>Transaction password</span><strong>{modalData.trxPassword}</strong></div>
-              <div className="gw-reg-detail-row"><span>Registration date</span><strong>{modalData.date}</strong></div>
-              <div className="gw-reg-detail-row"><span>Email</span><strong>{modalData.email}</strong></div>
+          <div className="gw-reg-modal nexa-success-modal" role="dialog" aria-modal="true" aria-labelledby="gw-success-title">
+            <div className="nexa-success-heading">
+              <h3 id="gw-success-title">You're in</h3>
+              <p>Save your User ID — you sign in with it.</p>
             </div>
-            <button className="gw-reg-modal-login" type="button" onClick={() => navigate("/login")}>Continue to member login <ArrowRight size={15}/></button>
-            <p className="gw-reg-modal-note">For your security, do not share your password or transaction credentials with anyone.</p>
+
+            <div className="nexa-success-details">
+              <div className="nexa-success-icon"><BadgeCheck size={30}/></div>
+
+              <div className="nexa-credential">
+                <label>User ID</label>
+                <div className="nexa-credential-value">
+                  <strong>{modalData.userId}</strong>
+                  <button type="button" onClick={() => copyCredential(modalData.userId, "userId")} aria-label="Copy User ID">
+                    {copiedCredential === "userId" ? <Check size={18}/> : <Copy size={18}/>}
+                    <span>{copiedCredential === "userId" ? "Copied" : "Copy"}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="nexa-credential">
+                <label>Password</label>
+                <div className="nexa-credential-value">
+                  <strong>{showModalPassword ? modalData.password : "••••••••"}</strong>
+                  <button type="button" onClick={() => copyCredential(modalData.password, "password")} aria-label="Copy password">
+                    {copiedCredential === "password" ? <Check size={18}/> : <Copy size={18}/>}
+                    <span>{copiedCredential === "password" ? "Copied" : "Copy"}</span>
+                  </button>
+                </div>
+              </div>
+
+              <p className="nexa-success-note">We also emailed these details to you. Never share your password with anyone.</p>
+            </div>
+
+            <button className="gw-reg-modal-login nexa-success-continue" type="button" onClick={() => navigate("/login")}>
+              Continue to login <ArrowRight size={18}/>
+            </button>
           </div>
         </div>
       )}
       <style>{`
         @keyframes gwSpin{to{transform:rotate(360deg)}}
         .gw-register .gw-spin{animation:gwSpin 1s linear infinite}
+
+        /* Registration success popup — violet credential card */
+        .gw-reg-modal-backdrop{
+          z-index:1100;padding:18px;background:rgba(3,3,15,.78);
+          backdrop-filter:blur(10px);
+        }
+        .gw-reg-modal.nexa-success-modal{
+          width:min(455px,100%);max-height:90vh;overflow:auto;padding:34px 29px 28px;
+          border:1px solid rgba(168,145,255,.24);border-radius:25px;
+          background:linear-gradient(155deg,#17172a 0%,#10111f 58%,#0c0e1c 100%);
+          box-shadow:0 28px 90px rgba(0,0,0,.62),0 0 55px rgba(102,73,218,.13);
+          color:#f5f1ff;
+        }
+        .nexa-success-heading h3{
+          margin:0;color:#f7f4ff;text-align:left;font:700 34px/1.15 'Space Grotesk';
+          letter-spacing:-.055em;
+        }
+        .nexa-success-heading p{
+          margin:12px 0 25px;color:#b9b5ce;font-size:15px;line-height:1.55;text-align:left;
+        }
+        .nexa-success-details{
+          padding:24px 22px 20px;border:1px solid rgba(180,169,220,.13);
+          border-radius:23px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+          box-shadow:inset 0 1px rgba(255,255,255,.025);
+        }
+        .nexa-success-icon{
+          width:62px;height:62px;display:grid;place-items:center;margin:0 0 24px;
+          border:1px solid rgba(153,126,255,.16);border-radius:50%;
+          background:rgba(127,100,222,.12);color:#ad91ff;
+        }
+        .nexa-credential{margin-top:20px}
+        .nexa-credential label{
+          display:block;margin:0 0 9px;color:#c5c0d7;font-size:14px;font-weight:600;
+        }
+        .nexa-credential-value{
+          min-height:62px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+          padding:7px 8px 7px 16px;border:1px solid rgba(179,169,220,.13);
+          border-radius:17px;background:#0b0c19;box-shadow:inset 0 2px 8px rgba(0,0,0,.2);
+        }
+        .nexa-credential-value strong{
+          min-width:0;overflow-wrap:anywhere;color:#f5f1ff;font-size:15px;font-weight:600;
+          text-align:left;
+        }
+        .nexa-credential-value button{
+          flex:none;min-width:103px;height:46px;display:flex;align-items:center;justify-content:center;gap:9px;
+          padding:0 12px;border:1px solid rgba(180,169,220,.12);border-radius:13px;
+          background:#1a1b2b;color:#eeeaff;font:600 13px 'DM Sans';cursor:pointer;
+          transition:background .2s,border-color .2s;
+        }
+        .nexa-credential-value button:hover{
+          background:#25223c;border-color:rgba(169,144,255,.4);
+        }
+        .nexa-success-note{
+          margin:20px 0 0;color:#a8a5bc;font-size:13px;line-height:1.7;text-align:left;
+        }
+        .gw-reg-modal-login.nexa-success-continue{
+          min-height:63px;height:auto;display:flex;align-items:center;justify-content:center;gap:12px;
+          margin-top:25px;border:1px solid rgba(200,184,255,.28);border-radius:17px;
+          background:linear-gradient(110deg,#8962ff,#5b3de3);color:#fff;
+          font:700 15px 'DM Sans';letter-spacing:0;text-transform:none;
+          box-shadow:0 12px 30px rgba(99,65,224,.3),inset 0 1px rgba(255,255,255,.2);
+        }
+        .gw-reg-modal-login.nexa-success-continue:hover{filter:brightness(1.1)}
+        @media(max-width:480px){
+          .gw-reg-modal.nexa-success-modal{padding:29px 19px 21px;border-radius:22px}
+          .nexa-success-heading h3{font-size:31px}
+          .nexa-success-heading p{font-size:13px;margin:10px 0 21px}
+          .nexa-success-details{padding:20px 16px 17px;border-radius:19px}
+          .nexa-credential-value{min-height:58px;padding-left:12px}
+          .nexa-credential-value strong{font-size:13px}
+          .nexa-credential-value button{min-width:88px;height:42px;font-size:12px}
+          .nexa-success-note{font-size:12px}
+          .gw-reg-modal-login.nexa-success-continue{min-height:58px;font-size:14px}
+        }
       `}</style>
     </div>
   );

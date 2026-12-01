@@ -272,7 +272,7 @@
 
 // //               <div>
 // //                 <p className="text-[9px] font-extrabold uppercase tracking-[0.25em] text-[#d4af37]">
-// //                   Global Wealth
+// //                   NEXA GLobal
 // //                 </p>
 // //                 <h2 className="mt-1 text-base font-black text-white">
 // //                   Auto Compound V2
@@ -552,7 +552,7 @@
 // //           </div>
 
 // //           <footer className="border-t border-white/[0.07] px-4 py-3 text-center text-[9px] font-bold uppercase tracking-[0.2em] text-gray-600">
-// //             GLOBAL WEALTH
+// //             NEXA GLobal
 // //           </footer>
 // //         </div>
 // //       </div>
@@ -944,7 +944,7 @@
 
 //               <div>
 //                 <p className="text-[9px] font-extrabold uppercase tracking-[0.25em] text-[#d4af37]">
-//                   Global Wealth
+//                   NEXA GLobal
 //                 </p>
 //                 <h2 className="mt-1 text-base font-black text-white">
 //                   Auto Compound V2
@@ -1232,7 +1232,7 @@
 //           </div>
 
 //           <footer className="border-t border-white/[0.07] px-4 py-3 text-center text-[9px] font-bold uppercase tracking-[0.2em] text-gray-600">
-//             GLOBAL WEALTH
+//             NEXA GLobal
 //           </footer>
 //         </div>
 //       </div>
@@ -1616,7 +1616,7 @@ const AutoCompoundV2Modal = ({
 
               <div>
                 <p className="text-[9px] font-extrabold uppercase tracking-[0.25em] text-[#d4af37]">
-                  Global Wealth
+                  NEXA GLobal
                 </p>
                 <h2 className="mt-1 text-base font-black text-white">
                   Auto Compound 
@@ -1906,7 +1906,7 @@ const AutoCompoundV2Modal = ({
           </div>
 
           <footer className="border-t border-white/[0.07] px-4 py-3 text-center text-[9px] font-bold uppercase tracking-[0.2em] text-gray-600">
-            GLOBAL WEALTH
+            NEXA GLobal
           </footer>
         </div>
       </div>

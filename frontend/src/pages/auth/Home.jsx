@@ -21,12 +21,12 @@ import {
 
 const questions = [
   {
-    q: "What can I do on Global Wealth?",
-    a: "Global Wealth brings member access and platform information into one place. Sign in to view the tools and services currently enabled for your account.",
+    q: "What can I do on Nexa Global?",
+    a: "Nexa Global brings your account overview and available member tools together in one place. Sign in to view the features enabled for your account.",
   },
   {
     q: "How do I join?",
-    a: "Use the Create Account link and complete the registration steps shown on the website. Keep your login details private and use accurate information.",
+    a: "Use the Join Now link and complete the registration steps shown on the website. Keep your login details private and use accurate information.",
   },
   {
     q: "I already have an account. Where do I sign in?",
@@ -65,8 +65,9 @@ const pillars = [
 
 function Logo() {
   return (
-    <Link className="gwm-logo" to="/" aria-label="Global Wealth home">
-      <img src="/global-wealth-logo.png" alt="Global Wealth" />
+    <Link className="gwm-logo nexa-logo" to="/" aria-label="Nexa Global home">
+      <span className="nexa-mark">N<span>.</span></span>
+      <span className="nexa-wordmark">NEXA <b>GLOBAL</b></span>
     </Link>
   );
 }
@@ -85,7 +86,7 @@ export default function Home() {
 
   useEffect(() => {
     const oldTitle = document.title;
-    document.title = "Global Wealth — Beyond Boundaries";
+    document.title = "Nexa Global — Your world, connected";
     return () => { document.title = oldTitle; };
   }, []);
 
@@ -125,7 +126,7 @@ export default function Home() {
 
         /* New editorial hero */
         .gwm-hero{min-height:790px;padding:155px 0 90px;position:relative;display:flex;align-items:center}
-        .gwm-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,4,3,.96) 0%,rgba(3,4,3,.88) 47%,rgba(3,4,3,.2) 100%),url('/global-wealth-logo.png') no-repeat 112% 52%/min(900px,75vw) auto;opacity:.15;filter:grayscale(1);pointer-events:none}
+        .gwm-hero:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 75% 35%,rgba(113,69,210,.25),transparent 45%);opacity:1;pointer-events:none}
         .gwm-hero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.6}
         .gwm-hero-layout{position:relative;z-index:1;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:52px}
         .gwm-hero-copy{max-width:680px}
@@ -269,6 +270,111 @@ export default function Home() {
         @media(prefers-reduced-motion:reduce){
           .gwm-page *,.gwm-page *:before,.gwm-page *:after{transition-duration:.01ms!important;animation-duration:.01ms!important;scroll-behavior:auto!important}
         }
+
+        /* NEXA GLOBAL — violet cosmic theme inspired by the supplied reference */
+        .gwm-page{
+          --black:#070516;--black2:#100b29;--gold:#9b78ff;--gold2:#f2edff;
+          --gold3:#6844e8;--paper:#c5b5ff;--muted:#b7afd1;
+          --line:rgba(166,139,255,.22);
+          background:
+            radial-gradient(ellipse at 12% 22%,rgba(92,38,190,.42),transparent 38%),
+            radial-gradient(ellipse at 88% 30%,rgba(167,55,143,.30),transparent 34%),
+            linear-gradient(180deg,#160d2b 0%,#080617 68%,#05040e 100%);
+          color:#f7f3ff;
+        }
+        .gwm-header,.gwm-header.is-compact{
+          background:rgba(13,8,31,.84);backdrop-filter:blur(18px);
+          border-color:rgba(174,148,255,.18);
+        }
+        .gwm-logo{display:flex;align-items:center;gap:13px;color:#f6f1ff}
+        .nexa-mark{
+          width:48px;height:48px;display:grid;place-items:center;border-radius:15px;
+          border:1px solid rgba(181,153,255,.7);
+          background:linear-gradient(145deg,#37216c,#11112e);
+          color:#65dff6;font:800 27px 'Space Grotesk';box-shadow:0 0 28px rgba(117,75,255,.25)
+        }
+        .nexa-mark span{color:#f16acb}
+        .nexa-wordmark{font:700 23px 'Space Grotesk';letter-spacing:-.04em}
+        .nexa-wordmark b{color:#a990ff}
+        .gwm-kicker{color:#65dff6}
+        .gwm-kicker:before{background:#65dff6}
+        .gwm-btn{border-radius:15px;letter-spacing:0;text-transform:none;font-size:13px}
+        .gwm-btn-gold{
+          color:#fff;background:linear-gradient(115deg,#8560ff,#5635df);
+          border:1px solid rgba(195,176,255,.55);
+          box-shadow:0 10px 32px rgba(100,64,230,.28),inset 0 1px rgba(255,255,255,.22)
+        }
+        .gwm-btn-outline{color:#f1eaff;border:1px solid rgba(173,151,255,.25);background:rgba(255,255,255,.045)}
+        .gwm-hero{min-height:790px;padding-top:145px}
+        .gwm-hero:before{
+          background:
+            radial-gradient(ellipse at 80% 25%,rgba(198,67,165,.32),transparent 38%),
+            radial-gradient(ellipse at 15% 38%,rgba(84,44,195,.48),transparent 43%),
+            radial-gradient(circle at 65% 15%,rgba(255,255,255,.55) 1px,transparent 2px),
+            radial-gradient(circle at 28% 22%,rgba(255,255,255,.4) 1px,transparent 2px),
+            radial-gradient(circle at 90% 58%,rgba(255,255,255,.38) 1px,transparent 2px);
+          opacity:1;
+        }
+        .gwm-hero:after{background:linear-gradient(90deg,transparent,#8c6cff,transparent)}
+        .gwm-hero h1{color:#fff;font-size:clamp(54px,7vw,91px);letter-spacing:-.075em}
+        .gwm-hero h1 span{background:linear-gradient(90deg,#c7a8ff,#6f8dff);-webkit-background-clip:text;background-clip:text;color:transparent}
+        .gwm-lead{color:#c7bfdc;font-size:16px}
+        .gwm-risk-note{color:#9d94b7}
+        .nexa-space-visual{min-height:490px;isolation:isolate}
+        .nexa-space-glow{position:absolute;width:390px;height:390px;border-radius:50%;background:radial-gradient(circle,rgba(123,76,255,.38),transparent 68%);filter:blur(15px)}
+        .nexa-planet{
+          position:absolute;width:min(340px,75%);aspect-ratio:1;border-radius:50%;
+          background:
+            radial-gradient(ellipse at 30% 22%,rgba(255,255,255,.7),transparent 9%),
+            repeating-linear-gradient(165deg,transparent 0 17px,rgba(232,127,211,.24) 19px 25px,transparent 30px 43px),
+            radial-gradient(circle at 32% 25%,#9e8aff,#5b3bb3 48%,#21134f 76%);
+          box-shadow:inset -35px -28px 55px rgba(2,1,16,.7),0 0 75px rgba(119,80,255,.35);
+          z-index:2;overflow:hidden
+        }
+        .nexa-planet span{position:absolute;inset:0;border-radius:50%;background:linear-gradient(110deg,transparent 40%,rgba(8,5,28,.55) 85%)}
+        .nexa-orbit{position:absolute;width:480px;height:175px;border:9px solid rgba(74,224,244,.22);border-left-color:rgba(74,224,244,.52);border-bottom-color:rgba(157,102,255,.55);border-radius:50%;transform:rotate(24deg);z-index:3;box-shadow:0 0 22px rgba(52,207,235,.2)}
+        .nexa-orbit-two{width:540px;height:205px;border-width:2px;transform:rotate(24deg);border-color:rgba(164,124,255,.32)}
+        .gwm-visual-label{background:rgba(13,8,31,.85);border-left-color:#55dff4;color:#d8ccff;border-radius:9px}
+        .gwm-vertical-word{color:rgba(191,169,255,.4)}
+        .gwm-marquee{background:linear-gradient(100deg,#39206e,#6d43d8 48%,#302064);color:#f7f2ff}
+        .gwm-marquee-inner svg{color:#5de4f6}
+        .gwm-section-heading h2,.gwm-story-left h2,.gwm-faq-title h2{color:#f5f0ff}
+        .gwm-gold-text{color:#a990ff}
+        .gwm-section-heading p,.gwm-story-left p,.gwm-faq-title p{color:#b7aecf}
+        .gwm-pillar{
+          background:linear-gradient(145deg,rgba(49,32,94,.95),rgba(21,16,48,.98));
+          color:#f4efff;border:1px solid rgba(166,139,255,.25);border-radius:22px;
+        }
+        .gwm-pillar:after{border-color:rgba(132,105,255,.25);box-shadow:0 0 0 19px rgba(132,105,255,.04),0 0 0 40px rgba(132,105,255,.025)}
+        .gwm-pillar-icon{border-color:rgba(93,222,246,.4);color:#5de4f6;background:rgba(93,222,246,.07);border-radius:13px}
+        .gwm-pillar p{color:#bdb4d8}
+        .gwm-story-panel{border-color:var(--line);background:rgba(13,9,31,.8);border-radius:24px;overflow:hidden}
+        .gwm-story-right{background:linear-gradient(145deg,#332065,#17102f);color:#f5efff}
+        .gwm-step{border-color:rgba(190,171,255,.2)}
+        .gwm-step-icon{border-color:rgba(93,222,246,.35);color:#5de4f6;border-radius:12px}
+        .gwm-step p{color:#c1b7dc}
+        .gwm-cta-box{background:linear-gradient(110deg,#33206d,#6540ce 58%,#38226f);color:#fff;border:1px solid rgba(188,164,255,.4);border-radius:24px}
+        .gwm-cta p{color:#ded5f7}
+        .gwm-cta .gwm-kicker{color:#65dff6}
+        .gwm-cta .gwm-kicker:before{background:#65dff6}
+        .gwm-cta .gwm-btn{background:#0c0820;color:#fff}
+        .gwm-faq-item{border-color:var(--line)}
+        .gwm-faq-q{color:#f3edff}
+        .gwm-faq-q svg{color:#65dff6}
+        .gwm-faq-a{color:#bdb4d5}
+        .gwm-footer{background:#070514;border-color:var(--line)}
+        .gwm-footer h4{color:#ad96ff}
+        .gwm-footer-links a,.gwm-footer-about{color:#aaa1c4}
+        .gwm-footer-bottom{border-color:var(--line);color:#817797}
+        @media(max-width:760px){
+          .nexa-mark{width:42px;height:42px;font-size:24px}
+          .nexa-wordmark{font-size:19px}
+          .nexa-space-visual{min-height:340px}
+          .nexa-orbit{width:330px;height:125px}
+          .nexa-orbit-two{width:370px;height:145px}
+          .nexa-planet{width:min(250px,70%)}
+        }
+
       `}</style>
 
       <header className={`gwm-header ${compactHeader ? "is-compact" : ""}`}>
@@ -306,10 +412,10 @@ export default function Home() {
         <section className="gwm-hero">
           <div className="gwm-wrap gwm-hero-layout">
             <div className="gwm-hero-copy">
-              <div className="gwm-kicker">A new perspective on global connection</div>
-              <h1>BEYOND<br/>BOUNDARIES<span>BEYOND LIMITS.</span></h1>
+              <div className="gwm-kicker">THE NEXA GLOBAL EXPERIENCE</div>
+              <h1>YOUR WORLD,<br/><span>IN A NEW DIMENSION.</span></h1>
               <p className="gwm-lead">
-                Step into Global Wealth — a digital destination shaped around
+                Step into Nexa Global — a digital destination shaped around
                 access, connection and a more considered way to explore your
                 member experience.
               </p>
@@ -318,28 +424,28 @@ export default function Home() {
                 <Link to="/login" className="gwm-btn gwm-btn-outline">Enter Your Account <ArrowRight size={16}/></Link>
               </div>
               <p className="gwm-risk-note">
-                Global Wealth does not guarantee profits or investment returns. Digital assets
+                Nexa Global does not guarantee profits or investment returns. Digital assets
                 and related activities involve risk, including possible loss. Review applicable
                 terms and risk information before participating.
               </p>
             </div>
-            <div className="gwm-hero-visual">
-              <div className="gwm-gold-disc"/>
-              <div className="gwm-hero-logo">
-                <img src="/global-wealth-logo.png" alt="Global Wealth gold bull emblem"/>
-              </div>
-              <div className="gwm-visual-label">Strength · Vision · Progress</div>
-              <div className="gwm-vertical-word">GLOBAL WEALTH / ESTABLISH YOUR DIRECTION</div>
+            <div className="gwm-hero-visual nexa-space-visual">
+              <div className="nexa-orbit nexa-orbit-one" />
+              <div className="nexa-orbit nexa-orbit-two" />
+              <div className="nexa-planet"><span /></div>
+              <div className="nexa-space-glow" />
+              <div className="gwm-visual-label">YOUR WORLD · CONNECTED</div>
+              <div className="gwm-vertical-word">NEXA GLOBAL / A NEW DIMENSION</div>
             </div>
           </div>
         </section>
 
-        <div className="gwm-marquee" aria-label="Global Wealth values">
+        <div className="gwm-marquee" aria-label="NEXA GLobal values">
           <div className="gwm-marquee-inner">
-            <span><Sparkles/> GLOBAL VISION</span>
-            <span><Globe2/> CONNECTED EXPERIENCE</span>
+            <span><Sparkles/> NEXA GLOBAL</span>
+            <span><Globe2/> ONE CONNECTED EXPERIENCE</span>
             <span><BadgeCheck/> MEMBER FIRST</span>
-            <span><LockKeyhole/> ACCOUNT AWARENESS</span>
+            <span><LockKeyhole/> ACCOUNT SECURITY</span>
           </div>
         </div>
 
@@ -347,7 +453,7 @@ export default function Home() {
           <div className="gwm-wrap">
             <div className="gwm-section-heading">
               <div className="gwm-kicker">The platform</div>
-              <h2>MADE TO MOVE<br/><span className="gwm-gold-text">WITH YOUR WORLD.</span></h2>
+              <h2>EVERYTHING YOU NEED<br/><span className="gwm-gold-text">IN ONE PLACE.</span></h2>
               <p>
                 A clear digital environment for exploring platform information,
                 reaching your member area and discovering the features available
@@ -414,8 +520,8 @@ export default function Home() {
               <div className="gwm-cta-content">
                 <div>
                   <div className="gwm-kicker">Your global access point</div>
-                  <h2>READY TO STEP INSIDE?</h2>
-                  <p>Access your existing account or create your Global Wealth membership to explore the platform.</p>
+                  <h2>READY TO EXPLORE NEXA?</h2>
+                  <p>Access your existing account or create your Nexa Global membership to explore the platform.</p>
                 </div>
                 <Link to="/login" className="gwm-btn">Access Member Area <ArrowRight size={16}/></Link>
               </div>
@@ -427,7 +533,7 @@ export default function Home() {
           <div className="gwm-wrap gwm-faq-layout">
             <div className="gwm-faq-title">
               <div className="gwm-kicker">Help centre</div>
-              <h2>THE DETAILS<br/><span className="gwm-gold-text">MATTER.</span></h2>
+              <h2>HERE TO HELP<br/><span className="gwm-gold-text">EVERY STEP.</span></h2>
               <p>Useful information to help you understand account access and platform basics.</p>
               <CircleHelp size={38} color="#d8ad4b" strokeWidth={1.2}/>
             </div>
@@ -451,7 +557,7 @@ export default function Home() {
             <div>
               <Logo/>
               <p className="gwm-footer-about">
-                Global Wealth is a digital platform experience. Always review the
+                Nexa Global is a digital platform experience. Always review the
                 applicable service terms and risk disclosures before using any
                 financial or digital-asset features.
               </p>
@@ -475,7 +581,7 @@ export default function Home() {
             </div>
           </div>
           <div className="gwm-footer-bottom">
-            <span>© {new Date().getFullYear()} Global Wealth. All rights reserved.</span>
+            <span>© {new Date().getFullYear()} Nexa Global. All rights reserved.</span>
             <span>Digital assets involve risk. Returns are not guaranteed.</span>
           </div>
         </div>

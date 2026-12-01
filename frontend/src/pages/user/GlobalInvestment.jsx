@@ -274,7 +274,7 @@
 
 // //           <div>
 // //             <p className="text-xs font-bold tracking-[0.3em] text-[#c9a45c]">
-// //               GLOBAL WEALTH
+// //               NEXA GLobal
 // //             </p>
 
 // //             <h1 className="mt-2 text-3xl font-black text-[#f5d68e] sm:text-4xl">
@@ -789,7 +789,7 @@
 
 //           <div>
 //             <p className="text-xs font-bold tracking-[0.3em] text-[#c9a45c]">
-//               GLOBAL WEALTH
+//               NEXA GLobal
 //             </p>
 
 //             <h1 className="mt-2 text-3xl font-black text-[#f5d68e] sm:text-4xl">
@@ -1296,7 +1296,7 @@ export default function GlobalInvestment() {
 
           <div>
             <p className="text-xs font-bold tracking-[0.3em] text-[#c9a45c]">
-              GLOBAL WEALTH
+              NEXA GLobal
             </p>
 
             <h1 className="mt-2 text-3xl font-black text-[#f5d68e] sm:text-4xl">

@@ -12,6 +12,9 @@ const verifyAdmin = require('../middleware/adminAuth');
  const LoginHistory = require('../models/LoginHistory');
 const IpRule = require('../models/IpRule');
 const BlockedDevice = require('../models/BlockedDevice'); // Apna model import karein
+const DemoTopupSettings = require('../models/DemoTopupSettings');
+const DummyTransaction = require('../models/DummyTransaction');
+const DummyUser = require('../models/DummyUser');
 
 const { ethers } = require('ethers');
 require('dotenv').config();
@@ -625,55 +628,7 @@ router.get("/stats", verifyAdmin, async (req, res) => {
 
 
 
-
-// router.get('/all-users', verifyAdmin, async (req, res) => {
-//   try {
-//     const { search = "", page = 1, limit = 50 } = req.query;
-//     let query = {};
-
-//     if (search.trim()) {
-//       // 🔍 Agar search kiya hai, toh sabme dhoondo (ID, Name, Email)
-//       query = {
-//         $or: [
-//           { userId: isNaN(search) ? undefined : Number(search) },
-//           { name: { $regex: search, $options: "i" } },
-//           { email: { $regex: search, $options: "i" } }
-//         ].filter(Boolean)
-//       };
-//     } else {
-//       // 👑 🔥 NAYA FIX: Agar search khali hai, toh "Leader" aur "Super Leader" dono dikhao
-//       query = { role: { $in: ["leader", "superleader"] } };
-//     }
-
-//     // 🔥 FIX: .lean() add kiya hai! 
-//     const users = await User.find(query)
-//       .select('-password -transactionPassword') 
-//       .sort({ createdAt: -1 })
-//       .limit(Number(limit))
-//       .skip((Number(page) - 1) * Number(limit))
-//       .lean(); 
-
-//     const total = await User.countDocuments(query);
-
-//     res.json({ 
-//       success: true, 
-//       users, 
-//       total, 
-//       totalPages: Math.ceil(total / limit) 
-//     });
-//   } catch (error) {
-//     console.error("Fetch Users Error:", error);
-//     res.status(500).json({ success: false, message: "Error fetching users" });
-//   }
-// });
-
-
-
-
-// =======================================================
-// GET ALL USERS - SEARCH + PAGINATION
-// =======================================================
-
+ 
 router.get('/all-users', verifyAdmin, async (req, res) => {
   try {
     const search = String(req.query.search || '').trim();
@@ -1349,31 +1304,9 @@ router.get("/login-stats", verifyAdmin, async (req, res) => {
  
 
 
-
-
-// 1. 🔍 USER SEARCH (ID daalo, Details aur IP paao)
-// router.post('/search-user/:userId', async (req, res) => {
-//     try {
-//         // 1. req.body ki jagah req.params use kiya kyunki ID URL se aa rahi hai
-//         const { userId } = req.params; 
-        
-//         // 2. String (jaise WF2343434) ke liye case-insensitive search (wf ya WF dono par kaam karega)
-//         const user = await User.findOne({ userId: new RegExp(`^${userId}$`, 'i') }); 
-        
-//         if (!user) return res.status(404).json({ message: "User not found!" });
-
-//         // Is user ke IP par aur kitne log hain? (Baki code same to same)
-//         const usersOnSameIp = await User.find({ ipAddress: user.ipAddress }).select('userId name email');
-        
-//         res.json({ user, usersOnSameIp });
-//     } catch (err) { 
-//         res.status(500).json({ message: "Server error" }); 
-//     }
-// });
-
-// Dhyan do: Yahan router.post ki jagah router.get karna hai!
-router.get('/search-user/:userId', async (req, res) => {
-    try {
+ 
+router.get('/search-user/:userId', verifyAdmin, async (req, res) => {
+      try {
         const { userId } = req.params; // ID ab URL se aayegi (req.params)
         
         // Database me search karne ka logic (case-insensitive)
@@ -1392,8 +1325,8 @@ router.get('/search-user/:userId', async (req, res) => {
 });
 
 // 2. 🔍 IP SEARCH (IP daalo, uski limit aur logged users paao)
-router.post('/search-ip', async (req, res) => {
-    try {
+router.post('/search-ip', verifyAdmin, async (req, res) => {
+      try {
         const { ipAddress } = req.body;
         const users = await User.find({ ipAddress }).select('userId name email isBlocked');
         let rule = await IpRule.findOne({ ipAddress });
@@ -1405,8 +1338,8 @@ router.post('/search-ip', async (req, res) => {
 });
 
 // 3. ⚙️ UPDATE IP RULE (Limit badhana ya IP Block karna)
-router.post('/update-ip-rule', async (req, res) => {
-    try {
+router.post('/update-ip-rule', verifyAdmin, async (req, res) => {
+      try {
         const { ipAddress, limit, isBlocked } = req.body;
         
         // Validation: ipAddress aana zaroori hai
@@ -1453,128 +1386,7 @@ router.post('/toggle-sponsor', async (req, res) => {
 // 📊 backend/routes/admin.js ma aa badlav karo
 // 📊 5. GET LIVE IP & LOGIN STATS (OPTIMIZED FOR SPEED)
 // 📊 5. GET LIVE IP & LOGIN STATS (OPTIMIZED FOR SPEED - NO LOOPS)
-router.get('/live-ip-stats', async (req, res) => {
-    try {
-        const LoginHistory = require('../models/LoginHistory');
-        const User = require('../models/User');
-
-        // 1. Kam data fetch karenge (300 instead of 1000)
-        // 2. Final limit 50 kar di hai taaki rendering fast ho
-        const recentLogins = await LoginHistory.aggregate([
-            { $sort: { createdAt: -1 } },
-            { $limit: 200 }, 
-            { 
-                $group: { 
-                    _id: "$userId", 
-                    name: { $first: "$name" }, 
-                    ipAddress: { $first: "$ipAddress" }, 
-                    createdAt: { $first: "$createdAt" } 
-                } 
-            },
-            { $sort: { createdAt: -1 } },
-            { $limit: 50 } // Sirf top 50 users
-        ]);
-
-        if (recentLogins.length === 0) return res.json([]);
-
-        const userIds = recentLogins.map(log => log._id);
-        const ipAddresses = [...new Set(recentLogins.map(log => log.ipAddress))];
-
-        // 3. Lean query use kar rahe hain (Fastest way in Mongoose)
-        const usersData = await User.find({ userId: { $in: userIds } })
-            .select('userId deviceId')
-            .lean();
-
-        const userMap = {};
-        usersData.forEach(u => { userMap[u.userId] = u.deviceId; });
-
-        // 4. IP counting ko optimize kiya (Aggregating only necessary IPs)
-        const ipCountsData = await User.aggregate([
-            { $match: { ipAddress: { $in: ipAddresses } } },
-            { $group: { _id: "$ipAddress", count: { $sum: 1 } } }
-        ]).hint({ ipAddress: 1 }); // Index use karne ke liye hint
-
-        const ipCountMap = {};
-        ipCountsData.forEach(ip => { ipCountMap[ip._id] = ip.count; });
-
-        const enrichedData = recentLogins.map(log => ({
-            userId: log._id,
-            name: log.name,
-            ipAddress: log.ipAddress,
-            deviceId: userMap[log._id] || "N/A",
-            createdAt: log.createdAt,
-            totalAccountsOnIp: ipCountMap[log.ipAddress] || 1
-        }));
-
-        res.json(enrichedData);
-    } catch (err) {
-        console.error("Live Stats Error:", err);
-        res.status(500).json({ message: "Server error" });
-    }
-});
-
-
-// 1. GET: Saare blocked devices ki list dekhne ke liye (WITH USER ID & NAME)
-router.get('/blocked-devices', async (req, res) => {
-    try {
-        const devices = await BlockedDevice.find().sort({ blockedAt: -1 }).lean();
-        
-        if (devices.length === 0) return res.json([]);
-
-        // Block list walo ke naam aur ID nikalna (Bina naya data save kiye)
-        const deviceIds = devices.map(d => d.deviceId);
-        const User = require('../models/User'); // Model zaroor call karna yahan
-        const users = await User.find({ deviceId: { $in: deviceIds } }).select('deviceId userId name').lean();
-
-        const userMap = {};
-        users.forEach(u => { 
-            if (!userMap[u.deviceId]) {
-                userMap[u.deviceId] = u; 
-            }
-        });
-
-        const enrichedDevices = devices.map(device => ({
-            ...device,
-            userId: userMap[device.deviceId]?.userId || "N/A",
-            name: userMap[device.deviceId]?.name || "Unknown"
-        }));
-
-        res.json(enrichedDevices);
-    } catch (err) {
-        console.error("Blocked Devices Error:", err);
-        res.status(500).json({ message: 'Server error' });
-    }
-});
-
-// 2. POST: Naya device block karne ke liye
-router.post('/block-device', async (req, res) => {
-    try {
-        const { deviceId, reason } = req.body;
-        if (!deviceId) return res.status(400).json({ message: "Device ID zaroori hai" });
-
-        const exists = await BlockedDevice.findOne({ deviceId });
-        if (exists) return res.status(400).json({ message: "Ye device pehle se block hai" });
-
-        const newBlock = new BlockedDevice({ deviceId, reason: reason || "Admin dwara block" });
-        await newBlock.save();
-
-        res.json({ message: "✅ Device successfully block ho gaya!" });
-    } catch (err) {
-        res.status(500).json({ message: 'Server error' });
-    }
-});
-
-// 3. DELETE: Device ko UNBLOCK karne ke liye
-router.delete('/unblock-device/:deviceId', async (req, res) => {
-    try {
-        const { deviceId } = req.params;
-        await BlockedDevice.findOneAndDelete({ deviceId });
-        
-        res.json({ message: "✅ Device successfully unblock ho gaya!" });
-    } catch (err) {
-        res.status(500).json({ message: 'Server error' });
-    }
-});
+ 
 // ------------------------------------------------------------------
 // ✅ TELEGRAM MANAGEMENT ROUTES (ADMIN ONLY)
 // ------------------------------------------------------------------
@@ -2021,117 +1833,7 @@ router.put("/block-user/:userId", verifyAdmin, async (req, res) => {
   }
 });
 
-
-
-// Get all deposits with user names
  
-
-
-
-
-
-// routes/admin.js
-
-// POST /api/admin/manual-deposit
-// GET /api/admin/manual-deposits
-// place near other admin routes in routes/admin.js
- 
- 
- 
-
-
-
-
-
- 
-
-
-
- // Get deduplicated top-up users
-// router.get('/topup-users', verifyAdmin, async (req, res) => {
-//   try {
-//     const topups = await Transaction.aggregate([
-//       { 
-//         $match: { 
-//           type: 'topup',
-//           status: { $in: ['success', 'completed'] }, // 🔥 FIX: Sirf successful topups
-//           $expr: { $eq: ["$userId", "$toUserId"] } // Duplicate filter
-//         } 
-//       },
-//       {
-//         $group: {
-//           _id: {
-//             userId: "$userId",
-//             // Ek hi din mein same amount ke multiple entries ko group karne ke liye
-//             date: { $dateToString: { format: "%Y-%m-%d", date: { $ifNull: ["$date", "$createdAt"] } } }
-//           },
-//           latest: { $last: "$$ROOT" }
-//         }
-//       },
-//       { $replaceRoot: { newRoot: "$latest" } },
-//       { $sort: { date: -1 } }
-//     ]);
-
-//     // 🔍 Saare User IDs (Receiver) aur Initiator IDs (Jisne topup kiya) dono ko nikalna
-//     const allUserIds = new Set();
-//     topups.forEach(t => {
-//         if (t.userId) allUserIds.add(Number(t.userId));
-//         if (t.fromUserId) allUserIds.add(Number(t.fromUserId));
-//     });
-
-//     // 🚀 Users table se Data aur Role fetch karna
-//     const users = await User.find(
-//       { userId: { $in: Array.from(allUserIds) } }, 
-//       { userId: 1, name: 1, mobile: 1, role: 1 }
-//     ).lean();
-
-//     // Fast lookup ke liye userMap banana
-//     const userMap = {};
-//     users.forEach(u => userMap[Number(u.userId)] = u);
-
-//     // Final result map karna frontend ke liye
-//     const result = topups.map(tx => {
-//       // 💰 DECIMAL128 & AMOUNT FIX
-//       let amountStr = "0";
-//       if (tx.amount !== undefined && tx.amount !== null) {
-//           if (tx.amount.$numberDecimal) amountStr = tx.amount.$numberDecimal;
-//           else amountStr = tx.amount.toString();
-//       }
-//       let amount = Number(amountStr) || 0;
-//       if (amount === 0) amount = 30; // Fallback for old records
-
-//       // 👑 ROLE & "TOPPED UP BY" FINDER
-//       const initiatorId = Number(tx.fromUserId || tx.userId);
-//       const initiatorRole = userMap[initiatorId]?.role === 'leader' ? 'leader' : 'normal';
-
-//       // 🔥 NAYA LOGIC: Kisne Top-Up kiya?
-//       let topUpByName = "Self"; 
-//       if (tx.fromUserId && Number(tx.fromUserId) !== Number(tx.userId)) {
-//           const senderName = userMap[Number(tx.fromUserId)]?.name || 'Unknown';
-//           topUpByName = `${senderName} (#${tx.fromUserId})`; // Result: "Rahul Sharma (#123456)"
-//       } else if (tx.source === 'admin' || tx.source === 'system') {
-//           topUpByName = "System / Admin";
-//       }
-
-//       return {
-//         _id: tx._id,
-//         userId: tx.userId,
-//         name: userMap[Number(tx.userId)]?.name || 'Unknown',
-//         mobile: userMap[Number(tx.userId)]?.mobile || 'N/A', 
-//         topUpAmount: amount,
-//         topUpDate: tx.date || tx.createdAt,
-//         initiatorRole: initiatorRole, 
-//         topUpBy: topUpByName // 🔥 NAYA FIELD FRONTEND KE LIYE BHEJ DIYA
-//       };
-//     });
-
-//     res.json(result);
-//   } catch (err) {
-//     console.error('Error in /topup-users:', err);
-//     res.status(500).json({ error: 'Failed to fetch top-up users' });
-//   }
-// });
-
 
 router.get('/topup-users', verifyAdmin, async (req, res) => {
   try {
@@ -2673,377 +2375,7 @@ const getMonthlyLegStatsForAdmin = async (sponsorId, startOfMonth, endOfMonth) =
         otherLegList: otherLegUsers  
     };
 };
-
-// =========================================================================
-// 🔥 SUPER FAST API: "RAM TREE MAPPING" (0 loops on Database) + BREAKAWAY
-// =========================================================================
-// router.get('/monthly-salary-admin-report', async (req, res) => {
-//     try {
-//         // 1. 🔥 SIRF 1 BAAR DB CALL: Saare users aur zaroori fields utha lo
-//         const allUsers = await User.find({}, 'userId name sponsorId isToppedUp topUpAmount topUpDate isSalaryQualified salaryMonthsPaid').lean();
-
-//         // 2. 🧠 RAM MEIN NETWORK TREE BANAO (Extremely Fast)
-//         const userMap = new Map();
-//         const directMap = new Map(); // sponsorId -> [array of child userIds]
-
-//         for (let u of allUsers) {
-//             userMap.set(u.userId, u);
-//             if (u.sponsorId) {
-//                 if (!directMap.has(u.sponsorId)) {
-//                     directMap.set(u.sponsorId, []);
-//                 }
-//                 directMap.get(u.sponsorId).push(u.userId);
-//             }
-//         }
-
-//         const tenDaysMs = 10 * 24 * 60 * 60 * 1000;
-//         const currentTime = Date.now();
-//         let reportData = [];
-
-//         // 3. REPORT GENERATION L1 & L2 TARGETS
-//         for (let user of allUsers) {
-//             // 🔥 RULE 1: Admin report me wahi aayega jiska khud ka $50 ya usse zyada ka topup ho
-//             if (!user.isToppedUp || (user.topUpAmount || 0) < 50) continue;
-
-//             // --- Time Calculation (10 days limit) ---
-//             let isExpired = false;
-//             let timeLeftMs = 0;
-//             if (user.topUpDate) {
-//                 const deadline = new Date(user.topUpDate).getTime() + tenDaysMs;
-//                 timeLeftMs = deadline - currentTime;
-//                 if (timeLeftMs < 0) isExpired = true;
-//             } else {
-//                 isExpired = true;
-//             }
-
-//             // --- L1 Calculation (3 Members Required) ---
-//             const directs = directMap.get(user.userId) || [];
-//             let qualifiedL1Count = 0;
-//             let l1UsersList = [];
-
-//             for (let dId of directs) {
-//                 const child = userMap.get(dId);
-//                 // Child ka bhi minimum $50 topup hona chahiye
-//                 if (child && child.isToppedUp && (child.topUpAmount || 0) >= 50) {
-//                     qualifiedL1Count++;
-//                     l1UsersList.push({ userId: child.userId, name: child.name });
-//                 }
-//             }
-
-//             // --- L2 Calculation (6 Members Required) ---
-//             let qualifiedL2Count = 0;
-//             let l2UsersList = [];
-
-//             for (let dId of directs) {
-//                 const subDirects = directMap.get(dId) || [];
-//                 for (let subId of subDirects) {
-//                     const subChild = userMap.get(subId);
-//                     // L2 wale child ka bhi minimum $50 topup hona chahiye
-//                     if (subChild && subChild.isToppedUp && (subChild.topUpAmount || 0) >= 50) {
-//                         qualifiedL2Count++;
-//                         l2UsersList.push({ userId: subChild.userId, name: subChild.name });
-//                     }
-//                 }
-//             }
-
-//             // --- Status Checking ---
-//             let status = "pending";
-//             if (user.isSalaryQualified) {
-//                 status = "qualified"; // Already qualified
-//             } else if (qualifiedL1Count >= 3 && qualifiedL2Count >= 6 && !isExpired) {
-//                 status = "qualified"; // Target achieved but not yet synced by Cron
-//             } else if (isExpired) {
-//                 status = "failed"; // Time khatam, target poora nahi hua
-//             }
-
-//             // Report mein data daalo
-//             reportData.push({
-//                 userId: user.userId,
-//                 name: user.name || "User",
-//                 topUpAmount: user.topUpAmount,
-//                 topUpDate: user.topUpDate,
-//                 l1Count: qualifiedL1Count,
-//                 l2Count: qualifiedL2Count,
-//                 l1List: l1UsersList, // Admin dekh sake kaun 3 log hain
-//                 l2List: l2UsersList, // Admin dekh sake kaun 6 log hain
-//                 status: status,
-//                 salaryMonthsPaid: user.salaryMonthsPaid || 0,
-//                 timeLeftDays: timeLeftMs > 0 ? (timeLeftMs / (1000 * 60 * 60 * 24)).toFixed(1) : 0
-//             });
-//         }
-
-//         // 4. SORTING LOGIC (Sabse upar Qualified, fir Target ke kareeb wale)
-//         reportData.sort((a, b) => {
-//             if (a.status === 'qualified' && b.status !== 'qualified') return -1;
-//             if (a.status !== 'qualified' && b.status === 'qualified') return 1;
-//             // Agar dono same status me hain, toh jiski team badi hai wo upar
-//             return (b.l1Count + b.l2Count) - (a.l1Count + a.l2Count);
-//         });
-
-//         res.json({ success: true, data: reportData });
-
-//     } catch (error) {
-//         console.error("Admin Monthly Salary Progress Error:", error);
-//         res.status(500).json({ success: false, message: "Server error" });
-//     }
-// });
-
-// router.get('/monthly-salary-admin-report',verifyAdmin, async (req, res) => {
-//     try {
-//         // 1. 🔥 SIRF 1 BAAR DB CALL: Saare users aur zaroori fields utha lo
-//         const allUsers = await User.find({}, 'userId name sponsorId isToppedUp topUpAmount topUpDate isSalaryQualified salaryMonthsPaid').lean();
-
-//         // 2. 🧠 RAM MEIN NETWORK TREE BANAO (Extremely Fast)
-//         const userMap = new Map();
-//         const directMap = new Map(); // sponsorId -> [array of child userIds]
-
-//         for (let u of allUsers) {
-//             userMap.set(u.userId, u);
-//             if (u.sponsorId) {
-//                 if (!directMap.has(u.sponsorId)) {
-//                     directMap.set(u.sponsorId, []);
-//                 }
-//                 directMap.get(u.sponsorId).push(u.userId);
-//             }
-//         }
-
-//         const tenDaysMs = 10 * 24 * 60 * 60 * 1000;
-//         const currentTime = Date.now();
-//         let reportData = [];
-
-//         // 3. REPORT GENERATION L1 & L2 TARGETS
-//         for (let user of allUsers) {
-//             // 🔥 RULE 1: Admin report me wahi aayega jiska khud ka $50 ya usse zyada ka topup ho
-//             if (!user.isToppedUp || (user.topUpAmount || 0) < 50) continue;
-
-//             // --- Time Calculation (10 days limit) ---
-//             let isExpired = false;
-//             let timeLeftMs = 0;
-//             let deadline = null;
-
-//             if (user.topUpDate) {
-//                 deadline = new Date(user.topUpDate).getTime() + tenDaysMs;
-//                 timeLeftMs = deadline - currentTime;
-//                 if (timeLeftMs < 0) isExpired = true;
-//             } else {
-//                 isExpired = true;
-//             }
-
-//             let qualifiedL1Count = 0;
-//             let l1UsersList = [];
-//             let qualifiedL2Count = 0;
-//             let l2UsersList = [];
-
-//             // --- L1 & L2 Calculation (Fix: Only counting top-ups before deadline) ---
-//             if (deadline) {
-//                 const directs = directMap.get(user.userId) || [];
-                
-//                 // L1 Loop
-//                 for (let dId of directs) {
-//                     const child = userMap.get(dId);
-//                     // Child ka $50+ ho aur uski date deadline se pehle ho
-//                     if (child && child.isToppedUp && (child.topUpAmount || 0) >= 50 && child.topUpDate && new Date(child.topUpDate).getTime() <= deadline) {
-//                         qualifiedL1Count++;
-//                         l1UsersList.push({ userId: child.userId, name: child.name });
-//                     }
-                    
-//                     // L2 Loop (Child ke directs)
-//                     const subDirects = directMap.get(dId) || [];
-//                     for (let subId of subDirects) {
-//                         const subChild = userMap.get(subId);
-//                         // Subchild ka $50+ ho aur uski date deadline se pehle ho
-//                         if (subChild && subChild.isToppedUp && (subChild.topUpAmount || 0) >= 50 && subChild.topUpDate && new Date(subChild.topUpDate).getTime() <= deadline) {
-//                             qualifiedL2Count++;
-//                             l2UsersList.push({ userId: subChild.userId, name: subChild.name });
-//                         }
-//                     }
-//                 }
-//             }
-
-//             // --- Status Checking ---
-//             let status = "pending";
-//             if (user.isSalaryQualified) {
-//                 status = "qualified"; // Already qualified in DB
-//             } else if (qualifiedL1Count >= 3 && qualifiedL2Count >= 6) {
-//                 status = "qualified"; // Target Achieved (Chahe time nikal gaya ho ya na nikla ho, qualify karega kyu ki log limit ke andar aaye the)
-//             } else if (isExpired) {
-//                 status = "failed"; // Target pura nahi hua aur time bhi nikal gaya
-//             }
-
-//             // Report mein data daalo
-//             reportData.push({
-//                 userId: user.userId,
-//                 name: user.name || "User",
-//                 topUpAmount: user.topUpAmount,
-//                 topUpDate: user.topUpDate,
-//                 l1Count: qualifiedL1Count,
-//                 l2Count: qualifiedL2Count,
-//                 l1List: l1UsersList, // Admin dekh sake kaun 3 log hain
-//                 l2List: l2UsersList, // Admin dekh sake kaun 6 log hain
-//                 status: status,
-//                 salaryMonthsPaid: user.salaryMonthsPaid || 0,
-//                 timeLeftDays: timeLeftMs > 0 ? (timeLeftMs / (1000 * 60 * 60 * 24)).toFixed(1) : 0
-//             });
-//         }
-
-//         // 4. SORTING LOGIC (Sabse upar Qualified, fir Target ke kareeb wale)
-//         reportData.sort((a, b) => {
-//             if (a.status === 'qualified' && b.status !== 'qualified') return -1;
-//             if (a.status !== 'qualified' && b.status === 'qualified') return 1;
-//             // Agar dono same status me hain, toh jiski team badi hai wo upar
-//             return (b.l1Count + b.l2Count) - (a.l1Count + a.l2Count);
-//         });
-
-//         res.json({ success: true, data: reportData });
-
-//     } catch (error) {
-//         console.error("Admin Monthly Salary Progress Error:", error);
-//         res.status(500).json({ success: false, message: "Server error" });
-//     }
-// });
-
  
-// router.get('/monthly-salary-admin-report', verifyAdmin, async (req, res) => {
-//     try {
-//         // 1. 🔥 SIRF 1 BAAR DB CALL: Saare users aur zaroori fields utha lo (salaryQualifiedDate add kiya)
-//         const allUsers = await User.find({}, 'userId name sponsorId isToppedUp topUpAmount topUpDate isSalaryQualified salaryQualifiedDate salaryMonthsPaid').lean();
-
-//         // 2. 🧠 RAM MEIN NETWORK TREE BANAO (Extremely Fast)
-//         const userMap = new Map();
-//         const directMap = new Map(); // sponsorId -> [array of child userIds]
-
-//         for (let u of allUsers) {
-//             userMap.set(u.userId, u);
-//             if (u.sponsorId) {
-//                 if (!directMap.has(u.sponsorId)) {
-//                     directMap.set(u.sponsorId, []);
-//                 }
-//                 directMap.get(u.sponsorId).push(u.userId);
-//             }
-//         }
-
-//         // ==========================================
-//         // 🔥 NAYA LOGIC: SALARY CLAIMS DATES NIKALNA
-//         // ==========================================
-//         const allSalaryClaims = await Transaction.find({ type: 'salary_claim' }).select('userId date').lean();
-        
-//         const lastClaimMap = new Map();
-//         const firstClaimMap = new Map(); // Yeh Achieved Date ke liye use hoga
-
-//         for (let claim of allSalaryClaims) {
-//             const claimDate = new Date(claim.date);
-            
-//             // Last Claim Date (Aakhri baar kab salary mili)
-//             if (!lastClaimMap.has(claim.userId) || claimDate > new Date(lastClaimMap.get(claim.userId))) {
-//                 lastClaimMap.set(claim.userId, claim.date);
-//             }
-            
-//             // First Claim Date (Pehli salary kab mili / Achieve kab kiya)
-//             if (!firstClaimMap.has(claim.userId) || claimDate < new Date(firstClaimMap.get(claim.userId))) {
-//                 firstClaimMap.set(claim.userId, claim.date);
-//             }
-//         }
-//         // ==========================================
-
-//         const tenDaysMs = 10 * 24 * 60 * 60 * 1000;
-//         const currentTime = Date.now();
-//         let reportData = [];
-
-//         // 3. REPORT GENERATION L1 & L2 TARGETS
-//         for (let user of allUsers) {
-//             // 🔥 RULE 1: Admin report me wahi aayega jiska khud ka $50 ya usse zyada ka topup ho
-//             if (!user.isToppedUp || (user.topUpAmount || 0) < 50) continue;
-
-//             // --- Time Calculation (10 days limit) ---
-//             let isExpired = false;
-//             let timeLeftMs = 0;
-//             let deadline = null;
-
-//             if (user.topUpDate) {
-//                 deadline = new Date(user.topUpDate).getTime() + tenDaysMs;
-//                 timeLeftMs = deadline - currentTime;
-//                 if (timeLeftMs < 0) isExpired = true;
-//             } else {
-//                 isExpired = true;
-//             }
-
-//             let qualifiedL1Count = 0;
-//             let l1UsersList = [];
-//             let qualifiedL2Count = 0;
-//             let l2UsersList = [];
-
-//             // --- L1 & L2 Calculation (Fix: Only counting top-ups before deadline) ---
-//             if (deadline) {
-//                 const directs = directMap.get(user.userId) || [];
-                
-//                 // L1 Loop
-//                 for (let dId of directs) {
-//                     const child = userMap.get(dId);
-//                     // Child ka $50+ ho aur uski date deadline se pehle ho
-//                     if (child && child.isToppedUp && (child.topUpAmount || 0) >= 50 && child.topUpDate && new Date(child.topUpDate).getTime() <= deadline) {
-//                         qualifiedL1Count++;
-//                         l1UsersList.push({ userId: child.userId, name: child.name });
-//                     }
-                    
-//                     // L2 Loop (Child ke directs)
-//                     const subDirects = directMap.get(dId) || [];
-//                     for (let subId of subDirects) {
-//                         const subChild = userMap.get(subId);
-//                         // Subchild ka $50+ ho aur uski date deadline se pehle ho
-//                         if (subChild && subChild.isToppedUp && (subChild.topUpAmount || 0) >= 50 && subChild.topUpDate && new Date(subChild.topUpDate).getTime() <= deadline) {
-//                             qualifiedL2Count++;
-//                             l2UsersList.push({ userId: subChild.userId, name: subChild.name });
-//                         }
-//                     }
-//                 }
-//             }
-
-//             // --- Status Checking ---
-//             let status = "pending";
-//             if (user.isSalaryQualified) {
-//                 status = "qualified"; // Already qualified in DB
-//             } else if (qualifiedL1Count >= 3 && qualifiedL2Count >= 6) {
-//                 status = "qualified"; // Target Achieved
-//             } else if (isExpired) {
-//                 status = "failed"; // Target pura nahi hua aur time bhi nikal gaya
-//             }
-
-//             // Report mein data daalo
-//             reportData.push({
-//                 userId: user.userId,
-//                 name: user.name || "User",
-//                 topUpAmount: user.topUpAmount,
-//                 topUpDate: user.topUpDate,
-//                 l1Count: qualifiedL1Count,
-//                 l2Count: qualifiedL2Count,
-//                 l1List: l1UsersList, 
-//                 l2List: l2UsersList, 
-//                 status: status,
-//                 salaryMonthsPaid: user.salaryMonthsPaid || 0,
-//                 timeLeftDays: timeLeftMs > 0 ? (timeLeftMs / (1000 * 60 * 60 * 24)).toFixed(1) : 0,
-                
-//                 // 🔥 NAYA DATA JO ADD KIYA HAI:
-//                 lastClaimDate: lastClaimMap.get(user.userId) || null, // Aakhri baar salary kab li
-//                 achievedDate: user.salaryQualifiedDate || firstClaimMap.get(user.userId) || null // Achieve kab kiya
-//             });
-//         }
-
-//         // 4. SORTING LOGIC (Sabse upar Qualified, fir Target ke kareeb wale)
-//         reportData.sort((a, b) => {
-//             if (a.status === 'qualified' && b.status !== 'qualified') return -1;
-//             if (a.status !== 'qualified' && b.status === 'qualified') return 1;
-//             // Agar dono same status me hain, toh jiski team badi hai wo upar
-//             return (b.l1Count + b.l2Count) - (a.l1Count + a.l2Count);
-//         });
-
-//         res.json({ success: true, data: reportData });
-
-//     } catch (error) {
-//         console.error("Admin Monthly Salary Progress Error:", error);
-//         res.status(500).json({ success: false, message: "Server error" });
-//     }
-// });
-
 
  
 router.get('/monthly-salary-admin-report', verifyAdmin, async (req, res) => {
@@ -3440,648 +2772,7 @@ router.get('/cron-salary-predictor', verifyAdmin, async (req, res) => {
     }
 });
 
-const LuckyWinner = require('../models/LuckyWinner');
- const DummyUser = require('../models/DummyUser');
-
-// 🔴 ADMIN API: Manually Add Real User as Lucky Winner
-// TOP PAR YE LINE ZAROOR CHECK KAR LENA KI HAI YA NAHI
  
-// 🔴 ADMIN API: Manually Add Real User as Lucky Winner & Send Funds
-router.post('/add-lucky-winner', verifyAdmin, async (req, res) => {
-    try {
-        const { userId, amount, month } = req.body; // amount: 50 or 100, month: "2026-09"
-
-        // 1. User find karo
-        const user = await User.findOne({ userId });
-        if (!user) return res.status(404).json({ success: false, message: "User not found!" });
-
-        // 2. Condition check
-        if (!user.isToppedUp || (user.topUpAmount || 0) < 50) {
-            return res.status(400).json({ success: false, message: "User must have active $50+ Top-Up!" });
-        }
-
-        // 3. Existing check
-        const existing = await LuckyWinner.findOne({ userId, month });
-        if (existing) return res.status(400).json({ success: false, message: "User is already a winner this month!" });
-
-        // 4. Limit check
-        const currentWinners = await LuckyWinner.countDocuments({ amount, month });
-        if (currentWinners >= 50) return res.status(400).json({ success: false, message: `Already 50 real winners for $${amount} this month!` });
-
-        // ✅ STEP 5: LIST MEIN ADD KARO
-        await LuckyWinner.create({ userId: user.userId, name: user.name, amount, month });
-
-        // ✅ STEP 6: WALLET BALANCE BADHAO (Real Money Transfer)
-        await User.updateOne(
-            { _id: user._id },
-            { $inc: { walletBalance: amount } } // Wallet me $50 ya $100 add ho jayega
-        );
-
-        // ✅ STEP 7: TRANSACTION LOG BANAO (Taaki user ko passbook me dikhe)
-        await Transaction.create({
-            userId: user.userId,
-            type: "lucky_draw_reward",
-            source: "system",
-            amount: amount,
-            description: `Congratulations! Monthly Lucky Winner Reward for ${month}`,
-            status: "success",
-            date: new Date()
-        });
-
-        res.json({ success: true, message: `Winner Added & $${amount} Credited to Wallet Successfully!` });
-
-    } catch (error) {
-        console.error("Add Lucky Winner Error:", error);
-        res.status(500).json({ success: false, message: "Server Error" });
-    }
-});
-
-// 🟢 USER/ADMIN API: Get Mixed List (Real + Fake) 100 Fixed Users
-// GET: Shared Lucky Winners List
-// router.get('/shared/lucky-winners-list', async (req, res) => {
-//     try {
-//         const month = req.query.month || new Date().toISOString().slice(0, 7); 
-
-//         const realWinners = await LuckyWinner.find({ month }).lean();
-//         const real50 = realWinners.filter(w => w.amount === 50).map(w => ({ ...w, type: 'Real Winner' }));
-//         const real100 = realWinners.filter(w => w.amount === 100).map(w => ({ ...w, type: 'Real Winner' }));
-
-//         const dummyUsers = await DummyUser.find().sort({ _id: 1 }).limit(100).lean();
-        
-//         let fake50 = [];
-//         let fake100 = [];
-
-//         const needed50 = 50 - real50.length;
-//         const needed100 = 50 - real100.length;
-
-//         for(let i = 0; i < needed50; i++) {
-//             if(dummyUsers[i]) {
-//                 fake50.push({ userId: dummyUsers[i].userId, name: dummyUsers[i].name || "User", amount: 50, type: 'System Winner' });
-//             }
-//         }
-
-//         for(let i = needed50; i < needed50 + needed100; i++) {
-//             if(dummyUsers[i]) {
-//                 fake100.push({ userId: dummyUsers[i].userId, name: dummyUsers[i].name || "User", amount: 100, type: 'System Winner' });
-//             }
-//         }
-
-//         let allWinners = [...real100, ...fake100, ...real50, ...fake50];
-        
-//         res.json({ success: true, total: allWinners.length, data: allWinners });
-
-//     } catch (error) {
-//         console.error("Lucky Winners Error:", error);
-//         res.status(500).json({ success: false, message: "Server Error" });
-//     }
-// });
-
-
-router.get('/shared/lucky-winners-list', async (req, res) => {
-    try {
-        // Mahina le lo (YYYY-MM)
-        const month = req.query.month || new Date().toISOString().slice(0, 7); 
-
-        // 🔥 1. ADVANCED SEED GENERATOR (cyrb128) 🔥
-        // Yeh string ko ekdum strong unique number me convert karega.
-        // Isse har mahine ki list pichle mahine se 100% alag dikhegi!
-        function cyrb128(str) {
-            let h1 = 1779033703, h2 = 3144134277, h3 = 1013904242, h4 = 2773480762;
-            for (let i = 0, k; i < str.length; i++) {
-                k = str.charCodeAt(i);
-                h1 = h2 ^ Math.imul(h1 ^ k, 597399067);
-                h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
-                h3 = h4 ^ Math.imul(h3 ^ k, 951274213);
-                h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
-            }
-            h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067);
-            h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
-            h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213);
-            h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
-            return (h1^h2^h3^h4) >>> 0;
-        }
-
-        const seed = cyrb128(month);
-
-        // Mulberry32 RNG - Ekdum perfect aur stable random numbers ke liye
-        function seededRandom(a) {
-            return function() {
-              var t = a += 0x6D2B79F5;
-              t = Math.imul(t ^ t >>> 15, t | 1);
-              t ^= t + Math.imul(t ^ t >>> 7, t | 61);
-              return ((t ^ t >>> 14) >>> 0) / 4294967296;
-            }
-        }
-        const randomFunc = seededRandom(seed); // Randomizer Initialize kiya
-
-        // Array Shuffler
-        function shuffleArray(array) {
-            for (let i = array.length - 1; i > 0; i--) {
-                const j = Math.floor(randomFunc() * (i + 1));
-                [array[i], array[j]] = [array[j], array[i]];
-            }
-            return array;
-        }
-
-        // 2. DB se is mahine ke "Real Winners" nikal lo
-        const realWinners = await LuckyWinner.find({ month }).lean();
-        const real50 = realWinners.filter(w => w.amount === 50).map(w => ({ ...w, type: 'Real Winner' }));
-        const real100 = realWinners.filter(w => w.amount === 100).map(w => ({ ...w, type: 'Real Winner' }));
-
-        // 🔥 3. FIX: .sort({ _id: 1 }) LAGAYA 🔥
-        // Isse list MongoDB se hamesha same order me aayegi. Ye lagane se aapki list din bhar me kabhi nahi hilegi!
-        let dummyUsers = await DummyUser.find().sort({ _id: 1 }).limit(500).lean();
-        
-        // Dummy users ko us mahine ke unique seed se shuffle kar diya
-        dummyUsers = shuffleArray(dummyUsers);
-
-        let fake50 = [];
-        let fake100 = [];
-
-        // 4. Kitne fake users chahiye? (Total 50 karna hai dono categories me)
-        const needed50 = 50 - real50.length;
-        const needed100 = 50 - real100.length;
-
-        // $50 wale fake users daale
-        for(let i = 0; i < needed50; i++) {
-            if(dummyUsers[i]) {
-                fake50.push({ userId: dummyUsers[i].userId, name: dummyUsers[i].name || "User", amount: 50, type: 'System Winner' });
-            }
-        }
-
-        // $100 wale fake users daale (Pichle 50 ke aage se uthaye taaki duplicate na ho)
-        for(let i = needed50; i < needed50 + needed100; i++) {
-            if(dummyUsers[i]) {
-                fake100.push({ userId: dummyUsers[i].userId, name: dummyUsers[i].name || "User", amount: 100, type: 'System Winner' });
-            }
-        }
-
-        // 5. Sabko ek Array mein jod do (Total exact 100 log honge)
-        let allWinners = [...real100, ...fake100, ...real50, ...fake50];
-
-        // 6. Final List ko ek last baar shuffe kar diya taaki $50 aur $100 wale mix ho jayein
-        allWinners = shuffleArray(allWinners);
-        
-        res.json({ success: true, total: allWinners.length, data: allWinners });
-
-    } catch (error) {
-        console.error("Lucky Winner Route Error:", error);
-        res.status(500).json({ success: false, message: "Server Error" });
-    }
-});
-
-// C:\Users\HP\Desktop\worldfinance24\backend\routes\admin.js
-
-// 🔥 NEW API: Wallet Balance & Paid Directs List (With > 0 Filter)
-// router.get('/wallet-direct-stats', verifyAdmin, async (req, res) => {
-//     try {
-//         const { fromDate, toDate } = req.query;
-
-//         // 🔥 DATE FILTER LOGIC
-//         let dateFilter = {};
-//         if (fromDate || toDate) {
-//             dateFilter.date = {}; 
-//             if (fromDate) {
-//                 dateFilter.date.$gte = new Date(`${fromDate}T00:00:00+05:30`);
-//             }
-//             if (toDate) {
-//                 dateFilter.date.$lte = new Date(`${toDate}T23:59:59+05:30`);
-//             }
-//         }
-
-//         const amountToNumber = { 
-//             $convert: { input: "$amount", to: "double", onError: 0, onNull: 0 } 
-//         };
-
-//         const stats = await User.aggregate([
-//             {
-//                 $project: {
-//                     userId: 1,
-//                     name: 1,
-//                     role: 1, 
-//                     walletBalance: { $ifNull: ["$walletBalance", 0] },
-//                 }
-//             },
-//             {
-//                 $lookup: {
-//                     from: "users", 
-//                     localField: "userId",
-//                     foreignField: "sponsorId",
-//                     pipeline: [
-//                         { $match: { isToppedUp: true } }, 
-//                         { $count: "paidDirects" }
-//                     ],
-//                     as: "directsData"
-//                 }
-//             },
-//             {
-//                 // 🔥 TRANSACTIONS BREAKDOWN CALCULATION 🔥
-//                 $lookup: {
-//                     from: "transactions", 
-//                     let: { uid: "$userId" },
-//                     pipeline: [
-//                         {
-//                             $match: {
-//                                 $expr: {
-//                                     $or: [
-//                                         { $eq: ["$userId", "$$uid"] },
-//                                         { $eq: ["$toUserId", "$$uid"] }
-//                                     ]
-//                                 },
-//                                 ...(dateFilter.date ? { date: dateFilter.date } : {})
-//                             }
-//                         },
-//                         {
-//                             $group: {
-//                                 _id: null,
-                                
-//                                 p2pReceived: {
-//                                     $sum: {
-//                                         $cond: [
-//                                             { $or: [
-//                                                 { $and: [
-//                                                     { $eq: ["$userId", "$$uid"] },
-//                                                     { $in: ["$type", ["p2p_receive", "p2p_transfer_receive", "transfer_receive"]] }
-//                                                 ]},
-//                                                 { $and: [
-//                                                     { $eq: ["$toUserId", "$$uid"] },
-//                                                     { $in: ["$type", ["transfer", "p2p_transfer", "fund_transfer"]] }
-//                                                 ]}
-//                                             ]},
-//                                             amountToNumber,
-//                                             0
-//                                         ]
-//                                     }
-//                                 },
-                                
-//                                 totalDeposit: {
-//                                     $sum: {
-//                                         $cond: [
-//                                             { $and: [
-//                                                 { $eq: ["$userId", "$$uid"] }, 
-//                                                 { $in: ["$status", ["success", "approved", "completed"]] },
-//                                                 { $in: ["$type", ["deposit", "add_fund", "fund_added"]] }
-//                                             ]},
-//                                             amountToNumber,
-//                                             0
-//                                         ]
-//                                     }
-//                                 },
-                                
-//                                 fastTrackIncome: {
-//                                     $sum: {
-//                                         $cond: [
-//                                             { $and: [
-//                                                 { $eq: ["$userId", "$$uid"] }, 
-//                                                 { $in: ["$status", ["success", "approved", "completed"]] },
-//                                                 { $in: ["$type", ["fast_track", "fast_track_income"]] }
-//                                             ]},
-//                                             amountToNumber,
-//                                             0
-//                                         ]
-//                                     }
-//                                 },
-                                
-//                                 // 🔥 NAYA ADDITION: SIRF 10% LEADER BONUS KO ALAG SE GIN RAHA HAI ($3 WALA)
-//                                 leaderBonus: {
-//                                     $sum: {
-//                                         $cond: [
-//                                             { $and: [
-//                                                 { $eq: ["$userId", "$$uid"] }, 
-//                                                 { $in: ["$status", ["success", "approved", "completed"]] },
-//                                                 { $eq: ["$type", "credit_to_wallet"] },
-//                                                 { $eq: ["$source", "instant_leader_bonus"] } // Yeh apke topup code ka source hai
-//                                             ]},
-//                                             amountToNumber,
-//                                             0
-//                                         ]
-//                                     }
-//                                 },
-
-//                                 // CREDIT TO WALLET (Isme se Leader Bonus ko exclude kar diya taaki double count na ho)
-//                                 creditToWallet: {
-//                                     $sum: {
-//                                         $cond: [
-//                                             { $and: [
-//                                                 { $eq: ["$userId", "$$uid"] }, 
-//                                                 { $in: ["$status", ["success", "approved", "completed"]] },
-//                                                 { $or: [
-//                                                     { $and: [
-//                                                         { $eq: ["$type", "credit_to_wallet"] },
-//                                                         { $ne: ["$source", "instant_leader_bonus"] }, // EXCLUDE
-//                                                         { $not: { $regexMatch: { input: { $ifNull: ["$source", ""] }, regex: /p2p/i } } }
-//                                                     ]},
-//                                                     { $and: [
-//                                                         { $eq: ["$type", "credit"] },
-//                                                         { $eq: ["$source", "system"] }
-//                                                     ]}
-//                                                 ]}
-//                                             ]},
-//                                             amountToNumber,
-//                                             0
-//                                         ]
-//                                     }
-//                                 },
-                                
-//                                 totalWithdrawal: {
-//                                     $sum: {
-//                                         $cond: [
-//                                             { $and: [
-//                                                 { $eq: ["$userId", "$$uid"] }, 
-//                                                 { $in: ["$type", ["withdrawal", "withdraw", "payout"]] }
-//                                             ]}, 
-//                                             amountToNumber, 
-//                                             0
-//                                         ]
-//                                     }
-//                                 }
-//                             }
-//                         }
-//                     ],
-//                     as: "txStats"
-//                 }
-//             },
-//             {
-//                 // 🔥 MAIN ADD FIELDS 
-//                 $addFields: {
-//                     paidDirectCount: { $ifNull: [{ $arrayElemAt: ["$directsData.paidDirects", 0] }, 0] },
-//                     p2pReceived: { $ifNull: [{ $arrayElemAt: ["$txStats.p2pReceived", 0] }, 0] },
-//                     totalDeposit: { $ifNull: [{ $arrayElemAt: ["$txStats.totalDeposit", 0] }, 0] },
-//                     fastTrackIncome: { $ifNull: [{ $arrayElemAt: ["$txStats.fastTrackIncome", 0] }, 0] },
-                    
-//                     // 🌟 NAYA: Leader Bonus direct map hoga
-//                     leaderBonus: { $ifNull: [{ $arrayElemAt: ["$txStats.leaderBonus", 0] }, 0] },
-                    
-//                     // 🛑 LEADER RULE FOR CREDIT TO WALLET
-//                     creditToWallet: { 
-//                         $cond: [
-//                             { $eq: ["$role", "leader"] }, 
-//                             0, // Leader ka normal C2W hide hoga
-//                             { $ifNull: [{ $arrayElemAt: ["$txStats.creditToWallet", 0] }, 0] } 
-//                         ] 
-//                     }, 
-                    
-//                     // 🛑 LEADER RULE FOR TOTAL WITHDRAWAL
-//                     totalWithdrawal: { 
-//                         $cond: [
-//                             { $eq: ["$role", "leader"] }, 
-//                             0, // Leader ka withdraw hide hoga
-//                             { $ifNull: [{ $arrayElemAt: ["$txStats.totalWithdrawal", 0] }, 0] } 
-//                         ] 
-//                     }
-//                 }
-//             },
-//             {
-//                 $project: { directsData: 0, txStats: 0 } 
-//             },
-//             {
-//                 $match: {
-//                     $or: [
-//                         { walletBalance: { $gt: 0 } },
-//                         { paidDirectCount: { $gt: 0 } },
-//                         { p2pReceived: { $gt: 0 } },
-//                         { totalDeposit: { $gt: 0 } },
-//                         { fastTrackIncome: { $gt: 0 } },
-//                         { leaderBonus: { $gt: 0 } }, // 🌟 Isko bhi condition me daal diya
-//                         { creditToWallet: { $gt: 0 } },
-//                         { totalWithdrawal: { $gt: 0 } }
-//                     ]
-//                 }
-//             },
-//             { $sort: { walletBalance: -1 } } 
-//         ]);
-
-//         res.json({ success: true, data: stats });
-//     } catch (error) {
-//         console.error("Wallet Direct Stats Error:", error);
-//         res.status(500).json({ success: false, message: "Server error" });
-//     }
-// });
-
-
-// router.get('/wallet-direct-stats', verifyAdmin, async (req, res) => {
-//     try {
-//         const { fromDate, toDate } = req.query;
-
-//         // 🔥 DATE FILTER LOGIC
-//         let dateFilter = {};
-//         if (fromDate || toDate) {
-//             dateFilter.date = {}; 
-//             if (fromDate) {
-//                 dateFilter.date.$gte = new Date(`${fromDate}T00:00:00+05:30`);
-//             }
-//             if (toDate) {
-//                 dateFilter.date.$lte = new Date(`${toDate}T23:59:59+05:30`);
-//             }
-//         }
-
-//         const amountToNumber = { 
-//             $convert: { input: "$amount", to: "double", onError: 0, onNull: 0 } 
-//         };
-
-//         const stats = await User.aggregate([
-//             {
-//                 $project: {
-//                     userId: 1,
-//                     name: 1,
-//                     role: 1, 
-//                     walletBalance: { $ifNull: ["$walletBalance", 0] },
-//                     usdtBep20Balance: { $ifNull: ["$usdtBep20Balance", 0] }, // 🔥 NAYA: USDT BEP20 Balance
-//                 }
-//             },
-//             {
-//                 $lookup: {
-//                     from: "users", 
-//                     localField: "userId",
-//                     foreignField: "sponsorId",
-//                     pipeline: [
-//                         { $match: { isToppedUp: true } }, 
-//                         { $count: "paidDirects" }
-//                     ],
-//                     as: "directsData"
-//                 }
-//             },
-//             {
-//                 // 🔥 TRANSACTIONS BREAKDOWN CALCULATION 🔥
-//                 $lookup: {
-//                     from: "transactions", 
-//                     let: { uid: "$userId" },
-//                     pipeline: [
-//                         {
-//                             $match: {
-//                                 $expr: {
-//                                     $or: [
-//                                         { $eq: ["$userId", "$$uid"] },
-//                                         { $eq: ["$toUserId", "$$uid"] }
-//                                     ]
-//                                 },
-//                                 ...(dateFilter.date ? { date: dateFilter.date } : {})
-//                             }
-//                         },
-//                         {
-//                             $group: {
-//                                 _id: null,
-                                
-//                                 p2pReceived: {
-//                                     $sum: {
-//                                         $cond: [
-//                                             { $or: [
-//                                                 { $and: [
-//                                                     { $eq: ["$userId", "$$uid"] },
-//                                                     { $in: ["$type", ["p2p_receive", "p2p_transfer_receive", "transfer_receive"]] }
-//                                                 ]},
-//                                                 { $and: [
-//                                                     { $eq: ["$toUserId", "$$uid"] },
-//                                                     { $in: ["$type", ["transfer", "p2p_transfer", "fund_transfer"]] }
-//                                                 ]}
-//                                             ]},
-//                                             amountToNumber,
-//                                             0
-//                                         ]
-//                                     }
-//                                 },
-                                
-//                                 totalDeposit: {
-//                                     $sum: {
-//                                         $cond: [
-//                                             { $and: [
-//                                                 { $eq: ["$userId", "$$uid"] }, 
-//                                                 { $in: ["$status", ["success", "approved", "completed"]] },
-//                                                 { $in: ["$type", ["deposit", "add_fund", "fund_added"]] }
-//                                             ]},
-//                                             amountToNumber,
-//                                             0
-//                                         ]
-//                                     }
-//                                 },
-                                
-//                                 fastTrackIncome: {
-//                                     $sum: {
-//                                         $cond: [
-//                                             { $and: [
-//                                                 { $eq: ["$userId", "$$uid"] }, 
-//                                                 { $in: ["$status", ["success", "approved", "completed"]] },
-//                                                 { $in: ["$type", ["fast_track", "fast_track_income"]] }
-//                                             ]},
-//                                             amountToNumber,
-//                                             0
-//                                         ]
-//                                     }
-//                                 },
-                                
-//                                 leaderBonus: {
-//                                     $sum: {
-//                                         $cond: [
-//                                             { $and: [
-//                                                 { $eq: ["$userId", "$$uid"] }, 
-//                                                 { $in: ["$status", ["success", "approved", "completed"]] },
-//                                                 { $eq: ["$type", "credit_to_wallet"] },
-//                                                 { $eq: ["$source", "instant_leader_bonus"] } 
-//                                             ]},
-//                                             amountToNumber,
-//                                             0
-//                                         ]
-//                                     }
-//                                 },
-
-//                                 creditToWallet: {
-//                                     $sum: {
-//                                         $cond: [
-//                                             { $and: [
-//                                                 { $eq: ["$userId", "$$uid"] }, 
-//                                                 { $in: ["$status", ["success", "approved", "completed"]] },
-//                                                 { $or: [
-//                                                     { $and: [
-//                                                         { $eq: ["$type", "credit_to_wallet"] },
-//                                                         { $ne: ["$source", "instant_leader_bonus"] }, 
-//                                                         { $not: { $regexMatch: { input: { $ifNull: ["$source", ""] }, regex: /p2p/i } } }
-//                                                     ]},
-//                                                     { $and: [
-//                                                         { $eq: ["$type", "credit"] },
-//                                                         { $eq: ["$source", "system"] }
-//                                                     ]}
-//                                                 ]}
-//                                             ]},
-//                                             amountToNumber,
-//                                             0
-//                                         ]
-//                                     }
-//                                 },
-                                
-//                                 totalWithdrawal: {
-//                                     $sum: {
-//                                         $cond: [
-//                                             { $and: [
-//                                                 { $eq: ["$userId", "$$uid"] }, 
-//                                                 { $in: ["$type", ["withdrawal", "withdraw", "payout"]] }
-//                                             ]}, 
-//                                             amountToNumber, 
-//                                             0
-//                                         ]
-//                                     }
-//                                 }
-//                             }
-//                         }
-//                     ],
-//                     as: "txStats"
-//                 }
-//             },
-//             {
-//                 // 🔥 MAIN ADD FIELDS 
-//                 $addFields: {
-//                     paidDirectCount: { $ifNull: [{ $arrayElemAt: ["$directsData.paidDirects", 0] }, 0] },
-//                     p2pReceived: { $ifNull: [{ $arrayElemAt: ["$txStats.p2pReceived", 0] }, 0] },
-//                     totalDeposit: { $ifNull: [{ $arrayElemAt: ["$txStats.totalDeposit", 0] }, 0] },
-//                     fastTrackIncome: { $ifNull: [{ $arrayElemAt: ["$txStats.fastTrackIncome", 0] }, 0] },
-                    
-//                     leaderBonus: { $ifNull: [{ $arrayElemAt: ["$txStats.leaderBonus", 0] }, 0] },
-                    
-//                     // 🛑 LEADER RULE FOR CREDIT TO WALLET
-//                     creditToWallet: { 
-//                         $cond: [
-//                             { $eq: ["$role", "leader"] }, 
-//                             0, 
-//                             { $ifNull: [{ $arrayElemAt: ["$txStats.creditToWallet", 0] }, 0] } 
-//                         ] 
-//                     }, 
-                    
-//                     // 🛑 LEADER RULE FOR TOTAL WITHDRAWAL
-//                     totalWithdrawal: { 
-//                         $cond: [
-//                             { $eq: ["$role", "leader"] }, 
-//                             0, 
-//                             { $ifNull: [{ $arrayElemAt: ["$txStats.totalWithdrawal", 0] }, 0] } 
-//                         ] 
-//                     }
-//                 }
-//             },
-//             {
-//                 $project: { directsData: 0, txStats: 0 } 
-//             },
-//             {
-//                 $match: {
-//                     $or: [
-//                         { walletBalance: { $gt: 0 } },
-//                         { usdtBep20Balance: { $gt: 0 } }, // 🔥 NAYA MATCH CONDITION
-//                         { paidDirectCount: { $gt: 0 } },
-//                         { p2pReceived: { $gt: 0 } },
-//                         { totalDeposit: { $gt: 0 } },
-//                         { fastTrackIncome: { $gt: 0 } },
-//                         { leaderBonus: { $gt: 0 } },
-//                         { creditToWallet: { $gt: 0 } },
-//                         { totalWithdrawal: { $gt: 0 } }
-//                     ]
-//                 }
-//             },
-//             { $sort: { walletBalance: -1 } } 
-//         ]);
-
-//         res.json({ success: true, data: stats });
-//     } catch (error) {
-//         console.error("Wallet Direct Stats Error:", error);
-//         res.status(500).json({ success: false, message: "Server error" });
-//     }
-// });
 
 
 router.get('/wallet-direct-stats', verifyAdmin, async (req, res) => {
@@ -4309,209 +3000,7 @@ router.get('/wallet-direct-stats', verifyAdmin, async (req, res) => {
         res.status(500).json({ success: false, message: "Server error" });
     }
 });
-
-// router.get('/wallet-direct-stats', verifyAdmin, async (req, res) => {
-//     try {
-//         const { fromDate, toDate } = req.query;
-
-//         // 🔥 DATE FILTER LOGIC
-//         let dateFilter = {};
-//         if (fromDate || toDate) {
-//             dateFilter.date = {}; 
-//             if (fromDate) {
-//                 dateFilter.date.$gte = new Date(`${fromDate}T00:00:00+05:30`);
-//             }
-//             if (toDate) {
-//                 dateFilter.date.$lte = new Date(`${toDate}T23:59:59+05:30`);
-//             }
-//         }
-
-//         const amountToNumber = { 
-//             $convert: { input: "$amount", to: "double", onError: 0, onNull: 0 } 
-//         };
-
-//         const stats = await User.aggregate([
-//             {
-//                 $project: {
-//                     userId: 1,
-//                     name: 1,
-//                     role: 1, 
-//                     walletBalance: { $ifNull: ["$walletBalance", 0] },
-//                     usdtBep20Balance: { $ifNull: ["$usdtBep20Balance", 0] },
-//                 }
-//             },
-//             {
-//                 $lookup: {
-//                     from: "users", 
-//                     localField: "userId",
-//                     foreignField: "sponsorId",
-//                     pipeline: [
-//                         { $match: { isToppedUp: true } }, 
-//                         { $count: "paidDirects" }
-//                     ],
-//                     as: "directsData"
-//                 }
-//             },
-//             {
-//                 // 🔥 TRANSACTIONS BREAKDOWN CALCULATION 🔥
-//                 $lookup: {
-//                     from: "transactions", 
-//                     let: { uid: "$userId" },
-//                     pipeline: [
-//                         {
-//                             $match: {
-//                                 $expr: {
-//                                     $or: [
-//                                         { $eq: ["$userId", "$$uid"] },
-//                                         { $eq: ["$toUserId", "$$uid"] }
-//                                     ]
-//                                 },
-//                                 ...(dateFilter.date ? { date: dateFilter.date } : {})
-//                             }
-//                         },
-//                         {
-//                             $group: {
-//                                 _id: null,
-//                                 p2pReceived: {
-//                                     $sum: {
-//                                         $cond: [
-//                                             { $or: [
-//                                                 { $and: [{ $eq: ["$userId", "$$uid"] }, { $in: ["$type", ["p2p_receive", "p2p_transfer_receive", "transfer_receive"]] }]},
-//                                                 { $and: [{ $eq: ["$toUserId", "$$uid"] }, { $in: ["$type", ["transfer", "p2p_transfer", "fund_transfer"]] }]}
-//                                             ]},
-//                                             amountToNumber, 0
-//                                         ]
-//                                     }
-//                                 },
-//                                 totalDeposit: {
-//                                     $sum: {
-//                                         $cond: [
-//                                             { $and: [{ $eq: ["$userId", "$$uid"] }, { $in: ["$status", ["success", "approved", "completed"]] }, { $in: ["$type", ["deposit", "add_fund", "fund_added"]] }]},
-//                                             amountToNumber, 0
-//                                         ]
-//                                     }
-//                                 },
-//                                 fastTrackIncome: {
-//                                     $sum: {
-//                                         $cond: [
-//                                             { $and: [{ $eq: ["$userId", "$$uid"] }, { $in: ["$status", ["success", "approved", "completed"]] }, { $in: ["$type", ["fast_track", "fast_track_income"]] }]},
-//                                             amountToNumber, 0
-//                                         ]
-//                                     }
-//                                 },
-//                                 leaderBonus: {
-//                                     $sum: {
-//                                         $cond: [
-//                                             { $and: [{ $eq: ["$userId", "$$uid"] }, { $in: ["$status", ["success", "approved", "completed"]] }, { $eq: ["$type", "credit_to_wallet"] }, { $eq: ["$source", "instant_leader_bonus"] }]},
-//                                             amountToNumber, 0
-//                                         ]
-//                                     }
-//                                 },
-//                                 creditToWallet: {
-//                                     $sum: {
-//                                         $cond: [
-//                                             { $and: [
-//                                                 { $eq: ["$userId", "$$uid"] }, 
-//                                                 { $in: ["$status", ["success", "approved", "completed"]] },
-//                                                 { $or: [
-//                                                     { $and: [{ $eq: ["$type", "credit_to_wallet"] }, { $ne: ["$source", "instant_leader_bonus"] }, { $not: { $regexMatch: { input: { $ifNull: ["$source", ""] }, regex: /p2p/i } } }]},
-//                                                     { $and: [{ $eq: ["$type", "credit"] }, { $eq: ["$source", "system"] }]}
-//                                                 ]}
-//                                             ]},
-//                                             amountToNumber, 0
-//                                         ]
-//                                     }
-//                                 },
-//                                 totalWithdrawal: {
-//                                     $sum: {
-//                                         $cond: [
-//                                             { $and: [{ $eq: ["$userId", "$$uid"] }, { $in: ["$type", ["withdrawal", "withdraw", "payout"]] }]}, 
-//                                             amountToNumber, 0
-//                                         ]
-//                                     }
-//                                 }
-//                             }
-//                         }
-//                     ],
-//                     as: "txStats"
-//                 }
-//             },
-//             {
-//                 // 🔥 NAYA LOOKUP: ACTUAL NET USDT PAID FIND KARNE KE LIYE
-//                 $lookup: {
-//                     from: "withdrawals", // Collection ka naam lowercase 'withdrawals' hona chahiye
-//                     let: { uid: "$userId" },
-//                     pipeline: [
-//                         {
-//                             $match: {
-//                                 $expr: { $eq: ["$userId", "$$uid"] },
-//                                 status: { $in: ["success", "approved", "completed"] }, // Sirf wo jo admin ne pay kar diye hain
-//                                 ...(dateFilter.date ? { date: dateFilter.date } : {})
-//                             }
-//                         },
-//                         {
-//                             $group: {
-//                                 _id: null,
-//                                 netPaid: { $sum: { $convert: { input: "$netAmount", to: "double", onError: 0, onNull: 0 } } }
-//                             }
-//                         }
-//                     ],
-//                     as: "wdStats"
-//                 }
-//             },
-//             {
-//                 $addFields: {
-//                     paidDirectCount: { $ifNull: [{ $arrayElemAt: ["$directsData.paidDirects", 0] }, 0] },
-//                     p2pReceived: { $ifNull: [{ $arrayElemAt: ["$txStats.p2pReceived", 0] }, 0] },
-//                     totalDeposit: { $ifNull: [{ $arrayElemAt: ["$txStats.totalDeposit", 0] }, 0] },
-//                     fastTrackIncome: { $ifNull: [{ $arrayElemAt: ["$txStats.fastTrackIncome", 0] }, 0] },
-//                     leaderBonus: { $ifNull: [{ $arrayElemAt: ["$txStats.leaderBonus", 0] }, 0] },
-                    
-//                     creditToWallet: { 
-//                         $cond: [{ $eq: ["$role", "leader"] }, 0, { $ifNull: [{ $arrayElemAt: ["$txStats.creditToWallet", 0] }, 0] } ] 
-//                     }, 
-//                     totalWithdrawal: { 
-//                         $cond: [{ $eq: ["$role", "leader"] }, 0, { $ifNull: [{ $arrayElemAt: ["$txStats.totalWithdrawal", 0] }, 0] } ] 
-//                     },
-//                     // 🔥 NAYA FIELD: NET USDT PAID
-//                     netUsdtPaid: { 
-//                         $cond: [{ $eq: ["$role", "leader"] }, 0, { $ifNull: [{ $arrayElemAt: ["$wdStats.netPaid", 0] }, 0] } ] 
-//                     }
-//                 }
-//             },
-//             {
-//                 $project: { directsData: 0, txStats: 0, wdStats: 0 } 
-//             },
-//             {
-//                 $match: {
-//                     $or: [
-//                         { walletBalance: { $gt: 0 } },
-//                         { usdtBep20Balance: { $gt: 0 } }, 
-//                         { paidDirectCount: { $gt: 0 } },
-//                         { p2pReceived: { $gt: 0 } },
-//                         { totalDeposit: { $gt: 0 } },
-//                         { fastTrackIncome: { $gt: 0 } },
-//                         { leaderBonus: { $gt: 0 } },
-//                         { creditToWallet: { $gt: 0 } },
-//                         { totalWithdrawal: { $gt: 0 } },
-//                         { netUsdtPaid: { $gt: 0 } } // 🔥 ADDED HERE
-//                     ]
-//                 }
-//             },
-//             { $sort: { walletBalance: -1 } } 
-//         ]);
-
-//         res.json({ success: true, data: stats });
-//     } catch (error) {
-//         console.error("Wallet Direct Stats Error:", error);
-//         res.status(500).json({ success: false, message: "Server error" });
-//     }
-// });
-
-// 🟢 GET STAKING STATS FOR ADMIN
  
-
-
 // ========================================================
 // 📊 PAGE 1: USER DIRECTS REPORT (NORMAL USERS ONLY)
 // ========================================================
@@ -4791,40 +3280,7 @@ router.get('/deposits', verifyAdmin, async (req, res) => {
 });
 
 
-// C:\Users\HP\Desktop\worldfinance24\backend\routes\admin.js
-
-// 🔥 SUPER FAST DEPOSITS API
-// router.get('/all-deposits-fast', verifyAdmin, async (req, res) => {
-//     try {
-//         // 1. Sirf deposits aur manual_credits fetch karo, lean() se query 5x fast ho jayegi
-//         const deposits = await Transaction.find({ 
-//             type: { $in: ['deposit', 'manual_credit'] } 
-//         }).sort({ createdAt: -1 }).lean();
-
-//         // 2. Unik User IDs nikalo taaki database pe baar-baar call na jaye
-//         const uniqueUserIds = [...new Set(deposits.map(d => Number(d.userId)))];
-
-//         // 3. Ek hi baar mein saare users ke naam utha lo
-//         const users = await User.find({ userId: { $in: uniqueUserIds } }, 'userId name').lean();
-        
-//         // 4. Memory (RAM) mein Map banao
-//         const userMap = {};
-//         users.forEach(u => userMap[u.userId] = u.name);
-
-//         // 5. Final data merge karke bhej do
-//         const finalData = deposits.map(d => ({
-//             ...d,
-//             name: userMap[Number(d.userId)] || 'Unknown',
-//             amount: d.amount && d.amount.$numberDecimal ? Number(d.amount.$numberDecimal) : Number(d.amount),
-//         }));
-
-//         res.json({ success: true, data: finalData });
-//     } catch (error) {
-//         console.error('Fast Deposits Fetch Error:', error);
-//         res.status(500).json({ success: false, message: 'Server Error' });
-//     }
-// });
-
+ 
 router.get('/all-deposits-fast', verifyAdmin, async (req, res) => {
     try {
         // 1. Sirf deposits aur manual_credits fetch karo, lean() se query 5x fast ho jayegi
@@ -4942,24 +3398,7 @@ router.get('/check-live-balance/:userId', verifyAdmin, async (req, res) => {
     }
 });
 
-// ==========================================
-// 1. GET ALL DEPOSIT ADDRESSES
-// ==========================================
-// router.get('/users-deposit-addresses', verifyAdmin, async (req, res) => {
-//     try {
-//         // Sirf un users ko nikalenge jinka deposit address generate ho chuka hai
-//         const users = await User.find(
-//             { depositAddress: { $exists: true, $ne: null, $ne: "" } },
-//             'userId name depositAddress' // Sirf zaroori data fetch kar rahe hain UI ke liye
-//         ).sort({ userId: -1 });
-
-//         res.json({ success: true, data: users });
-//     } catch (error) {
-//         console.error("Fetch Deposit Addresses Error:", error);
-//         res.status(500).json({ success: false, message: "Failed to fetch addresses." });
-//     }
-// });
-
+ 
  
  
 
@@ -5028,6 +3467,7 @@ router.post('/update-boost-targets', verifyAdmin, async (req, res) => {
         res.status(500).json({ success: false, message: "Server error updating settings." });
     }
 });
+
 
 router.get('/direct-income', verifyAdmin, async (req, res) => {
   try {
@@ -5952,60 +4392,7 @@ router.get('/wallet-update-history', verifyAdmin, async (req, res) => {
     }
 });
 
-
-// ✅ Corrected Route for Admin User Search (Added here)
-// Isse admin kisi bhi ek user ko search karega toh usko plain text password dikhega
-// router.get('/user/:userId', verifyAdmin, async (req, res) => {
-//   try {
-//     const user = await User.findOne({ userId: Number(req.params.userId) }).lean();
-    
-//     if (!user) return res.status(404).json({ message: 'User not found' });
-
-//     // Yahan hum password aur transactionPassword hide NAHI kar rahe hain
-//     res.json({ user: user });
-
-//   } catch (err) {
-//     console.error(err);
-//     res.status(500).json({ message: 'Server error' });
-//   }
-// });
-
-
-//  // routes/admin.js ke andar
-
-// router.get('/search-user/:userId', verifyAdmin, async (req, res) => {
-//   try {
-//     // 1. Pehle user ko dhundo
-//     const user = await User.findOne({ userId: Number(req.params.userId) }).lean();
-//     if (!user) return res.status(404).json({ message: 'User not found' });
-
-//     // 2. ✅ NAYA LOGIC: Agar iska koi sponsorId hai, toh database se uska naam nikalo
-//     if (user.sponsorId) {
-//       const sponsor = await User.findOne({ userId: Number(user.sponsorId) }).select('name').lean();
-//       // Agar sponsor mila toh uska naam daalo, warna "Unknown" likh do
-//       user.sponsorName = sponsor ? sponsor.name : "Unknown"; 
-//     } else {
-//       user.sponsorName = "N/A"; // Agar kisi ne refer nahi kiya
-//     }
-
-//     // 🔥 3. FIX FOR OLD HISTORY DATA: Purani history entries me jahan addedAt nahi hai, wahan fallback time daal do
-//     if (user.walletAddressHistory && user.walletAddressHistory.length > 0) {
-//       user.walletAddressHistory = user.walletAddressHistory.map(entry => {
-//         if (!entry.addedAt) {
-//           // Agar entry purani hai aur time nahi hai, toh user kab bana tha uska time de do
-//           entry.addedAt = user.createdAt || user.updatedAt || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000); // Agar kuch nahi mila toh 1 mahina purani date fallback me dikhayega
-//         }
-//         return entry;
-//       });
-//     }
-
-//     // Ensure we are sending EVERYTHING, including passwords and the new sponsorName
-//     res.json({ user: user });
-//   } catch (err) {
-//     console.error(err);
-//     res.status(500).json({ message: 'Server error' });
-//   }
-// });
+ 
 
 
 
@@ -6075,109 +4462,288 @@ router.get('/search-user/:userId', verifyAdmin, async (req, res) => {
 });
 
 
-// 🔥 FIX: ADDED verifyAdmin MIDDLEWARE 🔥
-// router.put('/:userId', verifyAdmin, async (req, res) => { 
-//   try {
-//     const { 
-//         authPassword, 
-//         password, 
-//         transactionPassword, 
-//         walletAddress, 
-//         walletAddressHistory, 
-//         walletAddressChangeCount, 
-//         walletAddressChangeWindowStart,
-//         _id, 
-//         __v, 
-//         ...otherFields 
-//     } = req.body;
-    
-//     const SECRET_SAVE_PASSWORD = process.env.ADMIN_SAVE_PASSWORD || "Ram@111";
-    
-//     if (authPassword !== SECRET_SAVE_PASSWORD) {
-//         return res.status(403).json({ message: "❌ Incorrect Authorization Password! Update denied." });
-//     }
 
-//     // 🔥 FIX: Number() hata diya gaya hai
-//     const user = await User.findOne({ userId: req.params.userId });
-    
-//     if (!user) {
-//       return res.status(404).json({ message: "User not found" });
-//     }
 
-//     Object.assign(user, otherFields);
+// ======================================================
+// DUMMY USER AUTOMATION - IST DAY HELPERS
+// ======================================================
 
-//     if (password) user.password = password;
-//     if (transactionPassword) user.transactionPassword = transactionPassword;
+const getDummyIndiaDayRange = () => {
+    const date = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).format(new Date());
 
-//     // 🔥 3. WALLET HISTORY LOGIC (Added Time & Fallback) 🔥
-//     if (walletAddress && walletAddress.trim() !== user.walletAddress) {
-      
-//       const oldHistory = user.walletAddressHistory ? [...user.walletAddressHistory] : [];
-      
-//       if (user.walletAddress && user.walletAddress.trim() !== "") {
-//           const oldHistoryEntry = {
-//               address: user.walletAddress,
-//               // 🔥 Fallback: Agar purana time nahi hai, toh User ke create hone ka time ya aakhri update ka time le lo
-//               addedAt: user.walletAddressUpdatedAt || user.createdAt || user.updatedAt || new Date(), 
-//               changedAt: new Date(), 
-//               updatedBy: "Admin"
-//           };
-//           user.walletAddressHistory = [...oldHistory, oldHistoryEntry];
-//       }
-      
-//       // Final naya address update
-//       user.walletAddress = walletAddress.trim();
-//       // Naye wale address ka Set Time (Aaj ka time)
-//       user.walletAddressUpdatedAt = new Date(); 
-//     }
-    
-//     const updatedUser = await user.save();
+    const start = new Date(`${date}T00:00:00+05:30`);
+    const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
 
-//     if (walletAddress) {
-//       // 🔥 FIX: yahan se bhi Number() hatana padega taaki string IDs match ho sakein
-//       await Withdrawal.updateMany(
-//         { userId: req.params.userId, status: "pending" },
-//         { $set: { walletAddress: walletAddress.trim() } }
-//       );
-//       await Withdrawal.updateMany(
-//         {
-//           userId: req.params.userId,
-//           "schedule.status": "pending"
-//         },
-//         {
-//           $set: { "schedule.$[elem].walletAddress": walletAddress.trim() }
-//         },
-//         {
-//           arrayFilters: [{ "elem.status": "pending" }]
-//         }
-//       );
-//     }
+    return { date, start, end };
+};
 
-//     // 🔥 SECURITY FIX: Frontend par bhejne se pehle sensitive data hata do
-//     const safeUserData = updatedUser.toObject(); // Mongoose document ko plain object banaya
-    
-//     // Jo fields API payload me nahi dikhani, unko delete kar do
-//     delete safeUserData.password;
-//     delete safeUserData.transactionPassword;
-//     delete safeUserData.authPassword; 
-//     delete safeUserData.__v;
-//     // Agar aur koi secret field hai toh usko bhi 'delete safeUserData.fieldName' karke hata sakte hain.
 
-//     // Ab safe data frontend ko bhejo
-//     res.json({
-//       message: "✅ User updated successfully",
-//       user: safeUserData 
-//     });
+// ======================================================
+// GET DUMMY USER SETTINGS + TODAY STATS
+// GET /admin/demo-user-settings
+// ======================================================
 
-//   } catch (err) {
-//     console.error("❌ User update failed:", err);
-//     res.status(500).json({ message: "Update failed" });
-//   }
-// });
+router.get("/demo-user-settings", verifyAdmin, async (req, res) => {
+    try {
+        const { start, end, date } = getDummyIndiaDayRange();
+
+        let settings = await DemoTopupSettings.findOne({
+            key: "DEMO_TOPUP_SETTINGS"
+        }).lean();
+
+        if (!settings) {
+            settings = await DemoTopupSettings.create({
+                key: "DEMO_TOPUP_SETTINGS"
+            });
+
+            settings = settings.toObject();
+        }
+
+        const [realUsers, dummyUsers] = await Promise.all([
+            User.countDocuments({
+                createdAt: { $gte: start, $lt: end }
+            }),
+
+            DummyUser.countDocuments({
+                createdAt: { $gte: start, $lt: end },
+                isDummy: true
+            })
+        ]);
+
+        const target = Number(settings.dailyDummyTarget || 0);
+        const totalUsers = realUsers + dummyUsers;
+
+        res.json({
+            success: true,
+
+            settings: {
+                dailyDummyTarget: target,
+                intervalMinutes: settings.intervalMinutes,
+                idsPerInterval: settings.idsPerInterval,
+                automationEnabled: settings.automationEnabled,
+                lastRunAt: settings.lastRunAt
+            },
+
+            stats: {
+                date,
+                realUsers,
+                dummyUsers,
+                totalUsers,
+                remaining: Math.max(0, target - dummyUsers),
+                lastRunAt: settings.lastRunAt
+            }
+        });
+
+    } catch (error) {
+        console.error("GET DUMMY USER SETTINGS ERROR:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Failed to fetch Dummy User settings."
+        });
+    }
+});
+
+
+// ======================================================
+// UPDATE DUMMY USER SETTINGS
+// PUT /admin/demo-user-settings
+// ======================================================
 
 
 
-// 🔥 FIX: ADDED verifyAdmin MIDDLEWARE 🔥
+router.put("/demo-user-settings", verifyAdmin, async (req, res) => {
+    try {
+        const {
+            dailyDummyTarget,
+            intervalMinutes,
+            idsPerInterval,
+            automationEnabled,
+            authPassword
+        } = req.body;
+
+        // 1. Validate settings
+        const target = Number(dailyDummyTarget);
+        const interval = Number(intervalMinutes);
+        const perInterval = Number(idsPerInterval);
+
+        if (
+            !Number.isInteger(target) ||
+            target < 0 ||
+            !Number.isInteger(interval) ||
+            interval < 1 ||
+            !Number.isInteger(perInterval) ||
+            perInterval < 1 ||
+            typeof automationEnabled !== "boolean"
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid Dummy User automation settings."
+            });
+        }
+
+        // 2. Admin login password required
+        if (
+            typeof authPassword !== "string" ||
+            !authPassword.trim()
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Admin login password is required."
+            });
+        }
+
+        // 3. Identify logged-in admin from verified token
+        const tokenData = req.admin || req.user || {};
+
+        const adminDbId =
+            tokenData.adminId ||
+            tokenData.id ||
+            tokenData._id;
+
+        if (!adminDbId) {
+            return res.status(401).json({
+                success: false,
+                message: "Admin identity not found. Please login again."
+            });
+        }
+
+        const mongoose = require("mongoose");
+        const isObjectId = mongoose.Types.ObjectId.isValid(
+            String(adminDbId)
+        ) && String(adminDbId).length === 24;
+
+        let adminRecord = null;
+        let adminUser = null;
+
+        // 4. First check Admin collection
+        if (isObjectId) {
+            adminRecord = await Admin.findById(adminDbId);
+        }
+
+        // If not found by MongoDB ID, check custom adminId
+        if (!adminRecord) {
+            adminRecord = await Admin.findOne({
+                adminId: String(adminDbId)
+            });
+        }
+
+        // 5. If not found in Admin collection, check User collection
+        if (!adminRecord && isObjectId) {
+            adminUser = await User.findById(adminDbId);
+        }
+
+        // User collection account must have admin role
+        if (
+            !adminRecord &&
+            (!adminUser || adminUser.role !== "admin")
+        ) {
+            return res.status(401).json({
+                success: false,
+                message: "Admin account not found. Please login again."
+            });
+        }
+
+        // 6. Get stored admin password
+        const storedPassword = adminRecord
+            ? adminRecord.password
+            : adminUser.password;
+
+        if (!storedPassword) {
+            return res.status(401).json({
+                success: false,
+                message: "Admin password not found. Please login again."
+            });
+        }
+
+        console.log("DUMMY SETTINGS PASSWORD DEBUG:", {
+            authPasswordReceived: Boolean(authPassword),
+            adminFound: Boolean(adminRecord || adminUser),
+            adminSource: adminRecord ? "Admin" : "User",
+            storedPasswordIsBcrypt:
+                /^\$2[aby]\$/.test(String(storedPassword))
+        });
+
+        // 7. Verify admin login password
+        const isPasswordValid = await bcrypt.compare(
+            authPassword,
+            String(storedPassword)
+        );
+
+        console.log(
+            "DUMMY SETTINGS PASSWORD MATCH:",
+            isPasswordValid
+        );
+
+        if (!isPasswordValid) {
+            return res.status(403).json({
+                success: false,
+                message: "Incorrect Admin Login Password! Update denied."
+            });
+        }
+
+        // 8. Save settings only after successful verification
+        const settings = await DemoTopupSettings.findOneAndUpdate(
+            { key: "DEMO_TOPUP_SETTINGS" },
+            {
+                $set: {
+                    dailyDummyTarget: target,
+                    intervalMinutes: interval,
+                    idsPerInterval: perInterval,
+                    automationEnabled,
+                    updatedBy: String(
+                        adminRecord
+                            ? (adminRecord.adminId || adminRecord._id)
+                            : (adminUser.adminId || adminUser._id)
+                    )
+                },
+                $setOnInsert: {
+                    key: "DEMO_TOPUP_SETTINGS"
+                }
+            },
+            {
+                new: true,
+                upsert: true,
+                runValidators: true,
+                setDefaultsOnInsert: true
+            }
+        ).lean();
+
+        // 9. Success response
+        return res.status(200).json({
+            success: true,
+            message: "Dummy User automation settings updated successfully.",
+            settings: {
+                dailyDummyTarget: settings.dailyDummyTarget,
+                intervalMinutes: settings.intervalMinutes,
+                idsPerInterval: settings.idsPerInterval,
+                automationEnabled: settings.automationEnabled,
+                lastRunAt: settings.lastRunAt
+            }
+        });
+
+    } catch (error) {
+        console.error(
+            "UPDATE DUMMY USER SETTINGS ERROR:",
+            error
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to update Dummy User settings.",
+            error: process.env.NODE_ENV === "development"
+                ? error.message
+                : undefined
+        });
+    }
+});
+
+ 
 router.put('/:userId', verifyAdmin, async (req, res) => { 
   try {
     // 🚨 HACKER BLOCKER: Hum req.body se SIRF wahi nikalenge jo Admin ko change karna allowed hai.
@@ -6191,11 +4757,69 @@ router.put('/:userId', verifyAdmin, async (req, res) => {
         walletAddress
     } = req.body;
     
-    const SECRET_SAVE_PASSWORD = process.env.ADMIN_SAVE_PASSWORD || "Ram@111";
-    
-    if (authPassword !== SECRET_SAVE_PASSWORD) {
-        return res.status(403).json({ message: "❌ Incorrect Authorization Password! Update denied." });
-    }
+   // Admin login password verification
+const tokenData = req.admin || req.user || {};
+
+const adminDbId =
+    tokenData.adminId ||
+    tokenData.id ||
+    tokenData._id;
+
+if (!adminDbId) {
+    return res.status(401).json({
+        success: false,
+        message: "Admin identity not found. Please login again."
+    });
+}
+
+const mongoose = require("mongoose");
+
+const isObjectId =
+    mongoose.Types.ObjectId.isValid(String(adminDbId)) &&
+    String(adminDbId).length === 24;
+
+let adminRecord = null;
+let adminUser = null;
+
+// Check Admin collection
+if (isObjectId) {
+    adminRecord = await Admin.findById(adminDbId);
+}
+
+// Check custom adminId
+if (!adminRecord) {
+    adminRecord = await Admin.findOne({
+        adminId: String(adminDbId)
+    });
+}
+
+// Check User collection if necessary
+if (!adminRecord && isObjectId) {
+    adminUser = await User.findById(adminDbId);
+}
+
+if (!adminRecord && (!adminUser || adminUser.role !== "admin")) {
+    return res.status(401).json({
+        success: false,
+        message: "Admin account not found. Please login again."
+    });
+}
+
+const storedPassword = adminRecord
+    ? adminRecord.password
+    : adminUser.password;
+
+const isPasswordValid = await bcrypt.compare(
+    String(authPassword),
+    String(storedPassword || "")
+);
+
+if (!isPasswordValid) {
+    return res.status(403).json({
+        success: false,
+        message: "Incorrect Admin Login Password! Update denied."
+    });
+}
 
     const user = await User.findOne({ userId: req.params.userId });
     
@@ -6267,5 +4891,10 @@ router.put('/:userId', verifyAdmin, async (req, res) => {
     res.status(500).json({ message: "Update failed" });
   }
 });
+
+
+
+
+
 
 module.exports = router;

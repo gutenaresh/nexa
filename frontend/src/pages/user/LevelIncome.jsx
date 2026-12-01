@@ -9,7 +9,6 @@ import {
   UserCircle,
   CalendarDays,
   RefreshCw,
-  TrendingUp,
   ReceiptText,
   DollarSign,
 } from "lucide-react";
@@ -135,101 +134,93 @@ const LevelIncome = () => {
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-[#070707] px-3 py-5 font-sans text-white sm:px-5 md:px-8 md:py-8">
-      <div className="pointer-events-none absolute -left-32 top-10 h-80 w-80 rounded-full bg-amber-500/10 blur-[115px]" />
-      <div className="pointer-events-none absolute -right-24 top-1/3 h-96 w-96 rounded-full bg-yellow-300/[0.07] blur-[130px]" />
-      <div className="pointer-events-none absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-orange-500/[0.06] blur-[110px]" />
+    <main className="relative min-h-screen w-full overflow-hidden bg-[#080b14] px-3 pb-10 pt-5 font-sans text-white sm:px-5 sm:pt-6 lg:px-8">
+      <div className="pointer-events-none absolute -left-32 top-20 h-80 w-80 rounded-full bg-violet-600/[0.12] blur-[120px]" />
+      <div className="pointer-events-none absolute -right-24 top-1/3 h-96 w-96 rounded-full bg-cyan-400/[0.07] blur-[130px]" />
 
-      <main className="relative mx-auto max-w-7xl">
-        {/* Header */}
-        <section className="relative mb-6 overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.045] p-5 shadow-[0_20px_70px_rgba(0,0,0,0.35)] backdrop-blur-2xl sm:p-7">
-          <div className="pointer-events-none absolute -right-8 -top-16 h-56 w-56 rounded-full border border-amber-300/10" />
-          <div className="pointer-events-none absolute -right-1 -top-9 h-40 w-40 rounded-full border border-amber-300/10" />
-          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-300/20 bg-amber-300/[0.08] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.24em] text-amber-200">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-300 shadow-[0_0_10px_rgba(252,211,77,0.9)]" />
-                Earnings Overview
-              </div>
-              <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-                <Users className="text-amber-200" size={27} />
-                Level <span className="bg-gradient-to-r from-amber-200 via-yellow-400 to-orange-300 bg-clip-text text-transparent">Income</span>
+      <div className="relative mx-auto max-w-7xl">
+        {/* Compact page heading — intentionally no hero section. */}
+        <div className="mb-5 flex flex-col gap-3 border-b border-white/[0.08] pb-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-violet-300/20 bg-violet-400/[0.10] text-violet-200 shadow-[0_0_24px_rgba(139,92,246,0.12)]">
+              <Users size={21} />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
+                Level <span className="bg-gradient-to-r from-violet-300 to-cyan-300 bg-clip-text text-transparent">Income</span>
               </h1>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-white/45">
-                Track your level-income transactions, package values and earning history.
-              </p>
+              <p className="mt-1 text-xs text-slate-400 sm:text-sm">Your level-income transaction history</p>
             </div>
-
-            <button
-              type="button"
-              onClick={fetchLevelIncome}
-              disabled={loading}
-              className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-xl border border-amber-200/25 bg-amber-300/[0.09] px-4 py-2.5 text-sm font-semibold text-amber-100 transition hover:border-amber-200/50 hover:bg-amber-300/[0.15] disabled:cursor-not-allowed disabled:opacity-50 sm:self-center"
-            >
-              <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-              Refresh
-            </button>
           </div>
-        </section>
 
-        {/* Summary cards */}
-        <section className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="relative overflow-hidden rounded-2xl border border-amber-200/15 bg-amber-200/[0.045] p-5 backdrop-blur-xl">
-            <div className="absolute -right-5 -top-8 h-24 w-24 rounded-full bg-amber-300/[0.09] blur-2xl" />
-            <div className="relative flex items-center justify-between">
+          <button
+            type="button"
+            onClick={fetchLevelIncome}
+            disabled={loading}
+            className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl border border-violet-300/20 bg-violet-400/[0.09] px-4 py-2 text-xs font-semibold text-violet-100 transition hover:border-cyan-300/35 hover:bg-violet-400/[0.15] disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
+          >
+            <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+            Refresh
+          </button>
+        </div>
+
+        {/* Compact summary */}
+        <section className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl border border-violet-300/15 bg-gradient-to-br from-violet-500/[0.10] to-transparent p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.035)] sm:p-5">
+            <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/40">Total Level Income</p>
-                <p className="mt-2 text-3xl font-semibold tabular-nums text-amber-200">${formatMoney(totalIncome)}</p>
-                <p className="mt-1 text-xs text-white/35">All loaded level-income records</p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Total Level Income</p>
+                <p className="mt-2 text-2xl font-bold tabular-nums text-violet-200 sm:text-3xl">${formatMoney(totalIncome)}</p>
+                <p className="mt-1 text-[11px] text-slate-500">All loaded records</p>
               </div>
-              <div className="grid h-12 w-12 place-items-center rounded-2xl border border-amber-200/15 bg-amber-200/[0.08] text-amber-200">
-                <DollarSign size={23} />
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-violet-300/15 bg-violet-300/[0.08] text-violet-200">
+                <DollarSign size={20} />
               </div>
             </div>
           </div>
 
-          <div className="relative overflow-hidden rounded-2xl border border-emerald-300/15 bg-emerald-300/[0.035] p-5 backdrop-blur-xl">
-            <div className="relative flex items-center justify-between">
+          <div className="rounded-2xl border border-cyan-300/15 bg-gradient-to-br from-cyan-400/[0.08] to-transparent p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.035)] sm:p-5">
+            <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/40">Transactions</p>
-                <p className="mt-2 text-3xl font-semibold tabular-nums text-white">{transactions.length}</p>
-                <p className="mt-1 text-xs text-white/35">Level-income entries</p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Transactions</p>
+                <p className="mt-2 text-2xl font-bold tabular-nums text-cyan-200 sm:text-3xl">{transactions.length}</p>
+                <p className="mt-1 text-[11px] text-slate-500">Level-income entries</p>
               </div>
-              <div className="grid h-12 w-12 place-items-center rounded-2xl border border-emerald-300/15 bg-emerald-300/[0.08] text-emerald-300">
-                <ReceiptText size={23} />
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-cyan-300/15 bg-cyan-300/[0.08] text-cyan-200">
+                <ReceiptText size={20} />
               </div>
             </div>
           </div>
 
-          <div className="relative overflow-hidden rounded-2xl border border-orange-300/15 bg-orange-300/[0.035] p-5 backdrop-blur-xl">
-            <div className="relative flex items-center justify-between">
+          <div className="rounded-2xl border border-white/[0.10] bg-white/[0.035] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.035)] sm:p-5">
+            <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/40">Matching Records</p>
-                <p className="mt-2 text-3xl font-semibold tabular-nums text-orange-200">{filtered.length}</p>
-                <p className="mt-1 text-xs text-white/35">Based on current search</p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Matching Records</p>
+                <p className="mt-2 text-2xl font-bold tabular-nums text-white sm:text-3xl">{filtered.length}</p>
+                <p className="mt-1 text-[11px] text-slate-500">Current search results</p>
               </div>
-              <div className="grid h-12 w-12 place-items-center rounded-2xl border border-orange-300/15 bg-orange-300/[0.08] text-orange-200">
-                <TrendingUp size={23} />
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[0.05] text-cyan-200">
+                <Search size={19} />
               </div>
             </div>
           </div>
         </section>
 
-        {/* Transactions panel */}
-        <section className="overflow-hidden rounded-[26px] border border-white/10 bg-white/[0.04] shadow-[0_20px_70px_rgba(0,0,0,0.3)] backdrop-blur-2xl">
-          <div className="flex flex-col gap-4 border-b border-white/[0.08] p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+        {/* Transaction history */}
+        <section className="overflow-hidden rounded-2xl border border-white/[0.10] bg-[#0d1422]/90 shadow-[0_18px_55px_rgba(0,0,0,0.24)]">
+          <div className="flex flex-col gap-3 border-b border-white/[0.08] p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-white">Level Income Transactions</h2>
-              <p className="mt-1 text-xs text-white/40">Search and review your level-income history</p>
+              <h2 className="text-base font-bold text-white sm:text-lg">Level Income Transactions</h2>
+              <p className="mt-1 text-xs text-slate-400">Search and review your level-income history</p>
             </div>
 
-            <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
-              <label className="flex items-center gap-2 text-xs text-white/45">
+            <div className="flex w-full flex-col gap-2 sm:flex-row lg:w-auto">
+              <label className="flex items-center gap-2 text-xs text-slate-400">
                 <span className="whitespace-nowrap">Show</span>
                 <select
                   value={entriesPerPage}
                   onChange={(e) => setEntriesPerPage(Number(e.target.value))}
-                  className="rounded-xl border border-white/10 bg-[#151515] px-3 py-2.5 text-sm text-white outline-none transition focus:border-amber-300/50"
+                  className="min-h-10 rounded-xl border border-white/10 bg-[#111b2b] px-3 py-2 text-sm text-white outline-none transition focus:border-violet-300/50"
                 >
                   <option value={10}>10</option>
                   <option value={25}>25</option>
@@ -240,20 +231,20 @@ const LevelIncome = () => {
               </label>
 
               <div className="relative w-full sm:w-72">
-                <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" />
+                <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search User ID or details..."
-                  className="w-full rounded-xl border border-white/10 bg-black/30 py-2.5 pl-10 pr-4 text-sm text-white outline-none placeholder:text-white/25 transition focus:border-amber-300/50 focus:bg-black/40"
+                  className="min-h-10 w-full rounded-xl border border-white/10 bg-[#111b2b] py-2.5 pl-10 pr-4 text-sm text-white outline-none placeholder:text-slate-500 transition focus:border-cyan-300/45"
                 />
               </div>
             </div>
           </div>
 
           {error && (
-            <div className="mx-4 mt-4 rounded-xl border border-red-400/20 bg-red-400/[0.07] px-4 py-3 text-sm text-red-200 sm:mx-6">
+            <div className="mx-4 mt-4 rounded-xl border border-rose-400/20 bg-rose-400/[0.07] px-4 py-3 text-sm text-rose-200 sm:mx-5">
               {error}
             </div>
           )}
@@ -262,7 +253,7 @@ const LevelIncome = () => {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[820px] border-collapse text-left">
               <thead>
-                <tr className="bg-white/[0.025] text-[10px] uppercase tracking-[0.18em] text-amber-100/55">
+                <tr className="border-b border-white/[0.08] bg-white/[0.025] text-[10px] uppercase tracking-[0.16em] text-cyan-100/65">
                   <th className="px-5 py-4 text-center font-semibold">Sr.</th>
                   <th className="px-5 py-4 font-semibold">Date</th>
                   <th className="px-5 py-4 font-semibold">From User</th>
@@ -274,14 +265,14 @@ const LevelIncome = () => {
               <tbody className="divide-y divide-white/[0.06] text-sm">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="px-5 py-14 text-center text-sm text-amber-100/65">
-                      <span className="mx-auto mb-3 block h-6 w-6 animate-spin rounded-full border-2 border-amber-200/20 border-t-amber-200" />
+                    <td colSpan={6} className="px-5 py-14 text-center text-sm text-cyan-100/65">
+                      <span className="mx-auto mb-3 block h-6 w-6 animate-spin rounded-full border-2 border-cyan-200/20 border-t-cyan-200" />
                       Loading level-income records...
                     </td>
                   </tr>
                 ) : paginated.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-5 py-14 text-center text-sm text-white/35">
+                    <td colSpan={6} className="px-5 py-14 text-center text-sm text-slate-400">
                       No Level Income Records Found
                     </td>
                   </tr>
@@ -290,29 +281,29 @@ const LevelIncome = () => {
                     const packageAmount = getPackageAmount(txn);
                     const cleanDescription = getCleanDescription(txn);
                     return (
-                      <tr key={txn._id || idx} className="transition hover:bg-white/[0.035]">
-                        <td className="px-5 py-4 text-center text-white/35">{indexOfFirst + idx + 1}</td>
-                        <td className="whitespace-nowrap px-5 py-4 text-white/55">
+                      <tr key={txn._id || idx} className="transition hover:bg-violet-300/[0.035]">
+                        <td className="px-5 py-4 text-center text-slate-500">{indexOfFirst + idx + 1}</td>
+                        <td className="whitespace-nowrap px-5 py-4 text-slate-300">
                           <span className="inline-flex items-center gap-2">
-                            <CalendarDays size={14} className="text-white/30" />
+                            <CalendarDays size={14} className="text-slate-500" />
                             {formatDate(txn.createdAt)}
                           </span>
                         </td>
-                        <td className="px-5 py-4 font-semibold text-white/85">
+                        <td className="px-5 py-4 font-semibold text-white/90">
                           <span className="inline-flex items-center gap-2">
-                            <UserCircle size={17} className="text-amber-200" />
+                            <UserCircle size={17} className="text-violet-300" />
                             {txn.fromUserId || "N/A"}
                           </span>
                         </td>
                         <td className="px-5 py-4 text-center">
-                          <span className="inline-flex rounded-full border border-amber-200/20 bg-amber-200/[0.08] px-3 py-1 text-xs font-semibold text-amber-100">
+                          <span className="inline-flex rounded-lg border border-violet-300/20 bg-violet-300/[0.08] px-3 py-1 text-xs font-semibold text-violet-100">
                             ${formatMoney(packageAmount)}
                           </span>
                         </td>
                         <td className="px-5 py-4 text-center font-bold text-emerald-300">
                           + ${formatMoney(txn.amount)}
                         </td>
-                        <td className="max-w-[240px] px-5 py-4 text-xs text-white/45">
+                        <td className="max-w-[240px] px-5 py-4 text-xs text-slate-400">
                           <span className="block truncate" title={cleanDescription}>{cleanDescription}</span>
                         </td>
                       </tr>
@@ -326,44 +317,44 @@ const LevelIncome = () => {
           {/* Mobile cards */}
           <div className="space-y-3 p-3 md:hidden">
             {loading ? (
-              <div className="py-12 text-center text-sm text-amber-100/65">
-                <span className="mx-auto mb-3 block h-6 w-6 animate-spin rounded-full border-2 border-amber-200/20 border-t-amber-200" />
+              <div className="py-12 text-center text-sm text-cyan-100/65">
+                <span className="mx-auto mb-3 block h-6 w-6 animate-spin rounded-full border-2 border-cyan-200/20 border-t-cyan-200" />
                 Loading level-income records...
               </div>
             ) : paginated.length === 0 ? (
-              <div className="py-12 text-center text-sm text-white/35">No Level Income Records Found</div>
+              <div className="py-12 text-center text-sm text-slate-400">No Level Income Records Found</div>
             ) : (
               paginated.map((txn, idx) => {
                 const packageAmount = getPackageAmount(txn);
                 const cleanDescription = getCleanDescription(txn);
                 return (
-                  <article key={txn._id || idx} className="rounded-2xl border border-white/[0.09] bg-black/20 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.035)]">
+                  <article key={txn._id || idx} className="rounded-xl border border-white/[0.09] bg-[#111b2b] p-4 transition hover:border-violet-300/20">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-[10px] uppercase tracking-[0.16em] text-white/35">From User</p>
-                        <p className="mt-1 flex items-center gap-2 truncate font-semibold text-amber-100">
-                          <UserCircle size={16} />
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">From User</p>
+                        <p className="mt-1 flex items-center gap-2 truncate font-semibold text-violet-100">
+                          <UserCircle size={16} className="shrink-0" />
                           {txn.fromUserId || "N/A"}
                         </p>
                       </div>
-                      <span className="shrink-0 rounded-full border border-emerald-300/20 bg-emerald-300/[0.08] px-3 py-1 text-xs font-bold text-emerald-300">
+                      <span className="shrink-0 rounded-lg border border-emerald-300/20 bg-emerald-300/[0.08] px-3 py-1 text-xs font-bold text-emerald-300">
                         + ${formatMoney(txn.amount)}
                       </span>
                     </div>
                     <div className="my-4 h-px bg-white/[0.07]" />
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <p className="text-[10px] uppercase tracking-[0.14em] text-white/35">Package</p>
-                        <p className="mt-1 text-sm font-semibold text-amber-100">${formatMoney(packageAmount)}</p>
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Package</p>
+                        <p className="mt-1 text-sm font-semibold text-violet-100">${formatMoney(packageAmount)}</p>
                       </div>
                       <div>
-                        <p className="text-[10px] uppercase tracking-[0.14em] text-white/35">Date</p>
-                        <p className="mt-1 text-sm text-white/65">{formatDate(txn.createdAt)}</p>
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Date</p>
+                        <p className="mt-1 text-sm text-slate-300">{formatDate(txn.createdAt)}</p>
                       </div>
                     </div>
                     <div className="mt-4">
-                      <p className="text-[10px] uppercase tracking-[0.14em] text-white/35">Description</p>
-                      <p className="mt-1 break-words text-sm text-white/60">{cleanDescription}</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Description</p>
+                      <p className="mt-1 break-words text-sm text-slate-300">{cleanDescription}</p>
                     </div>
                   </article>
                 );
@@ -373,11 +364,11 @@ const LevelIncome = () => {
 
           {/* Pagination */}
           {!loading && filtered.length > 0 && (
-            <div className="flex flex-col gap-4 border-t border-white/[0.08] px-4 py-4 sm:px-6 md:flex-row md:items-center md:justify-between">
-              <p className="text-xs text-white/40">
-                Showing <span className="font-semibold text-white/80">{indexOfFirst + 1}</span>
-                {" "}to <span className="font-semibold text-white/80">{indexOfLast}</span>
-                {" "}of <span className="font-semibold text-white/80">{filtered.length}</span> entries
+            <div className="flex flex-col gap-4 border-t border-white/[0.08] px-4 py-4 sm:px-5 md:flex-row md:items-center md:justify-between">
+              <p className="text-xs text-slate-400">
+                Showing <span className="font-semibold text-white">{indexOfFirst + 1}</span>
+                {" "}to <span className="font-semibold text-white">{indexOfLast}</span>
+                {" "}of <span className="font-semibold text-white">{filtered.length}</span> entries
               </p>
 
               <div className="flex flex-wrap items-center gap-1.5">
@@ -385,7 +376,7 @@ const LevelIncome = () => {
                   type="button"
                   onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
                   disabled={safePage === 1}
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 text-xs font-medium text-white/65 transition hover:border-amber-200/30 hover:text-amber-100 disabled:cursor-not-allowed disabled:opacity-25"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-violet-300/35 hover:text-violet-100 disabled:cursor-not-allowed disabled:opacity-25"
                 >
                   <ChevronLeft size={14} /> Previous
                 </button>
@@ -396,7 +387,7 @@ const LevelIncome = () => {
                     key={page}
                     onClick={() => setCurrentPage(page)}
                     aria-current={safePage === page ? "page" : undefined}
-                    className={`h-9 min-w-9 rounded-lg border px-3 text-xs font-semibold transition ${safePage === page ? "border-amber-200/40 bg-amber-200/[0.13] text-amber-100 shadow-[0_0_18px_rgba(251,191,36,0.08)]" : "border-white/10 text-white/50 hover:border-white/20 hover:text-white"}`}
+                    className={`h-9 min-w-9 rounded-lg border px-3 text-xs font-semibold transition ${safePage === page ? "border-violet-300/40 bg-violet-300/[0.14] text-violet-100 shadow-[0_0_18px_rgba(139,92,246,0.10)]" : "border-white/10 text-slate-400 hover:border-cyan-300/25 hover:text-white"}`}
                   >
                     {page}
                   </button>
@@ -406,7 +397,7 @@ const LevelIncome = () => {
                   type="button"
                   onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
                   disabled={safePage === totalPages}
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 text-xs font-medium text-white/65 transition hover:border-amber-200/30 hover:text-amber-100 disabled:cursor-not-allowed disabled:opacity-25"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-violet-300/35 hover:text-violet-100 disabled:cursor-not-allowed disabled:opacity-25"
                 >
                   Next <ChevronRight size={14} />
                 </button>
@@ -414,12 +405,8 @@ const LevelIncome = () => {
             </div>
           )}
         </section>
-
-        <p className="mt-5 text-center text-[10px] tracking-wide text-white/20">
-          LEVEL INCOME • TRANSACTION HISTORY
-        </p>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 };
 
