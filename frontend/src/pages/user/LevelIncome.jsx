@@ -139,31 +139,6 @@ const LevelIncome = () => {
       <div className="pointer-events-none absolute -right-24 top-1/3 h-96 w-96 rounded-full bg-cyan-400/[0.07] blur-[130px]" />
 
       <div className="relative mx-auto max-w-7xl">
-        {/* Compact page heading — intentionally no hero section. */}
-        <div className="mb-5 flex flex-col gap-3 border-b border-white/[0.08] pb-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-violet-300/20 bg-violet-400/[0.10] text-violet-200 shadow-[0_0_24px_rgba(139,92,246,0.12)]">
-              <Users size={21} />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
-                Level <span className="bg-gradient-to-r from-violet-300 to-cyan-300 bg-clip-text text-transparent">Income</span>
-              </h1>
-              <p className="mt-1 text-xs text-slate-400 sm:text-sm">Your level-income transaction history</p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={fetchLevelIncome}
-            disabled={loading}
-            className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl border border-violet-300/20 bg-violet-400/[0.09] px-4 py-2 text-xs font-semibold text-violet-100 transition hover:border-cyan-300/35 hover:bg-violet-400/[0.15] disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
-          >
-            <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
-            Refresh
-          </button>
-        </div>
-
         {/* Compact summary */}
         <section className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="rounded-2xl border border-violet-300/15 bg-gradient-to-br from-violet-500/[0.10] to-transparent p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.035)] sm:p-5">
@@ -215,6 +190,15 @@ const LevelIncome = () => {
             </div>
 
             <div className="flex w-full flex-col gap-2 sm:flex-row lg:w-auto">
+              <button
+                type="button"
+                onClick={fetchLevelIncome}
+                disabled={loading}
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-violet-300/20 bg-violet-400/[0.09] px-4 py-2 text-xs font-semibold text-violet-100 transition hover:border-cyan-300/35 hover:bg-violet-400/[0.15] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+                Refresh
+              </button>
               <label className="flex items-center gap-2 text-xs text-slate-400">
                 <span className="whitespace-nowrap">Show</span>
                 <select
@@ -250,7 +234,7 @@ const LevelIncome = () => {
           )}
 
           {/* Desktop table */}
-          <div className="hidden overflow-x-auto md:block">
+          <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-white/[0.08] bg-white/[0.025] text-[10px] uppercase tracking-[0.16em] text-cyan-100/65">
@@ -312,54 +296,6 @@ const LevelIncome = () => {
                 )}
               </tbody>
             </table>
-          </div>
-
-          {/* Mobile cards */}
-          <div className="space-y-3 p-3 md:hidden">
-            {loading ? (
-              <div className="py-12 text-center text-sm text-cyan-100/65">
-                <span className="mx-auto mb-3 block h-6 w-6 animate-spin rounded-full border-2 border-cyan-200/20 border-t-cyan-200" />
-                Loading level-income records...
-              </div>
-            ) : paginated.length === 0 ? (
-              <div className="py-12 text-center text-sm text-slate-400">No Level Income Records Found</div>
-            ) : (
-              paginated.map((txn, idx) => {
-                const packageAmount = getPackageAmount(txn);
-                const cleanDescription = getCleanDescription(txn);
-                return (
-                  <article key={txn._id || idx} className="rounded-xl border border-white/[0.09] bg-[#111b2b] p-4 transition hover:border-violet-300/20">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">From User</p>
-                        <p className="mt-1 flex items-center gap-2 truncate font-semibold text-violet-100">
-                          <UserCircle size={16} className="shrink-0" />
-                          {txn.fromUserId || "N/A"}
-                        </p>
-                      </div>
-                      <span className="shrink-0 rounded-lg border border-emerald-300/20 bg-emerald-300/[0.08] px-3 py-1 text-xs font-bold text-emerald-300">
-                        + ${formatMoney(txn.amount)}
-                      </span>
-                    </div>
-                    <div className="my-4 h-px bg-white/[0.07]" />
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Package</p>
-                        <p className="mt-1 text-sm font-semibold text-violet-100">${formatMoney(packageAmount)}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Date</p>
-                        <p className="mt-1 text-sm text-slate-300">{formatDate(txn.createdAt)}</p>
-                      </div>
-                    </div>
-                    <div className="mt-4">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Description</p>
-                      <p className="mt-1 break-words text-sm text-slate-300">{cleanDescription}</p>
-                    </div>
-                  </article>
-                );
-              })
-            )}
           </div>
 
           {/* Pagination */}

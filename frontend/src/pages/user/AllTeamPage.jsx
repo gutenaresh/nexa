@@ -198,22 +198,7 @@ const AllTeamPage = () => {
 
       <div className="relative mx-auto max-w-[1450px]">
         {/* Compact summary: the old hero/intro section has been removed. */}
-        <section className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <StatCard
-            icon={Users}
-            label="Total team members"
-            value={stats.totalTeam.toLocaleString("en-IN")}
-            detail="Members across all levels"
-            tone="violet"
-          />
-          <StatCard
-            icon={UserRoundCheck}
-            label="Active members"
-            value={stats.activeTeam.toLocaleString("en-IN")}
-            detail="Members with a top-up amount"
-            tone="cyan"
-          />
-        </section>
+     
 
         <section className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0e1725]/95 shadow-[0_22px_65px_rgba(0,0,0,0.32)] backdrop-blur-xl">
           <div className="border-b border-white/[0.07] p-4 sm:p-5">
@@ -310,7 +295,7 @@ const AllTeamPage = () => {
           )}
 
           {/* Desktop table */}
-          <div className="hidden overflow-x-auto lg:block">
+          <div className="overflow-x-auto">
             <table className="w-full min-w-[780px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-white/[0.07] bg-white/[0.025]">
@@ -396,76 +381,6 @@ const AllTeamPage = () => {
                 )}
               </tbody>
             </table>
-          </div>
-
-          {/* Mobile and tablet member cards */}
-          <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 sm:p-4 lg:hidden">
-            {isLoading ? (
-              <div className="col-span-full py-14 text-center text-xs text-cyan-100/70">
-                <span className="mx-auto mb-3 block h-7 w-7 animate-spin rounded-full border-2 border-cyan-200/20 border-t-cyan-200" />
-                Loading your team...
-              </div>
-            ) : currentItems.length === 0 ? (
-              <div className="col-span-full rounded-xl border border-white/[0.07] bg-black/10 px-4 py-12 text-center">
-                <Users size={27} className="mx-auto mb-3 text-slate-600" />
-                <p className="text-sm font-medium text-slate-300">
-                  No team members found
-                </p>
-                <p className="mt-1 text-[10px] text-slate-500">
-                  Try another search term.
-                </p>
-              </div>
-            ) : (
-              currentItems.map((member, index) => (
-                <article
-                  key={member._id || member.userId || index}
-                  className="relative overflow-hidden rounded-xl border border-white/[0.08] bg-[#111c2b] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.035)]"
-                >
-                  <div className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full border border-cyan-300/[0.07]" />
-                  <div className="relative flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-300/20 bg-violet-300/[0.09] text-violet-100">
-                        <CircleUserRound size={19} />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-white">
-                          {member.name || "Unnamed member"}
-                        </p>
-                        <p className="mt-1 truncate font-mono text-[10px] text-cyan-100/65">
-                          {member.userId || "—"}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="shrink-0 rounded-lg border border-violet-300/20 bg-violet-300/[0.08] px-2 py-1 text-[9px] font-bold text-violet-100">
-                      L-{member.level}
-                    </span>
-                  </div>
-                  <div className="relative mt-4 grid grid-cols-2 gap-3 border-t border-white/[0.07] pt-3">
-                    <div>
-                      <p className="text-[8px] font-bold uppercase tracking-[0.15em] text-slate-500">
-                        Joining date
-                      </p>
-                      <p className="mt-1.5 flex items-center gap-1.5 text-[10px] text-slate-300">
-                        <CalendarDays size={12} className="text-cyan-300/70" />
-                        {formatDate(member.createdAt)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[8px] font-bold uppercase tracking-[0.15em] text-slate-500">
-                        Country
-                      </p>
-                      <p className="mt-1.5 flex items-center gap-1.5 truncate text-[10px] text-slate-300">
-                        <Globe2 size={12} className="text-cyan-300/70" />
-                        {member.country || "—"}
-                      </p>
-                    </div>
-                  </div>
-                  <p className="absolute bottom-3 right-4 text-[8px] tabular-nums text-slate-600">
-                    #{indexOfFirst + index + 1}
-                  </p>
-                </article>
-              ))
-            )}
           </div>
 
           {/* Pagination */}

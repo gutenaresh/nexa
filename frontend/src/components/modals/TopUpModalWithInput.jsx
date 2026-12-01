@@ -759,26 +759,10 @@ const TopUpModalWithInput = ({ onClose, onSuccess, mode = "modal" }) => {
                   </div>
                 </div>
 
-                <p className="mt-3 border-t border-white/[0.07] pt-3 text-[11px] leading-relaxed text-slate-400">
-                  All three income types switch on from your first package. The $31 Starter Package opens the applicable levels for this package.
-                </p>
+             
               </section>
 
-              {/* GOOD TO KNOW */}
-              <section className="rounded-[20px] border border-white/[0.08] bg-[#171a29] px-4 py-3">
-                <h3 className="mb-2 text-sm font-extrabold text-[#f0efff]">Good to know</h3>
-                {[
-                  ["Min deposit", "$10"],
-                  ["Min withdrawal", "$2"],
-                  ["Withdrawal fee", "10%"],
-                  ["Network", "BEP-20"],
-                ].map(([label, value]) => (
-                  <div key={label} className="flex items-center justify-between gap-3 border-b border-white/[0.06] py-2 last:border-b-0">
-                    <span className="text-xs text-slate-400">{label}</span>
-                    <span className="text-xs font-bold text-slate-100">{value}</span>
-                  </div>
-                ))}
-              </section>
+            
 
             </form>
 

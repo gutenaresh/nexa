@@ -3,6 +3,14 @@
 module.exports = function sanitizeUser(user) {
   if (!user) return null;
 
+  console.log("========== SANITIZE USER DEBUG ==========");
+console.log("USER ID:", user.userId);
+console.log("DB directIncome:", user.directIncome);
+console.log("DB totalDirectIncome:", user.totalDirectIncome);
+console.log("DB totalLevelIncome:", user.totalLevelIncome);
+console.log("SANITIZED totalDirectIncome:", Number(user.totalDirectIncome) || 0);
+console.log("=========================================");
+
   // 🔥 YEH NAYA LOGIC HAI: Sabhi 'total' incomes ko jod kar Total Earning nikalna
   const totalEarnings = (Number(user.totalDirectIncome) || 0) + 
                         (Number(user.totalLevelIncome) || 0) + 
@@ -12,6 +20,12 @@ module.exports = function sanitizeUser(user) {
                         (Number(user.totalFastTrackIncome) || 0) + // Isko wapas add kar diya
                         (Number(user.poolIncome) || 0);
                         
+                        console.log("FINAL SANITIZE RESPONSE:", {
+  userId: user.userId,
+  directIncome: user.directIncome,
+  totalDirectIncome: user.totalDirectIncome,
+  totalEarnings
+});
 
   return {
     userId: user.userId,

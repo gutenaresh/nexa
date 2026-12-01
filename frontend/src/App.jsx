@@ -48,6 +48,8 @@ import Notifications from "./pages/user/Notifications.jsx";
 import UserLayout from "./components/layout/UserLayout.jsx";
 import TopUpModalWithInput from "./components/modals/TopUpModalWithInput.jsx";
 import WithdrawalModal from "./components/modals/WithdrawalModal.jsx";
+import CreditToWalletModal from "./components/modals/CreditToWalletModal.jsx";
+import WalletTransferModal from "./components/modals/WalletTransferModal.jsx";
 import RoiIncome from "./pages/user/RoiIncome";
 import GlobalInvestment from "./pages/user/GlobalInvestment.jsx";
 import GlobalTeam from "./pages/user/GlobalTeam";
@@ -218,6 +220,48 @@ function WithdrawalCenterPage() {
   );
 }
 
+function CreditCenterPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const returnTo =
+    typeof location.state?.from === "string" && location.state.from
+      ? location.state.from
+      : "/dashboard";
+
+  return (
+    <RequireUserAuth>
+      <UserLayout>
+        <CreditToWalletModal
+          mode="page"
+          onClose={() => navigate(returnTo, { replace: true })}
+        />
+      </UserLayout>
+    </RequireUserAuth>
+  );
+}
+
+function TransferCenterPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const returnTo =
+    typeof location.state?.from === "string" && location.state.from
+      ? location.state.from
+      : "/dashboard";
+
+  return (
+    <RequireUserAuth>
+      <UserLayout>
+        <WalletTransferModal
+          mode="page"
+          onClose={() => navigate(returnTo, { replace: true })}
+        />
+      </UserLayout>
+    </RequireUserAuth>
+  );
+}
+
 function AppContent() {
   const location = useLocation();
   const [maintenance, setMaintenance] = useState(false);
@@ -287,7 +331,7 @@ function AppContent() {
                 <Route path="level-income" element={<LevelIncomePage />} />
                 <Route path="wallet-summary" element={<WalletSummaryPage />} />
                 <Route path="user-fund-overview" element={<UserFundOverview />} />
-                <Route path="credit-to-wallet" element={<CreditToWalletPage />} />
+                {/* <Route path="credit-to-wallet" element={<CreditToWalletPage />} /> */}
                 <Route path="blocked-users" element={<BlockedUsers />} />
                 <Route path="transactions" element={<AdminTransactions />} />
                 <Route path="user-level-report" element={<UserLevelReport />} />
@@ -330,15 +374,28 @@ function AppContent() {
                 element={<WithdrawalCenterPage />}
               />
               <Route
-  path="/global-investment"
-  element={
-    <RequireUserAuth>
-      <UserLayout>
-        <GlobalInvestment />
-      </UserLayout>
-    </RequireUserAuth>
-  }
-/>
+                path="/transfer-center"
+                element={<TransferCenterPage />}
+              />
+              <Route
+                path="/credit-center"
+                element={<CreditCenterPage />}
+              />
+              {/* Alias used by the dashboard Credit to Wallet quick action. */}
+              <Route
+                path="/credit-to-wallet"
+                element={<CreditCenterPage />}
+              />
+              <Route
+                path="/global-investment"
+                element={
+                  <RequireUserAuth>
+                    <UserLayout>
+                      <GlobalInvestment />
+                    </UserLayout>
+                  </RequireUserAuth>
+                }
+              />
               <Route path="/profile" element={<RequireUserAuth><UserLayout><UserProfile /></UserLayout></RequireUserAuth>} />
               <Route path="/faq" element={<RequireUserAuth><UserLayout><FAQPage /></UserLayout></RequireUserAuth>} />
               <Route path="/withdrawals" element={<RequireUserAuth><UserLayout><UserWithdrawalHistory /></UserLayout></RequireUserAuth>} />
@@ -361,7 +418,7 @@ function AppContent() {
               <Route path="/support" element={<RequireUserAuth><UserLayout><Support /></UserLayout></RequireUserAuth>} />
               <Route path="/transaction-details" element={<RequireUserAuth><UserLayout><TransactionDetails /></UserLayout></RequireUserAuth>} />
               <Route path="/downline-business" element={<RequireUserAuth><UserLayout><DownlineBusiness /></UserLayout></RequireUserAuth>} />
-              <Route path="/credit-to-wallet" element={<RequireUserAuth><UserLayout><CreditToWallet /></UserLayout></RequireUserAuth>} />
+              {/* <Route path="/credit-to-wallet" element={<RequireUserAuth><UserLayout><CreditToWallet /></UserLayout></RequireUserAuth>} /> */}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           )}

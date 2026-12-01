@@ -1478,11 +1478,9 @@ router.get('/roi-income', authMiddleware, async (req, res) => {
 
 
 
-// 📋 Get all users (Admin ke liye)
+ 
 
-
-router.get('/all', getAllUsers);
-
+ 
 // 👤 Get Sponsor Name (Register page par verification ke liye)
 router.get('/sponsor/:id', getSponsorName);
 
@@ -1640,11 +1638,7 @@ router.get('/system-settings', async (req, res) => {
     }
 });
 
-// 2. Dynamic route ko neeche rakhein
-// Express yahan tabhi aayega agar path 'system-settings' nahi hoga
-router.get('/:userId', getUserById); 
-
-
+ 
 
 
 

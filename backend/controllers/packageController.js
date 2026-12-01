@@ -25,7 +25,7 @@ const {
 const VALID_PACKAGES = [31];
 
 const DIRECT_PERCENT = 10;
-const LEADER_PERCENT = 5;
+const LEADER_PERCENT = 10;
 
 // Level 1 = 4%
 // Level 2-4 = 2%

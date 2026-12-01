@@ -5,16 +5,11 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   ArrowLeftRight,
-  Wallet,
-  Coins,
   Search,
-  CalendarDays,
   ChevronLeft,
   ChevronRight,
   Filter,
   ReceiptText,
-  TrendingDown,
-  TrendingUp,
   X,
 } from "lucide-react";
 
@@ -90,32 +85,6 @@ const statusStyle = (status) => {
     return "border-amber-300/25 bg-amber-300/10 text-amber-200";
   }
   return "border-rose-400/25 bg-rose-400/10 text-rose-300";
-};
-
-const SummaryCard = ({ icon: Icon, label, value, tone, helper }) => {
-  const tones = {
-    violet: "border-violet-400/20 bg-violet-400/[0.07] text-violet-300",
-    emerald: "border-emerald-400/20 bg-emerald-400/[0.07] text-emerald-300",
-    rose: "border-rose-400/20 bg-rose-400/[0.07] text-rose-300",
-    cyan: "border-cyan-400/20 bg-cyan-400/[0.07] text-cyan-300",
-  };
-
-  return (
-    <div className="min-w-0 rounded-2xl border border-white/[0.08] bg-[#141827]/90 p-3 shadow-[0_12px_30px_rgba(0,0,0,.16)] sm:p-4">
-      <div className="flex items-center gap-2.5">
-        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${tones[tone] || tones.violet}`}>
-          <Icon size={17} />
-        </span>
-        <p className="min-w-0 truncate text-[9px] font-extrabold uppercase tracking-[0.13em] text-slate-400 sm:text-[10px]">
-          {label}
-        </p>
-      </div>
-      <p className={`mt-3 truncate text-[17px] font-black tracking-tight sm:text-xl ${tones[tone]?.split(" ").at(-1) || "text-white"}`}>
-        {value}
-      </p>
-      <p className="mt-1 truncate text-[9px] text-slate-500 sm:text-[10px]">{helper}</p>
-    </div>
-  );
 };
 
 const WalletHistoryPage = () => {
@@ -230,47 +199,7 @@ const WalletHistoryPage = () => {
       <div className="pointer-events-none absolute -left-36 top-[520px] h-[340px] w-[340px] rounded-full bg-cyan-500/[0.07] blur-[110px]" />
 
       <div className="relative mx-auto max-w-[1440px]">
-        {/* PAGE HERO */}
-        <header className="relative mb-5 overflow-hidden rounded-[24px] border border-violet-300/15 bg-gradient-to-br from-[#1e1b38] via-[#151a2c] to-[#101522] p-4 shadow-[0_20px_55px_rgba(0,0,0,.25)] sm:mb-6 sm:rounded-[28px] sm:p-6 lg:p-7">
-          <div className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full border border-violet-200/[0.08]" />
-          <div className="pointer-events-none absolute -right-3 -top-8 h-36 w-36 rounded-full bg-violet-500/[0.12] blur-3xl" />
-          <div className="relative grid gap-5 lg:grid-cols-[1fr_auto] lg:items-end">
-            <div className="min-w-0">
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-violet-300/[0.08] px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.2em] text-violet-200 sm:text-[10px]">
-                <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_10px_rgba(103,232,249,.8)]" />
-                Nexa Global · Wallet Center
-              </div>
-              <h1 className="text-[26px] font-black leading-tight tracking-tight text-white sm:text-4xl lg:text-[42px]">
-                Wallet <span className="bg-gradient-to-r from-violet-300 via-fuchsia-200 to-cyan-300 bg-clip-text text-transparent">Activity</span>
-              </h1>
-             
-              <div className="mt-4 flex flex-wrap items-center gap-2 text-[9px] font-semibold text-slate-500 sm:mt-5 sm:text-[10px]">
-                <span className="rounded-lg border border-white/[0.08] bg-black/20 px-2.5 py-1.5">MEMBER ID: {user?.userId || "—"}</span>
-                <span className="rounded-lg border border-white/[0.08] bg-black/20 px-2.5 py-1.5">TIMEZONE: IST · UTC+5:30</span>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-2 lg:min-w-[350px] lg:grid-cols-1">
-              <div className="rounded-2xl border border-violet-300/20 bg-[#0b1020]/65 p-3 sm:p-4">
-                <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.14em] text-slate-400 sm:text-[10px]">
-                  <Wallet size={14} className="text-violet-300" /> Fund wallet
-                </div>
-                <p className="mt-2 break-all text-[17px] font-black tracking-tight text-white sm:text-2xl">{formatMoney(balances.walletBalance)}</p>
-                <p className="mt-1 text-[9px] text-slate-500">Current available balance</p>
-              </div>
-           
-            </div>
-          </div>
-        </header>
-
-        {/* SUMMARY */}
-        <section className="mb-5 grid grid-cols-2 gap-2.5 sm:mb-7 sm:grid-cols-3 sm:gap-3.5">
-          <SummaryCard icon={TrendingUp} label="Total credits" value={formatMoney(totals.credit)} tone="emerald" helper="Incoming wallet movements" />
-          <SummaryCard icon={TrendingDown} label="Total debits" value={formatMoney(totals.debit)} tone="rose" helper="Outgoing wallet movements" />
-          <div className="col-span-2 sm:col-span-1">
-            <SummaryCard icon={ReceiptText} label="Transactions" value={transactions.length.toLocaleString("en-US")} tone="violet" helper="Total recorded entries" />
-          </div>
-        </section>
 
         {/* ACTIVITY CONTROLS */}
         <section className="mb-4 rounded-2xl border border-white/[0.08] bg-[#121827]/90 p-3 sm:mb-5 sm:p-4">
@@ -346,7 +275,8 @@ const WalletHistoryPage = () => {
               )}
             </div>
           ) : (
-            <div>
+            <div className="overflow-x-auto overscroll-x-contain">
+              <div className="min-w-[760px]">
               {visibleItems.map((tx, index) => {
                 const isCredit = tx._direction === "credit";
                 const isDebit = tx._direction === "debit";
@@ -363,7 +293,7 @@ const WalletHistoryPage = () => {
                 return (
                   <article
                     key={tx._id || `${startIndex}-${index}`}
-                    className="grid gap-3 border-b border-white/[0.06] px-3 py-3.5 transition last:border-b-0 hover:bg-white/[0.025] sm:px-5 sm:py-4 md:grid-cols-[minmax(0,1.35fr)_minmax(0,2fr)_auto_auto] md:items-center md:gap-5"
+                    className="grid grid-cols-[minmax(190px,1.15fr)_minmax(250px,1.8fr)_110px_minmax(145px,auto)] items-center gap-5 border-b border-white/[0.06] px-5 py-4 transition last:border-b-0 hover:bg-white/[0.025]"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${iconTone} sm:h-11 sm:w-11`}>
@@ -375,27 +305,22 @@ const WalletHistoryPage = () => {
                       </div>
                     </div>
 
-                    <div className="min-w-0 pl-[52px] md:pl-0">
+                    <div className="min-w-0">
                       <p className="break-words text-[10px] leading-relaxed text-slate-300 sm:text-xs">{tx.description || "No additional description"}</p>
-                      <p className="mt-1.5 flex items-center gap-1.5 text-[9px] text-slate-500 md:hidden">
-                        <CalendarDays size={11} />
-                        {formatDate(txDate)}{formatTime(txDate) ? ` · ${formatTime(txDate)}` : ""} IST
-                      </p>
                     </div>
 
-                    <div className="pl-[52px] md:pl-0">
+                    <div>
                       <span className={`inline-flex rounded-full border px-2.5 py-1 text-[8px] font-extrabold uppercase tracking-[0.12em] sm:text-[9px] ${statusStyle(tx.status)}`}>
                         {tx.status || "Success"}
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 border-t border-white/[0.05] pt-2 pl-[52px] md:block md:border-0 md:pt-0 md:pl-0 md:text-right">
-                      <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-600 md:hidden">Amount</span>
+                    <div className="text-right">
                       <div>
                         <p className={`text-sm font-black tabular-nums sm:text-base ${amountTone}`}>
                           {sign}{formatMoney(tx.amount)}
                         </p>
-                        <p className="mt-1 hidden text-[10px] text-slate-500 md:block">
+                        <p className="mt-1 text-[10px] text-slate-500">
                           {formatDate(txDate)}{formatTime(txDate) ? ` · ${formatTime(txDate)}` : ""} IST
                         </p>
                       </div>
@@ -403,6 +328,7 @@ const WalletHistoryPage = () => {
                   </article>
                 );
               })}
+              </div>
             </div>
           )}
         </section>

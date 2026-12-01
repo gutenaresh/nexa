@@ -1,11 +1,6 @@
 
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import {
-  Network,
-  Globe
-} from "lucide-react";
-
 import { useAuth } from "../../context/AuthContext";
 
 import TotalEarningBox from "../../components/dashboard/TotalEarningBox";
@@ -36,19 +31,16 @@ const TeamCountCard = ({
   title,
   subtitle,
   count,
-  icon: Icon,
   color,
   loading
 }) => {
   const styles = {
     violet: {
-      icon: "bg-violet-500/10 text-violet-400 border-violet-400/20",
       number: "text-violet-400",
       border: "hover:border-violet-400/30",
       bar: "bg-violet-400/70"
     },
     cyan: {
-      icon: "bg-cyan-500/10 text-cyan-400 border-cyan-400/20",
       number: "text-cyan-400",
       border: "hover:border-cyan-400/30",
       bar: "bg-cyan-400/70"
@@ -59,41 +51,35 @@ const TeamCountCard = ({
 
   return (
     <div
-      className={`min-w-0 rounded-[22px] border border-white/[0.09] bg-gradient-to-br from-[#1b1d2b] via-[#151724] to-[#11131f] p-4 shadow-[0_14px_38px_rgba(0,0,0,.18)] transition ${style.border} sm:p-5`}
+      className={`min-w-0 rounded-[22px] border border-white/[0.09] bg-gradient-to-br from-[#1b1d2b] via-[#151724] to-[#11131f] p-2.5 shadow-[0_14px_38px_rgba(0,0,0,.18)] transition ${style.border} sm:p-5`}
     >
-      <div className="flex items-center gap-3">
-        <span
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] border ${style.icon}`}
-        >
-          <Icon size={23} />
-        </span>
-
+      <div className="flex items-center">
         <div className="min-w-0">
-          <h3 className="truncate text-sm font-bold text-[#e8e7fa] sm:text-base">
+          <h3 className="truncate text-[11px] font-bold leading-tight text-[#e8e7fa] sm:text-base">
             {title}
           </h3>
 
-          <p className="mt-0.5 text-[10px] text-[#969bb3] sm:text-xs">
+          <p className="mt-0.5 text-[9px] leading-tight text-[#969bb3] sm:text-xs">
             {subtitle}
           </p>
         </div>
       </div>
 
-      <div className="mt-4 flex items-end justify-between">
+      <div className="mt-3 flex items-end justify-between sm:mt-4">
         <p
-          className={`text-[30px] font-extrabold leading-none tabular-nums ${style.number}`}
+          className={`text-xl font-extrabold leading-none tabular-nums sm:text-[30px] ${style.number}`}
         >
           {loading
             ? "..."
             : Number(count || 0).toLocaleString("en-US")}
         </p>
 
-        <span className="text-[10px] font-semibold text-[#777d96]">
+        <span className="text-[8px] font-semibold text-[#777d96] sm:text-[10px]">
           MEMBERS
         </span>
       </div>
 
-      <div className="mt-4 h-[6px] overflow-hidden rounded-full bg-white/[0.07]">
+      <div className="mt-3 h-[5px] sm:mt-4 sm:h-[6px] overflow-hidden rounded-full bg-white/[0.07]">
         <div className={`h-full w-full rounded-full ${style.bar}`} />
       </div>
     </div>
@@ -341,39 +327,43 @@ const Dashboard = ({ modalState, setModalState }) => {
       <div className="relative mx-auto max-w-[1440px] space-y-5 sm:space-y-6">
 
         {/* GLOBAL TEAM + MY DOWNLINE */}
-        <section className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+        <section className="grid min-w-0 grid-cols-2 gap-2 sm:gap-4">
 
           <TeamCountCard
             title="Total Global Team"
-            subtitle="All globally placed members"
-            count={globalCount}
-            icon={Globe}
+             count={globalCount}
             color="violet"
             loading={countsLoading}
           />
 
           <TeamCountCard
             title="My Downline Team"
-            subtitle="Members placed after you globally"
-            count={downlineCount}
-            icon={Network}
+             count={downlineCount}
             color="cyan"
             loading={countsLoading}
           />
 
         </section>
 
+        
+
         {/* TOTAL EARNING */}
         <section className="min-w-0">
           <TotalEarningBox user={user} />
         </section>
 
+          {/* REFERRAL LINK */}
+        <section className="min-w-0">
+          <ReferralLink link={referralLink} />
+        </section>
+
         {/* QUICK ACTIONS */}
         <section className="min-w-0">
-          <QuickActions
-            referralLink={referralLink}
-            onDepositClick={handleDepositClick}
-          />
+      <QuickActions
+  referralLink={referralLink}
+  onDepositClick={handleDepositClick}
+  setModalState={setModalState}
+/>
         </section>
 
         {/* DAILY ROI */}
@@ -381,10 +371,7 @@ const Dashboard = ({ modalState, setModalState }) => {
           <DailyROI />
         </section>
 
-        {/* REFERRAL LINK */}
-        <section className="min-w-0">
-          <ReferralLink link={referralLink} />
-        </section>
+      
 
       </div>
     </main>

@@ -391,6 +391,10 @@ const WithdrawalModal = ({ onClose, mode = "modal" }) => {
 
   const { user, token } = useAuth();
 
+  // Leaders are not allowed to submit withdrawal requests.
+  const isLeaderRole =
+    String(user?.role || "").trim().toLowerCase() === "leader";
+
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
 
@@ -691,6 +695,13 @@ const WithdrawalModal = ({ onClose, mode = "modal" }) => {
     e.preventDefault();
 
     if (loading || fetching) return;
+
+    // Extra protection in case the form is submitted with Enter.
+    if (isLeaderRole) {
+      setInlineMessage("Withdrawal is not available for Leader accounts.");
+      setIsError(true);
+      return;
+    }
 
     if (!token) {
       setInlineMessage(
@@ -1404,6 +1415,7 @@ const WithdrawalModal = ({ onClose, mode = "modal" }) => {
               disabled={
                 loading ||
                 fetching ||
+                isLeaderRole ||
                 !walletData.walletAddress ||
                 !transactionPassword.trim()
               }
@@ -1429,6 +1441,11 @@ const WithdrawalModal = ({ onClose, mode = "modal" }) => {
                   />
                   LOADING WALLET...
                 </>
+
+              ) : isLeaderRole ? (
+
+                <>
+                  </>
 
               ) : (
 

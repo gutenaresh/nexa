@@ -13,6 +13,8 @@ import {
   Phone,
   UserRound,
   UserPlus,
+  ShieldCheck,
+  Loader2,
 } from "lucide-react";
 
 const formatDate = (value) => {
@@ -92,6 +94,11 @@ const DirectTeamPage = () => {
   const [entriesPerPage, setEntriesPerPage] = useState(10);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [confirmMember, setConfirmMember] = useState(null);
+  const [activatingMemberId, setActivatingMemberId] = useState("");
+  const [actionMessage, setActionMessage] = useState("");
+  const [actionError, setActionError] = useState("");
+  const isLeader = String(user?.role || "").toLowerCase() === "leader";
 
   const fetchDirectTeam = async () => {
     if (!user?.userId) {
@@ -165,6 +172,33 @@ const DirectTeamPage = () => {
   const getMemberAmount = (member) =>
     Number(member.topUpAmount || 0) + Number(member.autoCompoundAmount || 0);
 
+  const handleLeaderActivation = async () => {
+    if (!isLeader || !confirmMember?.userId || activatingMemberId) return;
+
+    const memberId = String(confirmMember.userId);
+    try {
+      setActivatingMemberId(memberId);
+      setActionMessage("");
+      setActionError("");
+      const response = await api.post("/package/leader-activate-direct", { memberId });
+
+      if (!response.data?.success) {
+        throw new Error(response.data?.message || "Member activation failed.");
+      }
+
+      setConfirmMember(null);
+      setActionMessage(response.data?.message || `Member ${memberId} activated successfully.`);
+      await fetchDirectTeam();
+    } catch (err) {
+      console.error("Leader direct activation error:", err);
+      setActionError(
+        err.response?.data?.message || err.message || "Unable to activate this member. Please try again."
+      );
+    } finally {
+      setActivatingMemberId("");
+    }
+  };
+
   const activeCount = useMemo(
     () => team.filter((member) => isMemberActive(member)).length,
     [team]
@@ -211,51 +245,8 @@ const DirectTeamPage = () => {
 
       <div className="relative mx-auto w-full max-w-7xl">
         {/* Compact heading instead of a large hero panel */}
-        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-violet-300/20 bg-violet-300/[0.09] text-violet-200">
-              <Users size={21} />
-            </span>
-            <div>
-              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-cyan-300/75">Your network</p>
-              <h1 className="mt-0.5 text-xl font-bold tracking-tight text-white sm:text-2xl">Direct Team</h1>
-              <p className="mt-1 text-[11px] text-slate-400">Your personally referred members</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={fetchDirectTeam}
-            disabled={loading}
-            className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl border border-white/10 bg-white/[0.04] px-4 text-xs font-semibold text-slate-200 transition hover:border-cyan-300/25 hover:bg-cyan-300/[0.07] hover:text-cyan-100 disabled:cursor-not-allowed disabled:opacity-50 sm:self-center"
-          >
-            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-            {loading ? "Loading..." : "Refresh"}
-          </button>
-        </div>
-
-        <section className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <SummaryCard
-            icon={Users}
-            label="Total direct team"
-            value={team.length.toLocaleString("en-IN")}
-            detail="All personally referred members"
-            tone="violet"
-          />
-          <SummaryCard
-            icon={UserRoundCheck}
-            label="Active members"
-            value={activeCount.toLocaleString("en-IN")}
-            detail="Members with an active package/top-up"
-            tone="cyan"
-          />
-          <SummaryCard
-            icon={UserRoundX}
-            label="Inactive members"
-            value={inactiveCount.toLocaleString("en-IN")}
-            detail="Members not yet activated"
-            tone="slate"
-          />
-        </section>
+       
+ 
 
         <section className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0e1120]/95 shadow-[0_22px_60px_rgba(0,0,0,.24)]">
           <div className="flex flex-col gap-3 border-b border-white/[0.07] p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
@@ -306,6 +297,16 @@ const DirectTeamPage = () => {
             </span>
           </div>
 
+          {(actionMessage || actionError) && (
+            <div className={`mx-4 mt-4 rounded-xl border px-4 py-3 text-xs sm:mx-5 ${
+              actionError
+                ? "border-rose-300/15 bg-rose-400/[0.07] text-rose-200"
+                : "border-emerald-300/15 bg-emerald-400/[0.07] text-emerald-200"
+            }`}>
+              {actionError || actionMessage}
+            </div>
+          )}
+
           {error && (
             <div className="m-4 rounded-xl border border-rose-300/15 bg-rose-400/[0.07] px-4 py-3 text-xs text-rose-200 sm:m-5">
               {error}
@@ -313,7 +314,7 @@ const DirectTeamPage = () => {
           )}
 
           {/* Desktop table */}
-          <div className="hidden overflow-x-auto md:block">
+          <div className="overflow-x-auto">
             <table className="w-full min-w-[850px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-white/[0.07] bg-white/[0.025] text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">
@@ -324,19 +325,20 @@ const DirectTeamPage = () => {
                   <th className="px-5 py-4">Amount</th>
                   <th className="px-5 py-4">Status</th>
                   <th className="px-5 py-4">Activation date</th>
+                  {isLeader && <th className="px-5 py-4">Action</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.055]">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="px-5 py-16 text-center">
+                    <td colSpan={isLeader ? 8 : 7} className="px-5 py-16 text-center">
                       <span className="mx-auto mb-3 block h-7 w-7 animate-spin rounded-full border-2 border-violet-300/20 border-t-cyan-300" />
                       <span className="text-xs text-slate-400">Loading direct team...</span>
                     </td>
                   </tr>
                 ) : currentItems.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-5 py-16 text-center">
+                    <td colSpan={isLeader ? 8 : 7} className="px-5 py-16 text-center">
                       <Users size={24} className="mx-auto mb-3 text-slate-600" />
                       <p className="text-sm font-semibold text-slate-300">No matching members found</p>
                       <p className="mt-1 text-xs text-slate-500">Try another search term.</p>
@@ -369,72 +371,31 @@ const DirectTeamPage = () => {
                       </td>
                       <td className="px-5 py-4"><StatusBadge active={active} /></td>
                       <td className="px-5 py-4 text-xs text-slate-400">{active ? formatDate(member.createdAt) : "—"}</td>
+                      {isLeader && (
+                        <td className="px-5 py-4">
+                          {!active ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActionMessage("");
+                                setActionError("");
+                                setConfirmMember(member);
+                              }}
+                              disabled={Boolean(activatingMemberId)}
+                              className="inline-flex items-center gap-2 rounded-lg border border-cyan-300/25 bg-cyan-300/[0.09] px-3 py-2 text-[10px] font-bold text-cyan-200 transition hover:border-cyan-200/50 hover:bg-cyan-300/[0.16] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <ShieldCheck size={13} /> Activate
+                            </button>
+                          ) : (
+                            <span className="text-[10px] font-semibold text-emerald-300">Already activated</span>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-          </div>
-
-          {/* Mobile member cards */}
-          <div className="grid grid-cols-1 gap-3 p-3 md:hidden sm:grid-cols-2 sm:p-4">
-            {loading ? (
-              <div className="col-span-full py-14 text-center">
-                <span className="mx-auto mb-3 block h-7 w-7 animate-spin rounded-full border-2 border-violet-300/20 border-t-cyan-300" />
-                <span className="text-xs text-slate-400">Loading direct team...</span>
-              </div>
-            ) : currentItems.length === 0 ? (
-              <div className="col-span-full rounded-xl border border-white/[0.06] bg-black/10 px-4 py-12 text-center">
-                <Users size={24} className="mx-auto mb-3 text-slate-600" />
-                <p className="text-sm font-semibold text-slate-300">No matching members found</p>
-                <p className="mt-1 text-xs text-slate-500">Try another search term.</p>
-              </div>
-            ) : currentItems.map((member, index) => {
-              const active = isMemberActive(member);
-              return (
-                <article key={member._id || member.userId || index} className="rounded-xl border border-white/[0.08] bg-gradient-to-br from-white/[0.045] to-white/[0.015] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,.035)]">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-300/15 bg-violet-300/[0.08] text-violet-200">
-                        <UserRound size={18} />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-white">{member.name || "Unnamed member"}</p>
-                        <p className="mt-1 truncate font-mono text-[10px] text-violet-200/80">{member.userId || "—"}</p>
-                      </div>
-                    </div>
-                    <StatusBadge active={active} />
-                  </div>
-                  <div className="my-4 h-px bg-white/[0.06]" />
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">Package amount</p>
-                      <p className="mt-1 text-sm font-semibold tabular-nums text-cyan-200">{formatAmount(active ? getMemberAmount(member) : 0)}</p>
-                    </div>
-                    <div>
-                      <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">Activation date</p>
-                      <p className="mt-1 text-xs text-slate-300">{active ? formatDate(member.createdAt) || "—" : "—"}</p>
-                    </div>
-                  </div>
-                  <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/[0.06] pt-3">
-                    <div className="min-w-0">
-                      <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">Mobile</p>
-                      <p className="mt-1 truncate text-xs text-slate-300">{member.mobile || "—"}</p>
-                    </div>
-                    {member.mobile && (
-                      <a
-                        href={`tel:${member.mobile}`}
-                        aria-label={`Call ${member.mobile}`}
-                        className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-emerald-300/20 bg-emerald-300/[0.07] px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-300/[0.14]"
-                      >
-                        <Phone size={14} /> Call
-                      </a>
-                    )}
-                  </div>
-                  <p className="mt-3 text-right text-[9px] tabular-nums text-slate-600">#{indexOfFirst + index + 1}</p>
-                </article>
-              );
-            })}
           </div>
 
           {/* Pagination */}
@@ -485,6 +446,50 @@ const DirectTeamPage = () => {
           )}
         </section>
       </div>
+
+      {isLeader && confirmMember && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4 py-6 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="leader-activation-title"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#111426] p-5 shadow-2xl sm:p-6">
+            <div className="flex items-start gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-300/20 bg-cyan-300/10 text-cyan-200">
+                <ShieldCheck size={21} />
+              </span>
+              <div className="min-w-0">
+                <h3 id="leader-activation-title" className="text-base font-bold text-white">Confirm activation</h3>
+                
+              </div>
+            </div>
+
+            <div className="mt-5 rounded-xl border border-white/[0.08] bg-white/[0.035] p-4">
+              <p className="text-[9px] font-bold uppercase tracking-[0.15em] text-slate-500">Member ID</p>
+              <p className="mt-1 font-mono text-lg font-bold text-violet-100">{confirmMember.userId}</p>
+              <p className="mt-1 text-xs text-slate-400">{confirmMember.name || "Direct Team member"}</p>
+            </div>
+ 
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setConfirmMember(null)}
+                disabled={Boolean(activatingMemberId)}
+                className="rounded-xl border border-white/10 px-4 py-2.5 text-xs font-semibold text-slate-300 transition hover:bg-white/[0.05] disabled:opacity-50"
+              >Cancel</button>
+              <button
+                type="button"
+                onClick={handleLeaderActivation}
+                disabled={Boolean(activatingMemberId)}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-300/25 bg-cyan-300/10 px-4 py-2.5 text-xs font-bold text-cyan-200 transition hover:bg-cyan-300/[0.17] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {activatingMemberId ? <><Loader2 size={14} className="animate-spin" /> Activating...</> : "Confirm Activation"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 };

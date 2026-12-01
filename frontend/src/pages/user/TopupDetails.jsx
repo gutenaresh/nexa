@@ -352,7 +352,7 @@ const TopupDetails = () => {
           </div>
 
           {/* Desktop table */}
-          <div className="hidden overflow-x-auto xl:block">
+          <div className="overflow-x-auto">
             <table className="w-full min-w-[1050px] border-collapse text-left">
               <thead className="bg-[#131d2c] text-[10px] uppercase tracking-[0.16em] text-cyan-100/70">
                 <tr>
@@ -417,75 +417,6 @@ const TopupDetails = () => {
                 })}
               </tbody>
             </table>
-          </div>
-
-          {/* Tablet and mobile transaction cards */}
-          <div className="grid gap-3 p-3 xl:hidden">
-            {loading ? (
-              <div className="py-14 text-center text-sm text-cyan-200/75">
-                <RefreshCcw size={22} className="mx-auto mb-3 animate-spin" />
-                Loading package history...
-              </div>
-            ) : error ? (
-              <div className="py-12 text-center text-sm text-rose-300">
-                <AlertCircle size={22} className="mx-auto mb-3" />
-                {error}
-              </div>
-            ) : currentRows.length === 0 ? (
-              <div className="py-14 text-center text-sm text-slate-500">
-                <Package size={24} className="mx-auto mb-3 opacity-50" />
-                No package records found.
-              </div>
-            ) : currentRows.map((transaction, index) => {
-              const { senderId, receiverId } = getTransactionView(transaction);
-              const recordDate = transaction.startDate || transaction.createdAt || transaction.date;
-              const finalAmount = Math.abs(getSafeAmount(transaction.amount || transaction.grossAmount));
-
-              return (
-                <article key={`${transaction._id}-${transaction.createdAt}-${index}`} className="rounded-xl border border-white/[0.09] bg-[#121c2a] p-4 transition hover:border-violet-300/25">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex items-center gap-2 text-[10px] text-slate-400">
-                      <CalendarDays size={13} className="text-cyan-200/70" />
-                      <span>{formatRecordDate(recordDate, "dd MMM yyyy")}</span>
-                      <span className="text-slate-600">·</span>
-                      <span>{formatRecordDate(recordDate, "hh:mm a")}</span>
-                    </div>
-                    <span className="text-[10px] text-slate-500">#{indexOfFirstRow + index + 1}</span>
-                  </div>
-
-                  <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <span className="inline-flex w-fit rounded-full border border-violet-300/20 bg-violet-400/[0.08] px-2.5 py-1 text-[10px] font-semibold text-violet-200">
-                      {getPackageDisplayName(transaction)}
-                    </span>
-                    <p className="text-xl font-semibold tabular-nums text-cyan-200">${finalAmount.toFixed(2)}</p>
-                  </div>
-
-                  <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/[0.07] pt-3">
-                    <div className="min-w-0">
-                      <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">Sender</p>
-                      <div className="flex items-center gap-1.5 text-xs">
-                        <UserRound size={12} className="shrink-0 text-violet-200/70" />
-                        <span className="min-w-0 break-all">{renderMember(senderId)}</span>
-                      </div>
-                    </div>
-                    <div className="min-w-0">
-                      <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">Receiver</p>
-                      <div className="flex items-center gap-1.5 text-xs">
-                        <UserRound size={12} className="shrink-0 text-cyan-200/70" />
-                        <span className="min-w-0 break-all">{renderMember(receiverId)}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 border-t border-white/[0.07] pt-3">
-                    <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">Details</p>
-                    <p className="mt-1 break-words text-xs leading-5 text-slate-400">
-                      {cleanDisplayText(transaction.description, "Top-up package")}
-                    </p>
-                  </div>
-                </article>
-              );
-            })}
           </div>
 
           {/* Pagination */}
