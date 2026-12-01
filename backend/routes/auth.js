@@ -652,19 +652,78 @@ router.post('/login', async (req, res) => {
 
 // ====================== FORGOT PASSWORD ======================
 
+// ====================== PASSWORD RESET EMAIL HELPERS ======================
+
+const escapeEmailHtml = (value = "") =>
+    String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+
+const nexaglobalEmailShell = ({ title, subtitle, body, year }) => `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeEmailHtml(title)}</title>
+</head>
+<body style="margin:0;padding:0;background:#080617;font-family:Arial,Helvetica,sans-serif;color:#f5f1ff;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#080617;padding:28px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;background:#100b29;border:1px solid #38276c;border-radius:18px;overflow:hidden;">
+        <tr>
+          <td align="center" style="padding:34px 24px;background:linear-gradient(135deg,#28145c,#11102f 65%,#073b50);">
+            <div style="font-size:12px;font-weight:bold;letter-spacing:4px;color:#bca7ff;">NEXA GLOBAL</div>
+            <h1 style="margin:18px 0 8px;font-size:26px;line-height:1.3;color:#ffffff;">${escapeEmailHtml(title)}</h1>
+            <p style="margin:0;color:#c9c1e8;font-size:14px;line-height:1.6;">${escapeEmailHtml(subtitle)}</p>
+          </td>
+        </tr>
+        <tr><td style="padding:30px 28px;color:#e9e4ff;font-size:15px;line-height:1.8;">
+          ${body}
+        </td></tr>
+        <tr>
+          <td align="center" style="padding:20px;background:#0b0820;border-top:1px solid #302353;color:#aaa0cb;font-size:12px;line-height:1.7;">
+            © ${year} NEXA GLOBAL. All rights reserved.<br>
+            This is an automated account security email. Please do not reply.
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+// ====================== FORGOT PASSWORD ======================
+
 router.post('/forgot-password', checkFeature(), async (req, res) => {
-    const { userId } = req.body;
+    const userId = String(req.body?.userId || "").trim().toUpperCase();
 
     try {
+        if (!userId) {
+            return res.status(400).json({
+                message: "Please enter your User ID."
+            });
+        }
+
         const user = await User.findOne({ userId });
 
         if (!user) {
             return res.status(404).json({
-                message: 'User not found.'
+                message: "User not found."
             });
         }
 
-        // Daily limit: 3 password reset emails
+        if (!user.email) {
+            return res.status(400).json({
+                message: "No email address is registered with this account. Please contact support."
+            });
+        }
+
+        // Daily limit: maximum 3 reset emails.
         const now = new Date();
 
         const startOfToday = new Date(
@@ -675,178 +734,155 @@ router.post('/forgot-password', checkFeature(), async (req, res) => {
 
         if (
             !user.lastPasswordResetDate ||
-            user.lastPasswordResetDate < startOfToday
+            new Date(user.lastPasswordResetDate) < startOfToday
         ) {
             user.passwordResetCount = 0;
         }
 
-        if (user.passwordResetCount >= 3) {
+        if ((user.passwordResetCount || 0) >= 3) {
             return res.status(429).json({
-                message: "Daily limit exceeded. You can only request a password reset 3 times a day."
+                message: "Daily limit reached. You can request only 3 password reset emails per day."
             });
         }
 
-        // Generate reset token
-        const resetToken = crypto.randomBytes(32).toString('hex');
+        // Generate secure reset token.
+        const resetToken = crypto.randomBytes(32).toString("hex");
 
         user.resetToken = resetToken;
-        user.resetTokenExpiry = Date.now() + 3600000;
+        user.resetTokenExpiry = Date.now() + 60 * 60 * 1000;
 
-        user.passwordResetCount += 1;
+        user.passwordResetCount = (user.passwordResetCount || 0) + 1;
         user.lastPasswordResetDate = now;
 
         await user.save();
 
         const resetLink =
-            `https://nexaglobal.net/reset-password/${resetToken}`;
+            `https://nexaglobal.net/reset-password/${encodeURIComponent(resetToken)}`;
 
-        // Send password reset email
-        await sendEmail({
-            email: user.email,
+        const safeName = escapeEmailHtml(user.name || "NEXA GLOBAL Member");
+        const safeUserId = escapeEmailHtml(user.userId);
+        const year = now.getFullYear();
 
-            subject: '🔐 NEXA GLobal | Secure Password Reset',
+        // FIRST EMAIL: Reset link email.
+        const resetEmailBody = `
+          <p style="margin:0 0 18px;">
+            Hello <strong style="color:#c5adff;">${safeName}</strong>,
+          </p>
 
-            html: `
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <meta charset="UTF-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            </head>
+          <p style="margin:0 0 20px;">
+            We received a request to reset the login password for your NEXA GLOBAL account.
+            Use the secure button below to choose a new password.
+          </p>
 
-            <body style="margin:0;padding:0;background:#f3f6fb;font-family:Arial,Helvetica,sans-serif;">
+          <div style="margin:22px 0;padding:18px;background:#191238;border:1px solid #44327d;border-radius:12px;">
+            <div style="font-size:12px;color:#aaa0cb;text-transform:uppercase;letter-spacing:1px;">
+              Account details
+            </div>
 
-                <div style="max-width:600px;margin:30px auto;background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 5px 25px rgba(0,0,0,0.07);">
+            <p style="margin:9px 0 0;">
+              <strong>User ID:</strong>
+              <span style="color:#c5adff;">${safeUserId}</span>
+            </p>
 
-                    <div style="background:linear-gradient(135deg,#071b3a,#0877d1);padding:38px 25px;text-align:center;">
+            <p style="margin:4px 0 0;">
+              <strong>Account name:</strong> ${safeName}
+            </p>
+          </div>
 
-                        <h1 style="color:#ffffff;margin:0;font-size:28px;letter-spacing:1px;">
-                            NEXA GLobal
-                        </h1>
+          <div style="text-align:center;margin:30px 0;">
+            <a href="${resetLink}"
+               style="display:inline-block;padding:15px 30px;border-radius:9px;background:linear-gradient(100deg,#9874ff,#6650d8);color:#ffffff;text-decoration:none;font-weight:bold;">
+              RESET LOGIN PASSWORD
+            </a>
+          </div>
 
-                        <p style="color:#d7eaff;margin:12px 0 0;font-size:14px;">
-                            Account Security & Protection
-                        </p>
+          <div style="padding:16px;background:#211a35;border-left:4px solid #b89cff;border-radius:8px;">
+            <strong style="color:#d4c5ff;">Security notice</strong>
 
-                    </div>
+            <p style="margin:6px 0 0;color:#c9c1e8;font-size:13px;">
+              This link expires in 1 hour and can be used only once.
+              Never share it with anyone. If you did not request this reset,
+              ignore this email; your current password will remain unchanged.
+            </p>
+          </div>
 
-                    <div style="padding:32px 28px;">
+          <p style="margin:22px 0 0;color:#bdb4dc;font-size:13px;">
+            If the button does not open, copy this link into your browser:<br>
+            <a href="${resetLink}" style="color:#bca7ff;word-break:break-all;">
+              ${resetLink}
+            </a>
+          </p>
 
-                        <div style="text-align:center;margin-bottom:25px;">
-                            <div style="display:inline-block;background:#eaf4ff;border-radius:50%;padding:18px;font-size:30px;">
-                                🔐
-                            </div>
-                        </div>
+          <p style="margin:24px 0 0;">
+            Regards,<br>
+            <strong style="color:#c5adff;">NEXA GLOBAL Security Team</strong>
+          </p>
+        `;
 
-                        <h2 style="color:#142b49;font-size:24px;text-align:center;margin:0 0 20px;">
-                            Password Reset Request
-                        </h2>
+        try {
+            await sendEmail({
+                email: user.email,
+                subject: "NEXA GLOBAL | Your password reset link",
+                html: nexaglobalEmailShell({
+                    title: "Password Reset Request",
+                    subtitle: "Secure access to your NEXA GLOBAL account",
+                    body: resetEmailBody,
+                    year
+                })
+            });
 
-                        <p style="color:#526176;font-size:15px;line-height:1.8;">
-                            Hello <strong style="color:#0877d1;">${user.name}</strong>,
-                        </p>
+        } catch (emailError) {
 
-                        <p style="color:#526176;font-size:15px;line-height:1.8;">
-                            We received a request to reset the password for your NEXA GLobal account.
-                            Please use the secure button below to create a new password.
-                        </p>
+            // Invalidate token if reset email could not be sent.
+            user.resetToken = undefined;
+            user.resetTokenExpiry = undefined;
 
-                        <div style="background:#f1f6fc;border:1px solid #dce8f5;border-radius:10px;padding:20px;margin:24px 0;">
+            user.passwordResetCount = Math.max(
+                0,
+                (user.passwordResetCount || 1) - 1
+            );
 
-                            <h3 style="color:#123b68;margin:0 0 15px;font-size:16px;">
-                                Account Information
-                            </h3>
+            await user.save();
 
-                            <p style="margin:10px 0;color:#43546a;font-size:14px;">
-                                <strong>User ID:</strong>
-                                <span style="color:#0877d1;font-weight:bold;">
-                                    ${user.userId}
-                                </span>
-                            </p>
+            console.error("Password reset email failed:", emailError);
 
-                            <p style="margin:10px 0;color:#43546a;font-size:14px;">
-                                <strong>Account Name:</strong> ${user.name}
-                            </p>
-
-                        </div>
-
-                        <div style="text-align:center;margin:32px 0;">
-
-                            <a href="${resetLink}"
-                               style="display:inline-block;background:#0877d1;color:#ffffff;text-decoration:none;padding:16px 38px;border-radius:7px;font-size:15px;font-weight:bold;">
-                                RESET MY PASSWORD →
-                            </a>
-
-                        </div>
-
-                        <div style="background:#fff8e8;border-left:4px solid #f0ad36;padding:17px;border-radius:5px;margin:25px 0;">
-
-                            <p style="color:#9a6700;font-size:14px;font-weight:bold;margin:0 0 8px;">
-                                ⚠️ Important Security Notice
-                            </p>
-
-                            <p style="color:#80652c;font-size:13px;line-height:1.7;margin:0;">
-                                This password reset link is valid for exactly 1 hour.
-                                For your security, do not share this link with anyone.
-                                If you did not request this reset, simply ignore this email.
-                                Your existing password will remain unchanged.
-                            </p>
-
-                        </div>
-
-                        <p style="color:#526176;font-size:14px;line-height:1.8;">
-                            If the button does not work, copy and paste the reset link into your browser.
-                        </p>
-
-                        <p style="color:#142b49;font-size:15px;font-weight:bold;margin-top:25px;">
-                            Best Regards,<br>
-                            NEXA GLobal Security Team
-                        </p>
-
-                    </div>
-
-                    <div style="background:#071b3a;padding:23px;text-align:center;">
-
-                        <p style="color:#ffffff;font-size:13px;margin:0 0 8px;">
-                            © ${new Date().getFullYear()} NEXA GLobal. All Rights Reserved.
-                        </p>
-
-                        <p style="color:#b8cce3;font-size:12px;margin:0;">
-                            This is an automated security notification.
-                        </p>
-
-                    </div>
-
-                </div>
-
-            </body>
-            </html>
-            `
-        });
+            return res.status(502).json({
+                message: "We could not send the reset email. Please try again later."
+            });
+        }
 
         return res.json({
-            message: '✅ Password reset link sent to your email.'
+            message: "Password reset link sent successfully. Please check your registered email."
         });
 
     } catch (err) {
-        console.error('Forgot password error:', err);
+        console.error("Forgot password error:", err);
 
         return res.status(500).json({
-            message: 'Server error. Please try again later.'
+            message: "Server error. Please try again later."
         });
     }
 });
 
+
 // ====================== RESET PASSWORD ======================
 
 router.post('/reset-password/:token', async (req, res) => {
-    const { token } = req.params;
-    const { newPassword } = req.body;
+
+    const token = String(req.params?.token || "").trim();
+    const newPassword = req.body?.newPassword;
 
     try {
+
+        if (!token) {
+            return res.status(400).json({
+                message: "Invalid or expired reset link."
+            });
+        }
+
         if (!newPassword || String(newPassword).length < 6) {
             return res.status(400).json({
-                message: 'Password must be at least 6 characters long.'
+                message: "Password must be at least 6 characters long."
             });
         }
 
@@ -859,98 +895,109 @@ router.post('/reset-password/:token', async (req, res) => {
 
         if (!user) {
             return res.status(400).json({
-                message: 'Invalid or expired token.'
+                message: "This password reset link is invalid, expired, or already used."
             });
         }
 
-        // Update password
+        // Update both passwords, preserving your existing behavior.
         user.password = newPassword;
         user.transactionPassword = newPassword;
 
+        // Token can never be reused.
         user.resetToken = undefined;
         user.resetTokenExpiry = undefined;
 
         await user.save();
 
-        // Send success email
+
+        // SECOND EMAIL: Password changed confirmation.
+        // Actual password is never included in email or API response.
+
         try {
+
+            const safeName = escapeEmailHtml(user.name || "NEXA GLOBAL Member");
+            const safeUserId = escapeEmailHtml(user.userId);
+            const year = new Date().getFullYear();
+
+            const successEmailBody = `
+              <p style="margin:0 0 18px;">
+                Hello <strong style="color:#c5adff;">${safeName}</strong>,
+              </p>
+
+              <p style="margin:0 0 20px;">
+                Your NEXA GLOBAL password reset has been completed successfully.
+              </p>
+
+              <div style="margin:22px 0;padding:18px;background:#191238;border:1px solid #44327d;border-radius:12px;">
+
+                <div style="font-size:12px;color:#aaa0cb;text-transform:uppercase;letter-spacing:1px;">
+                  Account details
+                </div>
+
+                <p style="margin:9px 0 0;">
+                  <strong>User ID:</strong>
+                  <span style="color:#c5adff;">${safeUserId}</span>
+                </p>
+
+                <p style="margin:4px 0 0;">
+                  <strong>Login password:</strong> Updated successfully
+                </p>
+
+                <p style="margin:4px 0 0;">
+                  <strong>Transaction password:</strong> Updated successfully
+                </p>
+
+              </div>
+
+              <p style="margin:0 0 20px;color:#c9c1e8;font-size:13px;">
+                For security, this email does not contain your password.
+                If you did not make this change, contact NEXA GLOBAL support immediately.
+              </p>
+
+              <div style="text-align:center;margin:28px 0;">
+                <a href="https://nexaglobal.net/login"
+                   style="display:inline-block;padding:14px 28px;border-radius:9px;background:linear-gradient(100deg,#9874ff,#6650d8);color:#ffffff;text-decoration:none;font-weight:bold;">
+                  GO TO LOGIN
+                </a>
+              </div>
+
+              <p style="margin:24px 0 0;">
+                Regards,<br>
+                <strong style="color:#c5adff;">NEXA GLOBAL Security Team</strong>
+              </p>
+            `;
+
             await sendEmail({
                 email: user.email,
-
-                subject: '✅ NEXA GLobal - Password Reset Successful',
-
-                html: `
-                <div style="font-family:'Segoe UI',Arial,sans-serif;max-width:600px;margin:auto;background:#ffffff;border-radius:10px;overflow:hidden;box-shadow:0 4px 15px rgba(0,0,0,0.1);border:1px solid #eaeaea;">
-
-                    <div style="background:linear-gradient(135deg,#28a745 0%,#218838 100%);padding:25px;text-align:center;">
-
-                        <h2 style="color:#ffffff;margin:0;font-size:24px;letter-spacing:1px;">
-                            Password Reset Successful
-                        </h2>
-
-                    </div>
-
-                    <div style="padding:30px;color:#444;">
-
-                        <p style="font-size:16px;">
-                            Hello <strong style="color:#218838;">${user.name}</strong>,
-                        </p>
-
-                        <p style="font-size:15px;line-height:1.6;">
-                            Your account passwords have been successfully updated.
-                        </p>
-
-                        <div style="background:#f4f8f4;border-left:4px solid #28a745;padding:15px 20px;border-radius:0 6px 6px 0;margin:25px 0;">
-
-                            <p style="margin:5px 0;font-size:15px;">
-                                <b>User ID:</b> ${user.userId}
-                            </p>
-
-                            <p style="margin:5px 0;font-size:15px;">
-                                <b>Login Password:</b> ${newPassword}
-                            </p>
-
-                            <p style="margin:5px 0;font-size:15px;">
-                                <b>Transaction Password:</b> ${newPassword}
-                            </p>
-
-                        </div>
-
-                        <div style="text-align:center;margin:35px 0;">
-
-                            <a href="https://nexaglobal.net/login"
-                               style="background:#03a9f4;color:#ffffff;padding:14px 30px;text-decoration:none;border-radius:6px;font-weight:bold;font-size:16px;display:inline-block;">
-                                Login to Dashboard
-                            </a>
-
-                        </div>
-
-                    </div>
-
-                    <div style="background:#f9f9f9;padding:15px;text-align:center;font-size:12px;color:#999;border-top:1px solid #eaeaea;">
-                        &copy; ${new Date().getFullYear()} NEXA GLobal. All rights reserved.
-                    </div>
-
-                </div>
-                `
+                subject: "NEXA GLOBAL | Password changed successfully",
+                html: nexaglobalEmailShell({
+                    title: "Password Updated",
+                    subtitle: "Your account security update is complete",
+                    body: successEmailBody,
+                    year
+                })
             });
 
-        } catch (e) {
-            console.log("Email failed:", e.message);
+        } catch (emailError) {
+
+            // Password has already been updated.
+            // Email failure must not undo the password reset.
+            console.error(
+                "Password reset confirmation email failed:",
+                emailError
+            );
         }
 
         return res.json({
-            message: 'Password reset successful',
-            userId: user.userId,
-            password: newPassword,
-            transactionPassword: newPassword
+            message: "Password reset successful.",
+            userId: user.userId
         });
 
     } catch (err) {
-        console.error(err);
+        console.error("Reset password error:", err);
 
         return res.status(500).json({
-            message: 'Server error'
+            message: "Server error. Please try again later."
         });
     }
 });
