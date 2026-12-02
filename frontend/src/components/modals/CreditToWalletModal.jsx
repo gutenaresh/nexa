@@ -1103,31 +1103,7 @@ const CreditToWalletModal = ({ onClose, mode = "modal" }) => {
                 <p>{inlineMessage}</p>
               </div>
             )}
-
-            {/* INFORMATION */}
-            <div className="rounded-2xl border border-white/[0.08] bg-[#171a29] p-4">
-              <div className="mb-3 flex items-center gap-2">
-                <Clock size={16} className="text-violet-300" />
-
-                <h3 className="text-[10px] font-extrabold tracking-widest text-gray-300">
-                  CREDIT INFORMATION
-                </h3>
-              </div>
-
-              <div className="space-y-3 text-[10px]">
-                <div className="flex justify-between gap-3">
-                  <span className="text-gray-500">Minimum Credit</span>
-                  <span className="font-bold text-white">$1.00</span>
-                </div>
-
-                <div className="flex justify-between gap-3">
-                  <span className="text-gray-500">Transfer Fee</span>
-                  <span className="font-bold text-emerald-400">0%</span>
-                </div>
-
-                 
-              </div>
-            </div>
+ 
           </div>
 
           {/* STICKY FOOTER */}
