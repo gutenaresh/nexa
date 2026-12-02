@@ -148,7 +148,7 @@ const Sidebar = ({ user, isOpen, setIsOpen }) => {
       title: "Earnings",
       items: [
         { label: "Direct Income", path: "/direct-income", icon: HandCoins },
-        { label: "Level Income", path: "/level-income", icon: PiggyBank, badge: "New" },
+        { label: "Level Income", path: "/level-income", icon: PiggyBank },
       ],
     },
     {
