@@ -1,5 +1,4 @@
-
-// import React, { useCallback, useEffect, useState } from "react";
+//  import React, { useCallback, useEffect, useState } from "react";
 // import api from "../../api/axios";
 // import { Link } from "react-router-dom";
 // import { useAuth } from "../../context/AuthContext";
@@ -169,7 +168,7 @@
 //               type="button"
 //               onClick={fetchLevelProgress}
 //               disabled={loading}
-//               className="inline-flex items-center gap-1.5 rounded-xl border border-violet-300/20 bg-violet-400/10 px-3 py-2 text-xs font-semibold text-violet-100 transition hover:bg-violet-400/20 disabled:opacity-50"
+//               className="inline-flex items-center gap-1.5 rounded-xl border border-violet-300/20 bg-violet-400/10 px-1.5 py-2 sm:px-3 sm:py-2 text-xs font-semibold text-violet-100 transition hover:bg-violet-400/20 disabled:opacity-50"
 //             >
 //               <RefreshCw
 //                 size={14}
@@ -180,7 +179,7 @@
 
 //             <Link
 //               to="/global-team"
-//               className="inline-flex items-center gap-1 rounded-xl bg-cyan-400/10 px-3 py-2 text-xs font-bold text-cyan-200 hover:bg-cyan-400/20"
+//               className="inline-flex items-center gap-1 rounded-xl bg-cyan-400/10 px-1.5 py-2 sm:px-3 sm:py-2 text-xs font-bold text-cyan-200 hover:bg-cyan-400/20"
 //             >
 //               Global Team
 //               <ArrowRight size={14} />
@@ -276,21 +275,21 @@
 //         </div>
 
 //         {/* TABLE */}
-//         <div className="overflow-x-auto rounded-xl border border-violet-300/25 shadow-[0_10px_30px_rgba(0,0,0,.18)]">
-//           <table className="w-full min-w-[720px] border-collapse text-center">
+//         <div className="w-full overflow-x-auto overscroll-x-contain rounded-xl border border-violet-300/25 shadow-[0_10px_30px_rgba(0,0,0,.18)]">
+//           <table className="w-full min-w-[620px] border-collapse text-center sm:min-w-[720px]">
 
 //             <thead>
 //               <tr className="bg-gradient-to-r from-[#6d4aff] via-[#7655e8] to-[#2563a8] text-white">
-//                 <th className="border-r border-white/15 px-3 py-3 text-xs font-extrabold tracking-wide sm:text-sm">
+//                 <th className="border-r border-white/15 px-1.5 py-2 text-[9px] font-extrabold tracking-wide sm:px-3 sm:py-3 sm:text-sm">
 //                   Level
 //                 </th>
-//                 <th className="border-r border-white/15 px-3 py-3 text-xs font-extrabold tracking-wide sm:text-sm">
+//                 <th className="border-r border-white/15 px-1.5 py-2 text-[9px] font-extrabold tracking-wide sm:px-3 sm:py-3 sm:text-sm">
 //                   Total Directs Required
 //                 </th>
-//                 <th className="border-r border-white/15 px-3 py-3 text-xs font-extrabold tracking-wide sm:text-sm">
+//                 <th className="border-r border-white/15 px-1.5 py-2 text-[9px] font-extrabold tracking-wide sm:px-3 sm:py-3 sm:text-sm">
 //                   Global Team
 //                 </th>
-//                 <th className="border-r border-white/15 px-3 py-3 text-xs font-extrabold tracking-wide sm:text-sm">
+//                 <th className="border-r border-white/15 px-1.5 py-2 text-[9px] font-extrabold tracking-wide sm:px-3 sm:py-3 sm:text-sm">
 //                   Global Income
 //                 </th>
 //                 <th className="px-3 py-3 text-xs font-extrabold sm:text-sm">
@@ -357,7 +356,7 @@
 //                   >
 
 //                     {/* LEVEL */}
-//                     <td className="border-r border-white/10 bg-gradient-to-b from-[#302568] to-[#18264a] px-3 py-2">
+//                     <td className="border-r border-white/10 bg-gradient-to-b from-[#302568] to-[#18264a] px-1.5 py-2 sm:px-3 sm:py-2">
 //                       <div className="flex items-center justify-center gap-1.5">
 //                         <span className="text-sm font-extrabold text-white sm:text-base">
 //                           {level.level}
@@ -373,49 +372,19 @@
 //                     </td>
 
 //                     {/* CUMULATIVE REQUIRED DIRECTS */}
-//                     <td className="border-r border-white/10 px-3 py-2">
-//                       <div className="text-[9px] font-bold uppercase tracking-wide text-slate-400">
-//                         Cumulative $31 Directs Required
+//                     <td className="border-r border-white/10 px-1.5 py-2 sm:px-3 sm:py-2">
+                     
+
+//                       <div className="mt-0.5 text-[13px] font-extrabold text-white sm:text-lg">
+//                         {level.level <= 5 ? "1 Direct" : "2 Direct"}
 //                       </div>
 
-//                       <div className="mt-0.5 text-lg font-extrabold text-white">
-//                         {cumulativeDirectRequired}
-//                       </div>
-
-//                       <div className="mt-1 flex items-center justify-center gap-1.5">
-//                         <span
-//                           className={`text-xs font-extrabold ${
-//                             directsReady ? "text-emerald-300" : "text-violet-300"
-//                           }`}
-//                         >
-//                           {directCount}/{cumulativeDirectRequired}
-//                         </span>
-
-//                         <div className="h-1.5 w-14 overflow-hidden rounded-full bg-white/10">
-//                           <div
-//                             className={`h-full rounded-full ${
-//                               directsReady ? "bg-emerald-400" : "bg-violet-500"
-//                             }`}
-//                             style={{ width: `${directProgress}%` }}
-//                           />
-//                         </div>
-//                       </div>
-
-//                       <div
-//                         className={`mt-1 text-[9px] font-bold ${
-//                           directsReady ? "text-emerald-300" : "text-violet-300"
-//                         }`}
-//                       >
-//                         {directsReady
-//                           ? "Direct requirement complete"
-//                           : `${remainingDirects} more Direct${
-//                               remainingDirects === 1 ? "" : "s"
-//                             } needed`}
-//                       </div>
+               
+                    
 //                     </td>
 
 //                     {/* GLOBAL TEAM */}
-//                     <td className="border-r border-white/10 px-3 py-2">
+//                     <td className="border-r border-white/10 px-1.5 py-2 sm:px-3 sm:py-2">
 //                       <div className="font-extrabold text-slate-100">
 //                         {level.globalTeam.toLocaleString("en-US")}
 //                       </div>
@@ -428,7 +397,7 @@
 //                           {level.globalTeam.toLocaleString("en-US")}
 //                         </span>
 
-//                         <div className="h-1 w-12 overflow-hidden rounded-full bg-white/10">
+//                         <div className="h-1 w-9 sm:w-12 overflow-hidden rounded-full bg-white/10">
 //                           <div
 //                             className={`h-full rounded-full ${
 //                               teamReady ? "bg-emerald-400" : "bg-violet-500"
@@ -446,14 +415,14 @@
 //                     </td>
 
 //                     {/* GLOBAL INCOME */}
-//                     <td className="border-r border-white/10 px-3 py-2">
+//                     <td className="border-r border-white/10 px-1.5 py-2 sm:px-3 sm:py-2">
 //                       <span className="text-base font-extrabold text-white sm:text-lg">
 //                         ${money(level.income)}
 //                       </span>
 //                     </td>
 
 //                     {/* DAILY PAYOUT */}
-//                     <td className="px-3 py-2">
+//                     <td className="px-1.5 py-2 sm:px-3 sm:py-2">
 //                       <div className="font-bold text-slate-100">
 //                         ${level.daily.toFixed(2)} × {level.days} days
 //                       </div>
@@ -480,26 +449,7 @@
 //         </div>
 
 //         {/* FOOTER */}
-//         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400 sm:text-xs">
-//           <span className="flex items-center gap-1.5">
-//             <Lock size={12} />
-//             Only active $31 members are counted
-//           </span>
-
-//           <span>
-//             Your ID:{" "}
-//             <strong className="text-slate-200">
-//               {user?.userId || "—"}
-//             </strong>
-//           </span>
-//         </div>
-
-//         <p className="mt-2 text-[10px] leading-relaxed text-slate-400">
-//           Directs are cumulative: Levels 1-5 require 1 additional qualifying
-//           $31 Direct at each level (1, 2, 3, 4, 5 total). Levels 6-20 require
-//           2 additional qualifying $31 Directs per level. Global Team and Direct
-//           requirements must both be completed to qualify.
-//         </p>
+     
 
 //       </div>
 //     </main>
@@ -507,6 +457,7 @@
 // };
 
 // export default DailyROI;
+
 
 import React, { useCallback, useEffect, useState } from "react";
 import api from "../../api/axios";
@@ -883,14 +834,15 @@ const DailyROI = () => {
 
                     {/* CUMULATIVE REQUIRED DIRECTS */}
                     <td className="border-r border-white/10 px-1.5 py-2 sm:px-3 sm:py-2">
-                     
-
-                      <div className="mt-0.5 text-[13px] font-extrabold text-white sm:text-lg">
+                      <div
+                        className={`mx-auto inline-flex min-w-[76px] items-center justify-center rounded-lg border px-2.5 py-2 text-[12px] font-extrabold sm:min-w-[96px] sm:px-3 sm:text-sm ${
+                          directsReady
+                            ? "border-emerald-300/40 bg-gradient-to-r from-violet-500/20 to-emerald-400/20 text-emerald-300 shadow-[0_0_14px_rgba(52,211,153,0.10)]"
+                            : "border-violet-300/30 bg-gradient-to-r from-violet-500/20 to-emerald-500/10 text-violet-200"
+                        }`}
+                      >
                         {level.level <= 5 ? "1 Direct" : "2 Direct"}
                       </div>
-
-               
-                    
                     </td>
 
                     {/* GLOBAL TEAM */}

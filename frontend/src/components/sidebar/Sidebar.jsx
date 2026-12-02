@@ -137,6 +137,16 @@ const Sidebar = ({ user, isOpen, setIsOpen }) => {
         { label: "Activity", path: "/transaction-details", icon: Activity },
       ],
     },
+
+       {
+      title: "Network",
+      items: [
+        { label: "Direct Team", path: "/direct-team", icon: UserRoundCheck },
+        { label: "Team", path: "/all-team", icon: Users },
+                { label: "Global Team", path: "/global-team", icon: Orbit },
+        { label: "Reports", path: "/daily-roi", icon: FileBarChart },
+      ],
+    },
     {
       title: "Package",
       items: [
@@ -151,15 +161,7 @@ const Sidebar = ({ user, isOpen, setIsOpen }) => {
         { label: "Level Income", path: "/level-income", icon: PiggyBank },
       ],
     },
-    {
-      title: "Network",
-      items: [
-        { label: "Global Team", path: "/global-team", icon: Orbit },
-        { label: "Direct Team", path: "/direct-team", icon: UserRoundCheck },
-        { label: "Team", path: "/all-team", icon: Users },
-        { label: "Reports", path: "/daily-roi", icon: FileBarChart },
-      ],
-    },
+ 
     {
       title: "Account",
       items: [
