@@ -21,6 +21,24 @@ const globalAchievementLevelSchema = new mongoose.Schema(
       required: true,
       min: 0
     },
+teamProgressUnlocked: {
+  type: Boolean,
+  default: false
+},
+
+// Per-level saved Team progress
+teamProgressCount: {
+  type: Number,
+  default: 0,
+  min: 0
+},
+
+// Overall Global Team count at the last progress sync
+teamProgressLastGlobalCount: {
+  type: Number,
+  default: null,
+  min: 0
+},
 
     teamQualified: {
       type: Boolean,
@@ -118,14 +136,29 @@ const globalAchievementSchema = new mongoose.Schema(
       trim: true
     },
 
-    globalTeamCount: {
+       globalTeamCount: {
       type: Number,
-      default: 0
+      default: 0,
+      min: 0
+    },
+
+    // Raw Global Team count at the last synchronization
+    lastRawGlobalTeamCount: {
+      type: Number,
+      default: null,
+      min: 0
+    },
+
+    // True when Global Team count is frozen due to Direct requirement
+    globalTeamCountFrozen: {
+      type: Boolean,
+      default: false
     },
 
     qualifyingDirectCount: {
       type: Number,
-      default: 0
+      default: 0,
+      min: 0
     },
 
     levels: {

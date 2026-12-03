@@ -245,28 +245,27 @@ const syncAchievementsForUsers = async (userIds) => {
                 ];
 
                 // Save live Team count in User collection.
-                await User.updateOne(
-                    {
-                        userId: currentUserId
-                    },
-                    {
-                        $set: {
-                            globalTeamCount: liveGlobalTeamCount
-                        }
-                    }
-                );
+             // Sync Team + Direct progress in GlobalAchievement.
+const syncedAchievement = await syncGlobalAchievementProgress({
+    userId: currentUserId,
+    globalTeamCount: liveGlobalTeamCount,
+    qualifyingDirectCount: qualifyingDirectIds.length,
+    qualifyingDirectIds
+});
 
-                // Save Team + Direct progress in GlobalAchievement.
-                await syncGlobalAchievementProgress({
-                    userId: currentUserId,
-
-                    globalTeamCount: liveGlobalTeamCount,
-
-                    qualifyingDirectCount:
-                        qualifyingDirectIds.length,
-
-                    qualifyingDirectIds
-                });
+// Save the effective count after freeze/resume logic.
+await User.updateOne(
+    {
+        userId: currentUserId
+    },
+    {
+        $set: {
+            globalTeamCount: Number(
+                syncedAchievement?.globalTeamCount || 0
+            )
+        }
+    }
+);
 
                 successCount++;
 
@@ -460,17 +459,7 @@ const updateGlobalTeamCountsForPlacement = async ({
                     [
                         {
                             $set: {
-                                globalTeamCount: {
-                                    $add: [
-                                        {
-                                            $ifNull: [
-                                                "$globalTeamCount",
-                                                0
-                                            ]
-                                        },
-                                        1
-                                    ]
-                                },
+                                
 
                                 todayGlobalTeamAdded: {
                                     $cond: [

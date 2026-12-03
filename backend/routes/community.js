@@ -5,7 +5,7 @@ const User = require("../models/User");
 const DummyUser = require("../models/DummyUser");
 const PackageActivation = require("../models/PackageActivation");
 const authMiddleware = require("../middleware/authMiddleware");
-
+const GlobalAchievement = require("../models/GlobalAchievement");
 const {
   syncGlobalAchievementProgress
 } = require("../services/globalAchievementService");
@@ -16,12 +16,81 @@ const ACTIVE_PACKAGE_AMOUNT = 31;
 // MY DOWNLINE COUNT
 // All real and dummy members placed after logged-in user
 // =====================================================
+// router.get("/my-downline-count", authMiddleware, async (req, res) => {
+//   try {
+//     const user = await User.findOne({
+//       userId: String(req.user.userId)
+//     })
+//       .select("userId globalPlacementSequence")
+//       .lean();
+
+//     if (!user) {
+//       return res.status(404).json({
+//         success: false,
+//         message: "User not found"
+//       });
+//     }
+
+//     if (
+//       user.globalPlacementSequence === null ||
+//       user.globalPlacementSequence === undefined
+//     ) {
+//       return res.json({
+//         success: true,
+//         downlineCount: 0,
+//         count: 0
+//       });
+//     }
+
+//     const sequence = Number(user.globalPlacementSequence);
+
+//     if (!Number.isSafeInteger(sequence) || sequence < 1) {
+//       return res.json({
+//         success: true,
+//         downlineCount: 0,
+//         count: 0
+//       });
+//     }
+
+//     const sequenceFilter = {
+//       globalPlacementSequence: {
+//         $gt: sequence
+//       }
+//     };
+
+//     const [realCount, dummyCount] = await Promise.all([
+//       User.countDocuments(sequenceFilter),
+
+//       DummyUser.countDocuments({
+//         ...sequenceFilter,
+//         isDummy: true
+//       })
+//     ]);
+
+//     const downlineCount = realCount + dummyCount;
+
+//     return res.json({
+//       success: true,
+//       downlineCount,
+//       count: downlineCount
+//     });
+//   } catch (error) {
+//     console.error("My downline count error:", error);
+
+//     return res.status(500).json({
+//       success: false,
+//       message: "Failed to fetch downline count"
+//     });
+//   }
+// });
+
+
 router.get("/my-downline-count", authMiddleware, async (req, res) => {
   try {
-    const user = await User.findOne({
-      userId: String(req.user.userId)
-    })
-      .select("userId globalPlacementSequence")
+    const userId = String(req.user.userId);
+
+    const user = await User.findOne({ userId })
+      .select("userId globalPlacementSequence globalTeamCount")
       .lean();
 
     if (!user) {
@@ -31,49 +100,24 @@ router.get("/my-downline-count", authMiddleware, async (req, res) => {
       });
     }
 
-    if (
-      user.globalPlacementSequence === null ||
-      user.globalPlacementSequence === undefined
-    ) {
-      return res.json({
-        success: true,
-        downlineCount: 0,
-        count: 0
-      });
-    }
+    // Get saved/effective Global Team count
+    const achievement = await GlobalAchievement.findOne({ userId })
+      .select("globalTeamCount globalTeamCountFrozen")
+      .lean();
 
-    const sequence = Number(user.globalPlacementSequence);
-
-    if (!Number.isSafeInteger(sequence) || sequence < 1) {
-      return res.json({
-        success: true,
-        downlineCount: 0,
-        count: 0
-      });
-    }
-
-    const sequenceFilter = {
-      globalPlacementSequence: {
-        $gt: sequence
-      }
-    };
-
-    const [realCount, dummyCount] = await Promise.all([
-      User.countDocuments(sequenceFilter),
-
-      DummyUser.countDocuments({
-        ...sequenceFilter,
-        isDummy: true
-      })
-    ]);
-
-    const downlineCount = realCount + dummyCount;
+    // Fallback to User collection if achievement record is unavailable
+    const downlineCount = Number(
+      achievement?.globalTeamCount ?? user.globalTeamCount ?? 0
+    );
 
     return res.json({
       success: true,
       downlineCount,
-      count: downlineCount
+      count: downlineCount,
+      globalTeamCountFrozen:
+        achievement?.globalTeamCountFrozen === true
     });
+
   } catch (error) {
     console.error("My downline count error:", error);
 
@@ -83,7 +127,6 @@ router.get("/my-downline-count", authMiddleware, async (req, res) => {
     });
   }
 });
-
 // =====================================================
 // GLOBAL COUNTS
 // All real and dummy records
@@ -298,15 +341,27 @@ router.get("/global-level-progress", authMiddleware, async (req, res) => {
       }
     });
 
-    // 9. Calculate live Global Team.
-    const globalTeamCount =
+    // 9. Calculate live raw Global Team count.
+    const rawGlobalTeamCount =
       realTeamCount + dummyTeamCount;
 
-    // 10. Save live Team count in User collection.
+    // 10. Synchronize Global Achievement.
+    // Service decides whether Global Team count advances or freezes.
+    const achievement = await syncGlobalAchievementProgress({
+      userId,
+      globalTeamCount: rawGlobalTeamCount,
+      qualifyingDirectCount: directCount,
+      qualifyingDirectIds
+    });
+
+    // 11. Get saved/effective Global Team count.
+    const globalTeamCount = Number(
+      achievement.globalTeamCount || 0
+    );
+
+    // 12. Save effective count in User collection.
     const userUpdate = await User.updateOne(
-      {
-        userId
-      },
+      { userId },
       {
         $set: {
           globalTeamCount
@@ -320,46 +375,56 @@ router.get("/global-level-progress", authMiddleware, async (req, res) => {
       );
     }
 
-    // 11. Synchronize Global Achievement.
-    // Payout timer starts only when BOTH Team and Direct qualify.
-    const achievement = await syncGlobalAchievementProgress({
-      userId,
-      globalTeamCount,
-      qualifyingDirectCount: directCount,
-      qualifyingDirectIds
-    });
-
     // 12. Prepare level progress response.
-    const levels = (achievement.levels || []).map(level => ({
-      level: level.level,
+ const achievementLevels = achievement.levels || [];
 
-      requiredGlobalTeam: level.requiredGlobalTeam,
-      requiredDirects: level.requiredDirects,
+const levels = achievementLevels.map((level) => {
+  const previousLevel = achievementLevels.find(
+    (item) => Number(item.level) === Number(level.level) - 1
+  );
 
-      teamQualified: level.teamQualified,
-      teamQualifiedAt: level.teamQualifiedAt,
+  const teamProgressTarget = Math.max(
+    0,
+    Number(level.requiredGlobalTeam || 0) -
+    Number(previousLevel?.requiredGlobalTeam || 0)
+  );
 
-      qualifyingDirectCount: level.qualifyingDirectCount,
-      qualifyingDirectIds: level.qualifyingDirectIds,
+  return {
+    level: level.level,
 
-      directQualified: level.directQualified,
-      directQualifiedAt: level.directQualifiedAt,
+    requiredGlobalTeam: level.requiredGlobalTeam,
+    requiredDirects: level.requiredDirects,
 
-      payoutStartAt: level.payoutStartAt,
+    // Per-level saved Team progress
+    teamProgressUnlocked: level.teamProgressUnlocked,
+    teamProgressCount: Number(level.teamProgressCount || 0),
+    teamProgressTarget,
 
-      dailyAmount: level.dailyAmount,
-      totalReward: level.totalReward,
-      payoutDays: level.payoutDays,
+    teamQualified: level.teamQualified,
+    teamQualifiedAt: level.teamQualifiedAt,
 
-      installmentsPaid: level.installmentsPaid,
-      lastCreditedDate: level.lastCreditedDate,
+    qualifyingDirectCount: level.qualifyingDirectCount,
+    qualifyingDirectIds: level.qualifyingDirectIds,
 
-      creditedBalance: level.creditedBalance,
-      totalCredited: level.totalCredited,
+    directQualified: level.directQualified,
+    directQualifiedAt: level.directQualifiedAt,
 
-      completed: level.completed,
-      completedAt: level.completedAt
-    }));
+    payoutStartAt: level.payoutStartAt,
+
+    dailyAmount: level.dailyAmount,
+    totalReward: level.totalReward,
+    payoutDays: level.payoutDays,
+
+    installmentsPaid: level.installmentsPaid,
+    lastCreditedDate: level.lastCreditedDate,
+
+    creditedBalance: level.creditedBalance,
+    totalCredited: level.totalCredited,
+
+    completed: level.completed,
+    completedAt: level.completedAt
+  };
+});
 
     console.log(
       `[GLOBAL ACHIEVEMENT] ${userId} | ` +
