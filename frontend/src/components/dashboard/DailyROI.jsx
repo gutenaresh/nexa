@@ -189,27 +189,7 @@ const DailyROI = () => {
           </div>
         </div>
 
-        {/* PACKAGE BANNER */}
-        <Link
-          to="/packages"
-          className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-violet-400/25 bg-gradient-to-r from-[#211b42] via-[#171a30] to-[#102333] px-3 py-3 transition hover:border-violet-300/50 sm:px-4"
-        >
-          <div className="flex min-w-0 items-center gap-2.5">
-            <Package className="shrink-0 text-violet-300" size={21} />
-            <div>
-              <p className="text-sm font-bold text-violet-100">
-                $31 Active Package
-              </p>
-              <p className="text-[10px] text-slate-400 sm:text-xs">
-                Direct and global team qualification
-              </p>
-            </div>
-          </div>
-
-          <span className="shrink-0 text-xs font-bold text-violet-300">
-            Packages <ArrowRight className="ml-1 inline" size={14} />
-          </span>
-        </Link>
+        
 
         {/* ONLY TWO SUMMARY BOXES */}
         <div className="mb-4 grid grid-cols-2 gap-3">

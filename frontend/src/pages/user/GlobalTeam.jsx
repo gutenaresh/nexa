@@ -1,6 +1,10 @@
+ 
+
+
 
 // import React, { useCallback, useEffect, useState } from "react";
 // import api from "../../api/axios";
+
 // import {
 //   Users,
 //   ChevronLeft,
@@ -17,6 +21,7 @@
 // // =====================================================
 // // FORMAT HELPERS
 // // =====================================================
+
 // const money = (value) =>
 //   Number(value || 0).toLocaleString("en-US", {
 //     maximumFractionDigits: 2,
@@ -53,6 +58,7 @@
 // // =====================================================
 // // GLOBAL TEAM COMPONENT
 // // =====================================================
+
 // const GlobalTeam = () => {
 //   const [members, setMembers] = useState([]);
 //   const [loading, setLoading] = useState(true);
@@ -64,6 +70,7 @@
 //   // ===================================================
 //   // FETCH ALL GLOBAL MEMBERS
 //   // ===================================================
+
 //   const fetchGlobalTeam = useCallback(async (showLoader = false) => {
 //     if (showLoader) {
 //       setRefreshing(true);
@@ -105,10 +112,11 @@
 //         }
 //       }
 
-//       // Latest joined members first; use placement sequence as a fallback.
+//       // Latest joined members first
 //       allMembers.sort((a, b) => {
 //         const dateA = new Date(getMemberDate(a) || 0).getTime();
 //         const dateB = new Date(getMemberDate(b) || 0).getTime();
+
 //         const validDateA = Number.isFinite(dateA) ? dateA : 0;
 //         const validDateB = Number.isFinite(dateB) ? dateB : 0;
 
@@ -118,8 +126,11 @@
 
 //         const sequenceA = Number(a.globalPlacementSequence);
 //         const sequenceB = Number(b.globalPlacementSequence);
-//         return (Number.isFinite(sequenceB) ? sequenceB : 0) -
-//           (Number.isFinite(sequenceA) ? sequenceA : 0);
+
+//         return (
+//           (Number.isFinite(sequenceB) ? sequenceB : 0) -
+//           (Number.isFinite(sequenceA) ? sequenceA : 0)
+//         );
 //       });
 
 //       // Remove duplicate records
@@ -152,6 +163,7 @@
 //   // ===================================================
 //   // INITIAL LOAD + AUTO REFRESH
 //   // ===================================================
+
 //   useEffect(() => {
 //     let mounted = true;
 //     let requestRunning = false;
@@ -183,6 +195,7 @@
 //   // ===================================================
 //   // SEARCH
 //   // ===================================================
+
 //   const filteredMembers = members.filter((member) => {
 //     const search = searchTerm.trim().toLowerCase();
 
@@ -197,6 +210,7 @@
 //   // ===================================================
 //   // PAGINATION
 //   // ===================================================
+
 //   const totalPages = Math.max(
 //     1,
 //     Math.ceil(filteredMembers.length / ITEMS_PER_PAGE)
@@ -222,6 +236,7 @@
 //   // ===================================================
 //   // COPY USER ID
 //   // ===================================================
+
 //   const copyUserId = async (userId) => {
 //     try {
 //       await navigator.clipboard.writeText(String(userId));
@@ -239,6 +254,7 @@
 //   // ===================================================
 //   // MAIN UI
 //   // ===================================================
+
 //   return (
 //     <main className="relative min-h-screen w-full overflow-hidden bg-[#0d0e19] px-3 py-5 text-white sm:px-5 sm:py-7 lg:px-8">
 
@@ -349,10 +365,10 @@
 
 //             <>
 
-//               {/* DESKTOP TABLE */}
-//               <div className="hidden overflow-x-auto rounded-2xl border border-white/[0.08] sm:block">
+//               {/* SAME TABLE ON DESKTOP AND MOBILE */}
+//               <div className="w-full overflow-x-auto rounded-2xl border border-white/[0.08]">
 
-//                 <table className="w-full min-w-[650px] text-left">
+//                 <table className="w-full min-w-[560px] text-left">
 
 //                   <thead className="bg-[#11131f]">
 
@@ -368,10 +384,6 @@
 
 //                       <th className="px-4 py-4">
 //                         User ID
-//                       </th>
-
-//                       <th className="px-4 py-4">
-//                         Sequence
 //                       </th>
 
 //                       <th className="px-4 py-4">
@@ -447,14 +459,6 @@
 
 //                         <td className="px-4 py-4">
 
-//                           <span className="rounded-lg bg-violet-400/10 px-2.5 py-1.5 text-xs font-bold text-violet-300">
-//                             #{member.globalPlacementSequence ?? "N/A"}
-//                           </span>
-
-//                         </td>
-
-//                         <td className="px-4 py-4">
-
 //                           <span className="text-xs font-semibold text-[#d2d4e0]">
 //                             ${money(getMemberAmount(member))}
 //                           </span>
@@ -476,117 +480,6 @@
 //                   </tbody>
 
 //                 </table>
-
-//               </div>
-
-//               {/* MOBILE CARDS */}
-//               <div className="space-y-3 sm:hidden">
-
-//                 {currentItems.map((member, index) => (
-
-//                   <div
-//                     key={`${member.userId}-${member.globalPlacementSequence}`}
-//                     className="rounded-2xl border border-white/[0.08] bg-[#11131f] p-3"
-//                   >
-
-//                     <div className="flex items-start gap-2.5">
-
-//                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-400/10 text-xs font-extrabold text-violet-300">
-//                         {firstIndex + index + 1}
-//                       </span>
-
-//                       <div className="min-w-0 flex-1">
-
-//                         <p className="truncate text-sm font-bold text-white">
-//                           {member.name || "User"}
-//                         </p>
-
-//                       </div>
-
-//                     </div>
-
-//                     {/* COMPLETE USER ID */}
-//                     <div className="mt-3 rounded-xl border border-cyan-400/10 bg-cyan-400/[0.04] p-2.5">
-
-//                       <p className="text-[9px] font-bold uppercase tracking-wider text-[#858ba3]">
-//                         Complete User ID
-//                       </p>
-
-//                       <div className="mt-1 flex items-center justify-between gap-2">
-
-//                         <span className="break-all text-sm font-extrabold text-cyan-300">
-//                           {member.userId || "N/A"}
-//                         </span>
-
-//                         {member.userId && (
-
-//                           <button
-//                             type="button"
-//                             onClick={() => copyUserId(member.userId)}
-//                             className="shrink-0 rounded-lg border border-white/10 p-2 text-[#969bb3] hover:text-white"
-//                           >
-
-//                             {copiedId === String(member.userId) ? (
-//                               <CheckCircle2
-//                                 size={15}
-//                                 className="text-emerald-400"
-//                               />
-//                             ) : (
-//                               <Copy size={15} />
-//                             )}
-
-//                           </button>
-
-//                         )}
-
-//                       </div>
-
-//                     </div>
-
-//                     {/* MEMBER DETAILS */}
-//                     <div className="mt-3 grid grid-cols-3 gap-2">
-
-//                       <div>
-
-//                         <p className="text-[9px] text-[#858ba3]">
-//                           Sequence
-//                         </p>
-
-//                         <p className="mt-1 text-xs font-bold text-violet-300">
-//                           #{member.globalPlacementSequence ?? "N/A"}
-//                         </p>
-
-//                       </div>
-
-//                       <div>
-
-//                         <p className="text-[9px] text-[#858ba3]">
-//                           Package
-//                         </p>
-
-//                         <p className="mt-1 text-xs font-bold text-white">
-//                           ${money(getMemberAmount(member))}
-//                         </p>
-
-//                       </div>
-
-//                       <div>
-
-//                         <p className="text-[9px] text-[#858ba3]">
-//                           Joined
-//                         </p>
-
-//                         <p className="mt-1 text-xs font-bold text-[#c3c6d7]">
-//                           {formatDate(getMemberDate(member))}
-//                         </p>
-
-//                       </div>
-
-//                     </div>
-
-//                   </div>
-
-//                 ))}
 
 //               </div>
 
@@ -658,6 +551,9 @@
 // export default GlobalTeam;
 
 
+ 
+
+
 
 import React, { useCallback, useEffect, useState } from "react";
 import api from "../../api/axios";
@@ -672,8 +568,7 @@ import {
   Search,
 } from "lucide-react";
 
-const ITEMS_PER_PAGE = 10;
-const API_LIMIT = 100;
+const API_LIMIT = 500;
 
 // =====================================================
 // FORMAT HELPERS
@@ -721,6 +616,8 @@ const GlobalTeam = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [totalGlobalCount, setTotalGlobalCount] = useState(0);
   const [searchTerm, setSearchTerm] = useState("");
   const [copiedId, setCopiedId] = useState("");
 
@@ -734,11 +631,13 @@ const GlobalTeam = () => {
     }
 
     try {
-      const firstResponse = await api.get(
+      // Fetch only the latest 500 records. The API response should also
+      // include a total-count field for the complete global team.
+      const response = await api.get(
         `/community/global-list?page=1&limit=${API_LIMIT}`
       );
 
-      const firstData = firstResponse.data;
+      const firstData = response.data;
 
       if (!firstData?.success) {
         throw new Error(
@@ -746,30 +645,11 @@ const GlobalTeam = () => {
         );
       }
 
-      let allMembers = Array.isArray(firstData.data)
+      const allMembers = Array.isArray(firstData.data)
         ? [...firstData.data]
         : [];
 
-      const totalPages = Math.max(
-        1,
-        Number(firstData.totalPages || 1)
-      );
-
-      // Fetch remaining backend pages
-      for (let page = 2; page <= totalPages; page += 1) {
-        const response = await api.get(
-          `/community/global-list?page=${page}&limit=${API_LIMIT}`
-        );
-
-        if (
-          response.data?.success &&
-          Array.isArray(response.data.data)
-        ) {
-          allMembers.push(...response.data.data);
-        }
-      }
-
-      // Latest joined members first
+      // Latest joined members first.
       allMembers.sort((a, b) => {
         const dateA = new Date(getMemberDate(a) || 0).getTime();
         const dateB = new Date(getMemberDate(b) || 0).getTime();
@@ -790,7 +670,7 @@ const GlobalTeam = () => {
         );
       });
 
-      // Remove duplicate records
+      // Remove duplicates and keep only the latest 500 members.
       const uniqueMembers = [];
       const seenMembers = new Set();
 
@@ -798,14 +678,43 @@ const GlobalTeam = () => {
         if (!member.userId) continue;
 
         const key = String(member.userId);
-
         if (seenMembers.has(key)) continue;
 
         seenMembers.add(key);
         uniqueMembers.push(member);
+
+        if (uniqueMembers.length === 500) break;
       }
 
+      const apiTotalCount = Number(
+        firstData.totalCount ??
+        firstData.totalUsers ??
+        firstData.totalMembers ??
+        firstData.totalRecords ??
+        firstData.total ??
+        firstData.count
+      );
+
+      const fullCount = Number.isFinite(apiTotalCount) && apiTotalCount >= 0
+        ? apiTotalCount
+        : uniqueMembers.length;
+
       setMembers(uniqueMembers);
+      setTotalGlobalCount(fullCount);
+
+      // Cache the latest 500 rows and the complete count.
+      try {
+        localStorage.setItem(
+          "nexa_global_team_latest_500_v1",
+          JSON.stringify({
+            savedAt: Date.now(),
+            members: uniqueMembers,
+            totalGlobalCount: fullCount,
+          })
+        );
+      } catch (cacheError) {
+        console.warn("Unable to save global team cache:", cacheError);
+      }
     } catch (error) {
       console.error(
         "Failed to fetch global team:",
@@ -825,22 +734,42 @@ const GlobalTeam = () => {
     let mounted = true;
     let requestRunning = false;
 
-    const loadMembers = async (showLoader = false) => {
+    // Read cache first so returning visitors see the list immediately.
+    try {
+      const cachedRaw = localStorage.getItem(
+        "nexa_global_team_latest_500_v1"
+      );
+
+      if (cachedRaw) {
+        const cached = JSON.parse(cachedRaw);
+
+        if (Array.isArray(cached?.members)) {
+          setMembers(cached.members.slice(0, 500));
+          setTotalGlobalCount(
+            Number(cached.totalGlobalCount ?? cached.members.length)
+          );
+          setLoading(false);
+        }
+      }
+    } catch (cacheError) {
+      console.warn("Unable to read global team cache:", cacheError);
+    }
+
+    const loadMembers = async () => {
       if (requestRunning || !mounted) return;
 
       requestRunning = true;
-
       try {
-        await fetchGlobalTeam(showLoader);
+        await fetchGlobalTeam(false);
       } finally {
         requestRunning = false;
       }
     };
 
-    loadMembers(false);
+    loadMembers();
 
     const interval = setInterval(() => {
-      loadMembers(false);
+      loadMembers();
     }, 30000);
 
     return () => {
@@ -870,19 +799,19 @@ const GlobalTeam = () => {
 
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredMembers.length / ITEMS_PER_PAGE)
+    Math.ceil(filteredMembers.length / itemsPerPage)
   );
 
-  const firstIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const firstIndex = (currentPage - 1) * itemsPerPage;
 
   const currentItems = filteredMembers.slice(
     firstIndex,
-    firstIndex + ITEMS_PER_PAGE
+    firstIndex + itemsPerPage
   );
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm]);
+  }, [searchTerm, itemsPerPage]);
 
   useEffect(() => {
     if (currentPage > totalPages) {
@@ -931,10 +860,7 @@ const GlobalTeam = () => {
               <h1 className="text-xl font-bold text-[#f0efff] sm:text-2xl">
                 Complete Global Team Members
               </h1>
-
-              <p className="mt-1 text-sm text-[#969bb3]">
-                Latest joined members appear first.
-              </p>
+ 
             </div>
 
             <button
@@ -960,7 +886,7 @@ const GlobalTeam = () => {
             </p>
 
             <p className="mt-1 text-3xl font-extrabold text-violet-300">
-              {members.length.toLocaleString("en-US")}
+              {totalGlobalCount.toLocaleString("en-US")}
             </p>
 
           </div>
@@ -1146,18 +1072,29 @@ const GlobalTeam = () => {
                 <p className="text-xs text-[#969bb3]">
 
                   Showing{" "}
-                  {firstIndex + 1}–
+                  {filteredMembers.length === 0 ? 0 : firstIndex + 1}–
                   {Math.min(
-                    firstIndex + ITEMS_PER_PAGE,
+                    firstIndex + itemsPerPage,
                     filteredMembers.length
                   )}{" "}
                   of{" "}
                   {filteredMembers.length.toLocaleString("en-US")}{" "}
-                  members
+                  loaded members
 
                 </p>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={itemsPerPage}
+                    onChange={(e) => setItemsPerPage(Number(e.target.value))}
+                    className="h-10 rounded-xl border border-white/10 bg-[#202231] px-3 text-xs font-bold text-white outline-none focus:border-violet-300/30"
+                    aria-label="Members per page"
+                  >
+                    <option value={10}>10</option>
+                    <option value={20}>20</option>
+                    <option value={50}>50</option>
+                    <option value={100}>100</option>
+                  </select>
 
                   <button
                     type="button"
@@ -1206,3 +1143,5 @@ const GlobalTeam = () => {
 };
 
 export default GlobalTeam;
+
+

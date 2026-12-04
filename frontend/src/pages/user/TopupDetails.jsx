@@ -358,7 +358,7 @@ const TopupDetails = () => {
                 <tr>
                   <th className="px-4 py-4 text-center font-bold">Sr.</th>
                   <th className="px-4 py-4 font-bold">Date &amp; Time</th>
-                  <th className="px-4 py-4 font-bold">Package</th>
+                  {/* <th className="px-4 py-4 font-bold">Package</th> */}
                   <th className="px-4 py-4 font-bold">Sender</th>
                   <th className="px-4 py-4 font-bold">Receiver</th>
                   <th className="px-4 py-4 text-right font-bold">Amount</th>
@@ -401,11 +401,11 @@ const TopupDetails = () => {
                           <span className="text-[10px] text-slate-500">{formatRecordDate(recordDate, "hh:mm a")}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-4">
+                      {/* <td className="px-4 py-4">
                         <span className="inline-flex rounded-full border border-violet-300/20 bg-violet-400/[0.08] px-2.5 py-1 text-[10px] font-semibold text-violet-200">
                           {getPackageDisplayName(transaction)}
                         </span>
-                      </td>
+                      </td> */}
                       <td className="px-4 py-4 font-medium">{renderMember(senderId)}</td>
                       <td className="px-4 py-4 font-medium">{renderMember(receiverId)}</td>
                       <td className="px-4 py-4 text-right font-semibold tabular-nums text-cyan-200">${finalAmount.toFixed(2)}</td>
