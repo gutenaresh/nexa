@@ -458,10 +458,10 @@ router.get('/dashboard', verifyAdmin, async (req, res) => {
     // ==============================================================
     // 🚀 DIRECT COUNTING ENGINE 
     // ==============================================================
-    const userMap = {};
-    allUsers.forEach(u => {
-      userMap[Number(u.userId)] = u;
-    });
+  const userMap = {};
+allUsers.forEach(u => {
+  userMap[String(u.userId || '').trim()] = u;
+});
 
     let leaderTopupTotal = 0;
     let leaderTopupToday = 0;
@@ -473,7 +473,7 @@ router.get('/dashboard', verifyAdmin, async (req, res) => {
     let normalBusinessTotal = 0;
     let normalBusinessToday = 0;
 
-    const specialNormalUsers = [1054948]; 
+const specialNormalUsers = [1054948];
 
     allUsers.forEach(user => {
       if (!user.isToppedUp) return;
@@ -483,14 +483,21 @@ router.get('/dashboard', verifyAdmin, async (req, res) => {
       
       let amount = Number(user.topUpAmount) || 30;
       let isLeaderTopup = false;
-      const sponsorId = user.sponsorId ? Number(user.sponsorId) : null; 
-      const sponsorUser = userMap[sponsorId];
+     const sponsorId = user.sponsorId
+  ? String(user.sponsorId).trim()
+  : null;
+
+const sponsorUser = sponsorId ? userMap[sponsorId] : null;
+
 
       if (sponsorId && sponsorUser) {
-          if (sponsorUser.role === 'leader' || specialNormalUsers.includes(sponsorId)) {
-              isLeaderTopup = true;
-          }
-      }
+    if (
+        String(sponsorUser.role || '').toLowerCase() === 'leader' ||
+        specialNormalUsers.includes(sponsorId)
+    ) {
+        isLeaderTopup = true;
+    }
+}
 
       if (isLeaderTopup) {
         leaderTopupTotal++;
@@ -1835,94 +1842,323 @@ router.put("/block-user/:userId", verifyAdmin, async (req, res) => {
 
  
 
+// router.get('/topup-users', verifyAdmin, async (req, res) => {
+//   try {
+//     const topups = await Transaction.aggregate([
+//       { 
+//         $match: { 
+//           type: { $in: ['topup', 'package_activation'] }, 
+//           status: { $in: ['success', 'completed'] }
+//         } 
+//       },
+//       {
+//         $group: {
+//           _id: {
+//             userId: "$toUserId", // Jisko package mila
+//             date: { $dateToString: { format: "%Y-%m-%d", date: { $ifNull: ["$date", "$createdAt"] } } }
+//           },
+//           latest: { $last: "$$ROOT" }
+//         }
+//       },
+//       { $replaceRoot: { newRoot: "$latest" } },
+//       { $sort: { date: -1 } }
+//     ]);
+
+//     // 🔥 FIX 1: Number() ki jagah String() use kiya gaya hai
+//     const allUserIds = new Set();
+//     topups.forEach(t => {
+//         const receiver = t.toUserId || t.userId;
+//         if (receiver) allUserIds.add(String(receiver)); 
+//         if (t.fromUserId) allUserIds.add(String(t.fromUserId));
+//     });
+
+//     const users = await User.find(
+//       { userId: { $in: Array.from(allUserIds) } }, 
+//       { userId: 1, name: 1, mobile: 1 } 
+//     ).lean();
+
+//     // 🔥 FIX 2: Mapping me bhi String() use kiya hai
+//     const userMap = {};
+//     users.forEach(u => userMap[String(u.userId)] = u);
+
+//     const packageMap = {
+//       2: 'SAVING 1', 5: 'SAVING 2', 10: 'SAVING 3', 20: 'SAVING 4',
+//       50: 'SAVING 5', 100: 'SAVING 6', 200: 'SAVING 7', 500: 'SAVING 8', 1000: 'SAVING 9'
+//     };
+
+//     const result = topups.map(tx => {
+//       let amountStr = "0";
+//       if (tx.amount !== undefined && tx.amount !== null) {
+//           if (tx.amount.$numberDecimal) amountStr = tx.amount.$numberDecimal;
+//           else amountStr = tx.amount.toString();
+//       }
+//       let amount = Number(amountStr) || 0;
+
+//       const packageName = packageMap[amount] || `Custom`;
+      
+//       // 🔥 FIX 3: receiverId ko properly String banaya
+//       const receiverId = String(tx.toUserId || tx.userId);
+
+//       // 🔥 NAYA LOGIC: Kisne Top-Up kiya?
+//       let topUpByName = "Self"; 
+//       if (tx.fromUserId && String(tx.fromUserId) !== receiverId) {
+//           const senderIdStr = String(tx.fromUserId);
+//           const senderName = userMap[senderIdStr]?.name || 'Unknown';
+//           topUpByName = `${senderName} (#${senderIdStr})`; 
+//       } else if (tx.source === 'admin' || tx.source === 'system') {
+//           topUpByName = "System / Admin";
+//       }
+
+//       return {
+//         _id: tx._id,
+//         userId: receiverId,
+//         // 🔥 FIX 4: userMap se data proper String key pass karke nikala
+//         name: userMap[receiverId]?.name || 'Unknown',
+//         mobile: userMap[receiverId]?.mobile || 'N/A', 
+//         topUpAmount: amount,
+//         packageName: packageName,
+//         topUpBy: topUpByName, 
+//         topUpDate: tx.date || tx.createdAt
+//       };
+//     });
+
+//     res.json(result);
+//   } catch (err) {
+//     console.error('Error in /topup-users:', err);
+//     res.status(500).json({ error: 'Failed to fetch top-up users' });
+//   }
+// });
+
+
+
 router.get('/topup-users', verifyAdmin, async (req, res) => {
   try {
     const topups = await Transaction.aggregate([
-      { 
-        $match: { 
-          type: { $in: ['topup', 'package_activation'] }, 
-          status: { $in: ['success', 'completed'] }
-        } 
+      {
+        $match: {
+          type: {
+            $in: [
+              'topup',
+              'package_activation',
+              'leader_direct_activation'
+            ]
+          },
+          status: {
+            $in: ['success', 'completed']
+          }
+        }
       },
+
+      // Latest transaction first
+      {
+        $sort: {
+          date: -1,
+          createdAt: -1
+        }
+      },
+
+      // One latest activation per member per day
       {
         $group: {
           _id: {
-            userId: "$toUserId", // Jisko package mila
-            date: { $dateToString: { format: "%Y-%m-%d", date: { $ifNull: ["$date", "$createdAt"] } } }
+            userId: {
+              $ifNull: ['$toUserId', '$userId']
+            },
+            date: {
+              $dateToString: {
+                format: '%Y-%m-%d',
+                date: {
+                  $ifNull: ['$date', '$createdAt']
+                }
+              }
+            }
           },
-          latest: { $last: "$$ROOT" }
+          latest: {
+            $first: '$$ROOT'
+          }
         }
       },
-      { $replaceRoot: { newRoot: "$latest" } },
-      { $sort: { date: -1 } }
+
+      {
+        $replaceRoot: {
+          newRoot: '$latest'
+        }
+      },
+
+      {
+        $sort: {
+          date: -1,
+          createdAt: -1
+        }
+      }
     ]);
 
-    // 🔥 FIX 1: Number() ki jagah String() use kiya gaya hai
+    // Collect receiver and sender IDs
     const allUserIds = new Set();
-    topups.forEach(t => {
-        const receiver = t.toUserId || t.userId;
-        if (receiver) allUserIds.add(String(receiver)); 
-        if (t.fromUserId) allUserIds.add(String(t.fromUserId));
+
+    topups.forEach(tx => {
+      const receiverId = tx.toUserId || tx.userId;
+
+      if (receiverId != null) {
+        allUserIds.add(String(receiverId).trim());
+      }
+
+      if (tx.fromUserId != null) {
+        allUserIds.add(String(tx.fromUserId).trim());
+      }
     });
 
+    // Fetch complete user details
     const users = await User.find(
-      { userId: { $in: Array.from(allUserIds) } }, 
-      { userId: 1, name: 1, mobile: 1 } 
+      {
+        userId: {
+          $in: Array.from(allUserIds)
+        }
+      },
+      {
+        userId: 1,
+        name: 1,
+        mobile: 1,
+        email: 1,
+        role: 1,
+        sponsorId: 1
+      }
     ).lean();
 
-    // 🔥 FIX 2: Mapping me bhi String() use kiya hai
+    // String-based User ID mapping
     const userMap = {};
-    users.forEach(u => userMap[String(u.userId)] = u);
 
+    users.forEach(user => {
+      const id = String(user.userId || '').trim();
+
+      if (id) {
+        userMap[id] = user;
+      }
+    });
+
+    // Package names
     const packageMap = {
-      2: 'SAVING 1', 5: 'SAVING 2', 10: 'SAVING 3', 20: 'SAVING 4',
-      50: 'SAVING 5', 100: 'SAVING 6', 200: 'SAVING 7', 500: 'SAVING 8', 1000: 'SAVING 9'
+      2: 'SAVING 1',
+      5: 'SAVING 2',
+      10: 'SAVING 3',
+      20: 'SAVING 4',
+      31: 'INVESTMENT PACKAGE',
+      50: 'SAVING 5',
+      100: 'SAVING 6',
+      200: 'SAVING 7',
+      500: 'SAVING 8',
+      1000: 'SAVING 9'
     };
 
     const result = topups.map(tx => {
-      let amountStr = "0";
-      if (tx.amount !== undefined && tx.amount !== null) {
-          if (tx.amount.$numberDecimal) amountStr = tx.amount.$numberDecimal;
-          else amountStr = tx.amount.toString();
+      // Activated member
+      const receiverId = String(
+        tx.toUserId || tx.userId || ''
+      ).trim();
+
+      // Person who performed activation
+      const senderId = tx.fromUserId != null
+        ? String(tx.fromUserId).trim()
+        : '';
+
+      const receiver = userMap[receiverId] || null;
+      const sender = senderId
+        ? userMap[senderId] || null
+        : null;
+
+      // Convert transaction amount safely
+      let amount = 0;
+
+      if (tx.amount != null) {
+        amount = Number(
+          tx.amount?.$numberDecimal ??
+          tx.amount.toString()
+        ) || 0;
       }
-      let amount = Number(amountStr) || 0;
 
-      const packageName = packageMap[amount] || `Custom`;
-      
-      // 🔥 FIX 3: receiverId ko properly String banaya
-      const receiverId = String(tx.toUserId || tx.userId);
+      const packageName =
+        packageMap[amount] || 'Custom Package';
 
-      // 🔥 NAYA LOGIC: Kisne Top-Up kiya?
-      let topUpByName = "Self"; 
-      if (tx.fromUserId && String(tx.fromUserId) !== receiverId) {
-          const senderIdStr = String(tx.fromUserId);
-          const senderName = userMap[senderIdStr]?.name || 'Unknown';
-          topUpByName = `${senderName} (#${senderIdStr})`; 
-      } else if (tx.source === 'admin' || tx.source === 'system') {
-          topUpByName = "System / Admin";
+      // Identify who activated the package
+      let topUpBy = 'Self';
+      let topUpByRole = 'Self';
+
+      if (
+        tx.source === 'admin' ||
+        tx.source === 'system'
+      ) {
+        topUpBy = 'System / Admin';
+        topUpByRole = 'Admin/System';
+
+      } else if (
+        senderId &&
+        senderId !== receiverId
+      ) {
+        const senderRole = String(
+          sender?.role || ''
+        ).toLowerCase();
+
+        if (
+          senderRole === 'leader' ||
+          tx.type === 'leader_direct_activation'
+        ) {
+          topUpBy = `Leader: ${sender?.name || 'Unknown'} (#${senderId})`;
+          topUpByRole = 'Leader';
+
+        } else if (sender) {
+          topUpBy = `${sender.name || 'Unknown'} (#${senderId})`;
+          topUpByRole = sender.role || 'User';
+
+        } else {
+          topUpBy = `Unknown (#${senderId})`;
+          topUpByRole = 'Unknown';
+        }
       }
 
       return {
         _id: tx._id,
+
+        // Activated member information
         userId: receiverId,
-        // 🔥 FIX 4: userMap se data proper String key pass karke nikala
-        name: userMap[receiverId]?.name || 'Unknown',
-        mobile: userMap[receiverId]?.mobile || 'N/A', 
+        name: receiver?.name || 'Unknown',
+        mobile: receiver?.mobile || 'N/A',
+        email: receiver?.email || 'N/A',
+        sponsorId: receiver?.sponsorId || null,
+
+        // Package information
         topUpAmount: amount,
-        packageName: packageName,
-        topUpBy: topUpByName, 
-        topUpDate: tx.date || tx.createdAt
+        packageName,
+
+        // Activation performed by
+        topUpBy,
+        topUpById: senderId || null,
+        topUpByName: sender?.name || (
+          topUpByRole === 'Admin/System'
+            ? 'Admin / System'
+            : 'Self'
+        ),
+        topUpByRole,
+
+        // Transaction information
+        transactionType: tx.type || 'N/A',
+        source: tx.source || 'N/A',
+        description: tx.description || 'N/A',
+        transactionStatus: tx.status || 'N/A',
+
+        topUpDate: tx.date || tx.createdAt || null
       };
     });
 
-    res.json(result);
+    return res.json(result);
+
   } catch (err) {
     console.error('Error in /topup-users:', err);
-    res.status(500).json({ error: 'Failed to fetch top-up users' });
+
+    return res.status(500).json({
+      error: 'Failed to fetch top-up users'
+    });
   }
 });
-
-
 
 router.get('/highest-active-packages', verifyAdmin, async (req, res) => {
   try {
