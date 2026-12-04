@@ -7,6 +7,7 @@ import TotalEarningBox from "../../components/dashboard/TotalEarningBox";
 import DailyROI from "../../components/dashboard/DailyROI";
 import ReferralLink from "../../components/dashboard/ReferralLink";
 import QuickActions from "../../components/dashboard/QuickActions";
+import GlobalTeam from "./GlobalTeam";
 
 // =====================================================
 // DASHBOARD API
@@ -371,6 +372,11 @@ const Dashboard = ({ modalState, setModalState }) => {
           <DailyROI />
         </section>
 
+
+{/* COMPLETE GLOBAL TEAM MEMBERS */}
+<section className="min-w-0">
+  <GlobalTeam />
+</section>
       
 
       </div>
