@@ -576,7 +576,8 @@ const CreditToWalletModal = ({ onClose, mode = "modal" }) => {
 
   // GLOBAL ACHIEVEMENT AMOUNT INPUT HANDLER
   const handleGlobalAmountChange = (levelNumber, value) => {
-    if (value === "" || /^\\d*\\.?\\d{0,4}$/.test(value)) {
+    // if (value === "" || /^\\d*\\.?\\d{0,4}$/.test(value)) {
+    if (value === "" || /^\d*\.?\d{0,4}$/.test(value)) {
       setGlobalAmounts((previous) => ({
         ...previous,
         [levelNumber]: value,

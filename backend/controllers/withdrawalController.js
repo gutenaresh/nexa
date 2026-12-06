@@ -1162,7 +1162,7 @@ const MIN_CREDIT_TO_WALLET = 1;
 const WITHDRAWAL_FEE_PERCENT = 10;
 
 const WITHDRAWAL_START_HOUR = 9;
-const WITHDRAWAL_END_HOUR = 12;
+const WITHDRAWAL_END_HOUR = 16;
 
 const roundMoney = (value) =>
     Math.round((Number(value) + Number.EPSILON) * 10000) / 10000;
@@ -2050,6 +2050,8 @@ exports.creditToWallet = async (req, res) => {
     const userId = String(req.user?.userId || "").trim();
 
     let deductedIncome = null;
+    let deductedGlobalLevels = [];
+
     let walletCredited = false;
     let walletCreditNet = 0;
     let createdTransactionId = null;
@@ -2117,11 +2119,16 @@ exports.creditToWallet = async (req, res) => {
         }
 
         // Preserve existing Direct + Level only eligibility.
+        // const income = getIncomeDetails({
+        //     direct: details?.direct,
+        //     level: details?.level,
+        //     globalAchievement: []
+        // });
         const income = getIncomeDetails({
-            direct: details?.direct,
-            level: details?.level,
-            globalAchievement: []
-        });
+    direct: details?.direct,
+    level: details?.level,
+    globalAchievement: details?.globalAchievement || []
+});
 
         if (!income.valid) {
             return res.status(400).json({
@@ -2137,16 +2144,28 @@ exports.creditToWallet = async (req, res) => {
             });
         }
 
-        if (
-            income.direct > Number(user.directIncome || 0) ||
-            income.level > Number(user.levelIncome || 0)
-        ) {
-            return res.status(400).json({
-                success: false,
-                message:
-                    "Insufficient balance in Direct or Level Income."
-            });
-        }
+        // if (
+        //     income.direct > Number(user.directIncome || 0) ||
+        //     income.level > Number(user.levelIncome || 0)
+        // ) {
+        //     return res.status(400).json({
+        //         success: false,
+        //         message:
+        //             "Insufficient balance in Direct or Level Income."
+        //     });
+        // }
+        const balanceCheck = await checkIncomeBalances(
+    userId,
+    income,
+    user
+);
+
+if (!balanceCheck.valid) {
+    return res.status(400).json({
+        success: false,
+        message: balanceCheck.message
+    });
+}
 
         // Apply 10% fee to the complete gross amount.
         const feeAmount = calculateFee(reqAmount);
@@ -2166,6 +2185,12 @@ exports.creditToWallet = async (req, res) => {
         }
 
         deductedIncome = income;
+        // Deduct Global Achievement credited balances
+deductedGlobalLevels =
+    await deductGlobalAchievementBalances(
+        userId,
+        income
+    );
 
         const creditedUser = await User.findOneAndUpdate(
             {
@@ -2196,9 +2221,9 @@ exports.creditToWallet = async (req, res) => {
             amount: netAmount,
             grossAmount: reqAmount,
             status: "approved",
-            description:
-                `Fund Transfer. Gross: $${reqAmount}, Fee (${WITHDRAWAL_FEE_PERCENT}%): $${feeAmount}, Net credited: $${netAmount}. Direct: $${income.direct}, Level: $${income.level}.`,
-            date: new Date()
+          description:
+    `Fund Transfer. Gross: $${reqAmount}, Fee (${WITHDRAWAL_FEE_PERCENT}%): $${feeAmount}, Net credited: $${netAmount}. Direct: $${income.direct}, Level: $${income.level}, Global Achievement: ${income.globalAchievement.map(item => `L${item.level}: $${item.amount}`).join(", ") || "$0"}.`,
+     date: new Date()
         });
 
         createdTransactionId = transaction._id;
