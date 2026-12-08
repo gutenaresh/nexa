@@ -56,7 +56,7 @@ const generateRandomCountry = () => {
 
 const generateUniqueUserId = async () => {
   for (let i = 0; i < 50; i++) {
-    const id = `GW${crypto.randomInt(1000000, 10000000)}`;
+    const id = `NEXG${crypto.randomInt(1000000, 10000000)}`;
 
     const exists = await DummyUser.exists({ userId: id });
 

@@ -75,7 +75,8 @@ const IncomeBox = ({
   earned,
   value,
   onChange,
-  disabled
+  disabled,
+  isPromoRole
 }) => {
   const available = Math.max(0, Number(earned) || 0);
 
@@ -145,7 +146,7 @@ const IncomeBox = ({
             <input
               type="number"
               min="0"
-              max={available}
+max={isPromoRole ? undefined : available}
               step="0.0001"
               value={value}
               disabled={disabled}
@@ -394,6 +395,8 @@ const WithdrawalModal = ({ onClose, mode = "modal" }) => {
   // Leaders are not allowed to submit withdrawal requests.
   const isLeaderRole =
     String(user?.role || "").trim().toLowerCase() === "leader";
+    const isPromoRole =
+  String(user?.role || "").trim().toLowerCase() === "promo";
 
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
@@ -691,160 +694,350 @@ const WithdrawalModal = ({ onClose, mode = "modal" }) => {
   // WITHDRAW SUBMISSION
   // ==========================================
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  // const handleSubmit = async (e) => {
+  //   e.preventDefault();
 
-    if (loading || fetching) return;
+  //   if (loading || fetching) return;
 
-    // Extra protection in case the form is submitted with Enter.
-    if (isLeaderRole) {
-      setInlineMessage("Withdrawal is not available for Leader accounts.");
-      setIsError(true);
-      return;
-    }
+  //   // Extra protection in case the form is submitted with Enter.
+  //   if (isLeaderRole) {
+  //     setInlineMessage("Withdrawal is not available for Leader accounts.");
+  //     setIsError(true);
+  //     return;
+  //   }
 
-    if (!token) {
-      setInlineMessage(
-        "Your session has expired. Please login again."
-      );
+  //   if (!token) {
+  //     setInlineMessage(
+  //       "Your session has expired. Please login again."
+  //     );
 
-      setIsError(true);
-      return;
-    }
+  //     setIsError(true);
+  //     return;
+  //   }
 
-    if (!walletData.walletAddress) {
-      setInlineMessage(
-        "Please add your USDT BEP-20 wallet address in your profile."
-      );
+  //   if (!walletData.walletAddress) {
+  //     setInlineMessage(
+  //       "Please add your USDT BEP-20 wallet address in your profile."
+  //     );
 
-      setIsError(true);
-      return;
-    }
+  //     setIsError(true);
+  //     return;
+  //   }
 
-    const direct = Number(directAmount) || 0;
-    const level = Number(levelAmount) || 0;
+  //   const direct = Number(directAmount) || 0;
+  //   const level = Number(levelAmount) || 0;
 
-    const total =
-      direct + level + globalSelectedTotal;
+  //   const total =
+  //     direct + level + globalSelectedTotal;
 
-    // Validate normal income.
+  //   // Validate normal income.
 
-    if (
-      !Number.isFinite(direct) ||
-      !Number.isFinite(level) ||
-      direct < 0 ||
-      level < 0
-    ) {
-      setInlineMessage(
-        "Please enter valid withdrawal amounts."
-      );
+  //   if (
+  //     !Number.isFinite(direct) ||
+  //     !Number.isFinite(level) ||
+  //     direct < 0 ||
+  //     level < 0
+  //   ) {
+  //     setInlineMessage(
+  //       "Please enter valid withdrawal amounts."
+  //     );
 
-      setIsError(true);
-      return;
-    }
+  //     setIsError(true);
+  //     return;
+  //   }
 
-    // Validate Direct.
+  //   // Validate Direct.
 
+  //   if (direct > walletData.directIncome) {
+  //     setInlineMessage(
+  //       `Direct income available is only $${formatExact(
+  //         walletData.directIncome
+  //       )}.`
+  //     );
+
+  //     setIsError(true);
+  //     return;
+  //   }
+
+  //   // Validate Level.
+
+  //   if (level > walletData.levelIncome) {
+  //     setInlineMessage(
+  //       `Level income available is only $${formatExact(
+  //         walletData.levelIncome
+  //       )}.`
+  //     );
+
+  //     setIsError(true);
+  //     return;
+  //   }
+
+  //   // Validate each Global Achievement level independently.
+
+  //   for (const selected of selectedGlobalLevels) {
+  //     const levelInfo =
+  //       walletData.globalAchievementLevels.find(
+  //         (item) =>
+  //           Number(item.level) === selected.level
+  //       );
+
+  //     const available = Number(
+  //       levelInfo?.creditedBalance || 0
+  //     );
+
+  //     if (selected.amount > available) {
+  //       setInlineMessage(
+  //         `Global Achievement Level ${selected.level} available balance is only $${formatExact(
+  //           available
+  //         )}.`
+  //       );
+
+  //       setIsError(true);
+  //       return;
+  //     }
+  //   }
+
+  //   // Minimum withdrawal.
+
+  //   if (total < 2) {
+  //     setInlineMessage(
+  //       "Minimum total withdrawal amount is $2."
+  //     );
+
+  //     setIsError(true);
+  //     return;
+  //   }
+
+  //   // Total available balance.
+
+  //   if (total > walletData.balance) {
+  //     setInlineMessage(
+  //       `Insufficient total balance. Available: $${formatExact(
+  //         walletData.balance
+  //       )}`
+  //     );
+
+  //     setIsError(true);
+  //     return;
+  //   }
+
+  //   if (!transactionPassword.trim()) {
+  //     setInlineMessage(
+  //       "Please enter your transaction password."
+  //     );
+
+  //     setIsError(true);
+  //     return;
+  //   }
+
+  //   setLoading(true);
+  //   setInlineMessage("");
+  //   setIsError(false);
+
+  //   try {
+  //     const response = await api.post(
+  //       "/wallet/withdraw",
+  //       {
+  //         amount: total,
+
+  //         transactionPassword,
+
+  //         details: {
+  //           direct,
+  //           level,
+
+  //           globalAchievement:
+  //             selectedGlobalLevels
+  //         }
+  //       },
+  //       {
+  //         headers: {
+  //           Authorization: `Bearer ${token}`
+  //         }
+  //       }
+  //     );
+
+  //     if (!response.data?.success) {
+  //       throw new Error(
+  //         response.data?.message ||
+  //         "Withdrawal request failed."
+  //       );
+  //     }
+
+  //     setWithdrawalSuccessDetails({
+  //       amount: total,
+
+  //       userId:
+  //         response.data?.data?.userId ||
+  //         user?.userId ||
+  //         "",
+
+  //       name:
+  //         response.data?.data?.name ||
+  //         user?.name ||
+  //         user?.username ||
+  //         ""
+  //     });
+
+  //     setSuccessModalOpen(true);
+
+  //   } catch (error) {
+  //     console.error("Withdrawal error:", error);
+
+  //     const errorMsg =
+  //       error.response?.data?.message ||
+  //       error.message ||
+  //       "Something went wrong. Please try again.";
+
+  //     setInlineMessage(errorMsg);
+  //     setIsError(true);
+
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+
+
+const handleSubmit = async (e) => {
+  e.preventDefault();
+
+  if (loading || fetching) return;
+
+  if (isLeaderRole) {
+    setInlineMessage("Withdrawal is not available for Leader accounts.");
+    setIsError(true);
+    return;
+  }
+
+  if (!token) {
+    setInlineMessage("Your session has expired. Please login again.");
+    setIsError(true);
+    return;
+  }
+
+  // Normal users must have a wallet address.
+  // Promo simulation does not require one.
+  if (!isPromoRole && !walletData.walletAddress) {
+    setInlineMessage(
+      "Please add your USDT BEP-20 wallet address in your profile."
+    );
+    setIsError(true);
+    return;
+  }
+
+  const direct = Number(directAmount) || 0;
+  const level = Number(levelAmount) || 0;
+
+  const total = direct + level + globalSelectedTotal;
+
+  if (
+    !Number.isFinite(direct) ||
+    !Number.isFinite(level) ||
+    direct < 0 ||
+    level < 0 ||
+    !Number.isFinite(total) ||
+    total <= 0
+  ) {
+    setInlineMessage("Please enter valid withdrawal amounts.");
+    setIsError(true);
+    return;
+  }
+
+  // Normal withdrawal validations remain unchanged.
+  if (!isPromoRole) {
     if (direct > walletData.directIncome) {
       setInlineMessage(
-        `Direct income available is only $${formatExact(
-          walletData.directIncome
-        )}.`
+        `Direct income available is only $${formatExact(walletData.directIncome)}.`
       );
-
       setIsError(true);
       return;
     }
-
-    // Validate Level.
 
     if (level > walletData.levelIncome) {
       setInlineMessage(
-        `Level income available is only $${formatExact(
-          walletData.levelIncome
-        )}.`
+        `Level income available is only $${formatExact(walletData.levelIncome)}.`
       );
-
       setIsError(true);
       return;
     }
 
-    // Validate each Global Achievement level independently.
-
     for (const selected of selectedGlobalLevels) {
-      const levelInfo =
-        walletData.globalAchievementLevels.find(
-          (item) =>
-            Number(item.level) === selected.level
-        );
-
-      const available = Number(
-        levelInfo?.creditedBalance || 0
+      const levelInfo = walletData.globalAchievementLevels.find(
+        (item) => Number(item.level) === selected.level
       );
+
+      const available = Number(levelInfo?.creditedBalance || 0);
 
       if (selected.amount > available) {
         setInlineMessage(
-          `Global Achievement Level ${selected.level} available balance is only $${formatExact(
-            available
-          )}.`
+          `Global Achievement Level ${selected.level} available balance is only $${formatExact(available)}.`
         );
-
         setIsError(true);
         return;
       }
     }
 
-    // Minimum withdrawal.
-
     if (total < 2) {
-      setInlineMessage(
-        "Minimum total withdrawal amount is $2."
-      );
-
+      setInlineMessage("Minimum total withdrawal amount is $2.");
       setIsError(true);
       return;
     }
-
-    // Total available balance.
 
     if (total > walletData.balance) {
       setInlineMessage(
-        `Insufficient total balance. Available: $${formatExact(
-          walletData.balance
-        )}`
+        `Insufficient total balance. Available: $${formatExact(walletData.balance)}`
       );
-
       setIsError(true);
       return;
     }
+  }
 
-    if (!transactionPassword.trim()) {
-      setInlineMessage(
-        "Please enter your transaction password."
+  if (!transactionPassword.trim()) {
+    setInlineMessage("Please enter your transaction password.");
+    setIsError(true);
+    return;
+  }
+
+  setLoading(true);
+  setInlineMessage("");
+  setIsError(false);
+
+  try {
+    let response;
+
+    if (isPromoRole) {
+      // Promo: dummy-only withdrawal request
+      const items = [
+        { amount: direct },
+        { amount: level },
+        ...selectedGlobalLevels.map((item) => ({
+          amount: item.amount
+        }))
+      ].filter((item) => item.amount > 0);
+
+      response = await api.post(
+        "/wallet/promo-withdraw",
+        {
+          items,
+          transactionPassword
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
       );
-
-      setIsError(true);
-      return;
-    }
-
-    setLoading(true);
-    setInlineMessage("");
-    setIsError(false);
-
-    try {
-      const response = await api.post(
+    } else {
+      // Normal users: original withdrawal API
+      response = await api.post(
         "/wallet/withdraw",
         {
           amount: total,
-
           transactionPassword,
-
           details: {
             direct,
             level,
-
-            globalAchievement:
-              selectedGlobalLevels
+            globalAchievement: selectedGlobalLevels
           }
         },
         {
@@ -853,46 +1046,44 @@ const WithdrawalModal = ({ onClose, mode = "modal" }) => {
           }
         }
       );
-
-      if (!response.data?.success) {
-        throw new Error(
-          response.data?.message ||
-          "Withdrawal request failed."
-        );
-      }
-
-      setWithdrawalSuccessDetails({
-        amount: total,
-
-        userId:
-          response.data?.data?.userId ||
-          user?.userId ||
-          "",
-
-        name:
-          response.data?.data?.name ||
-          user?.name ||
-          user?.username ||
-          ""
-      });
-
-      setSuccessModalOpen(true);
-
-    } catch (error) {
-      console.error("Withdrawal error:", error);
-
-      const errorMsg =
-        error.response?.data?.message ||
-        error.message ||
-        "Something went wrong. Please try again.";
-
-      setInlineMessage(errorMsg);
-      setIsError(true);
-
-    } finally {
-      setLoading(false);
     }
-  };
+
+    if (!response.data?.success) {
+      throw new Error(
+        response.data?.message || "Withdrawal request failed."
+      );
+    }
+
+    setWithdrawalSuccessDetails({
+      amount: total,
+
+      userId: isPromoRole
+        ? response.data?.generatedId || ""
+        : response.data?.data?.userId || user?.userId || "",
+
+      name: isPromoRole
+        ? response.data?.name || ""
+        : response.data?.data?.name || user?.name || user?.username || ""
+    });
+
+    setSuccessModalOpen(true);
+
+  } catch (error) {
+    console.error("Withdrawal error:", error);
+
+    const errorMsg =
+      error.response?.data?.message ||
+      error.message ||
+      "Something went wrong. Please try again.";
+
+    setInlineMessage(errorMsg);
+    setIsError(true);
+
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   // ==========================================
   // UI
@@ -1089,34 +1280,36 @@ const WithdrawalModal = ({ onClose, mode = "modal" }) => {
               <div className="space-y-3">
 
                 <IncomeBox
-                  title="DIRECT INCOME"
-                  icon={Zap}
-                  color="#a78bfa"
-                  earned={walletData.directIncome}
-                  value={directAmount}
-                  onChange={(value) =>
-                    handleAmountChange(
-                      setDirectAmount,
-                      value
-                    )
-                  }
-                  disabled={loading || fetching}
-                />
+  title="DIRECT INCOME"
+  icon={Zap}
+  color="#a78bfa"
+  earned={walletData.directIncome}
+  value={directAmount}
+  onChange={(value) =>
+    handleAmountChange(
+      setDirectAmount,
+      value
+    )
+  }
+  disabled={loading || fetching}
+  isPromoRole={isPromoRole}
+/>
 
-                <IncomeBox
-                  title="LEVEL INCOME"
-                  icon={Users}
-                  color="#60a5fa"
-                  earned={walletData.levelIncome}
-                  value={levelAmount}
-                  onChange={(value) =>
-                    handleAmountChange(
-                      setLevelAmount,
-                      value
-                    )
-                  }
-                  disabled={loading || fetching}
-                />
+              <IncomeBox
+  title="LEVEL INCOME"
+  icon={Users}
+  color="#60a5fa"
+  earned={walletData.levelIncome}
+  value={levelAmount}
+  onChange={(value) =>
+    handleAmountChange(
+      setLevelAmount,
+      value
+    )
+  }
+  disabled={loading || fetching}
+  isPromoRole={isPromoRole}
+/>
 
               </div>
             </div>
@@ -1416,7 +1609,7 @@ const WithdrawalModal = ({ onClose, mode = "modal" }) => {
                 loading ||
                 fetching ||
                 isLeaderRole ||
-                !walletData.walletAddress ||
+(!isPromoRole && !walletData.walletAddress) ||
                 !transactionPassword.trim()
               }
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-violet-300/30 bg-gradient-to-r from-[#6d4aff] via-[#a78bfa] to-[#6d4aff] px-4 py-4 text-xs font-black tracking-[0.15em] text-white shadow-[0_0_20px_rgba(139,92,246,0.18)] transition-all hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"

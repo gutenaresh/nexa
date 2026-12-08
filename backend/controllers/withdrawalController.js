@@ -1162,7 +1162,7 @@ const MIN_CREDIT_TO_WALLET = 1;
 const WITHDRAWAL_FEE_PERCENT = 10;
 
 const WITHDRAWAL_START_HOUR = 9;
-const WITHDRAWAL_END_HOUR = 16;
+const WITHDRAWAL_END_HOUR = 12;
 
 const roundMoney = (value) =>
     Math.round((Number(value) + Number.EPSILON) * 10000) / 10000;
