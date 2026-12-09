@@ -265,14 +265,18 @@ const DailyROI = () => {
                 <th className="border-r border-white/15 px-1.5 py-2 text-[9px] font-extrabold tracking-wide sm:px-3 sm:py-3 sm:text-sm">
                   Level
                 </th>
-                <th className="border-r border-white/15 px-1.5 py-2 text-[9px] font-extrabold tracking-wide sm:px-3 sm:py-3 sm:text-sm">
-                  Total Directs Required
-                </th>
+            
                 <th className="border-r border-white/15 px-1.5 py-2 text-[9px] font-extrabold tracking-wide sm:px-3 sm:py-3 sm:text-sm">
                   Global Team
                 </th>
                 <th className="border-r border-white/15 px-1.5 py-2 text-[9px] font-extrabold tracking-wide sm:px-3 sm:py-3 sm:text-sm">
                   Global Income
+                </th>
+                <th className="border-r border-white/15 px-1.5 py-2 text-[9px] font-extrabold tracking-wide sm:px-3 sm:py-3 sm:text-sm">
+  Status
+</th>
+                    <th className="border-r border-white/15 px-1.5 py-2 text-[9px] font-extrabold tracking-wide sm:px-3 sm:py-3 sm:text-sm">
+                  Total Directs Required
                 </th>
                 <th className="px-3 py-3 text-xs font-extrabold sm:text-sm">
                   Daily Payout
@@ -353,19 +357,6 @@ const DailyROI = () => {
                       </div>
                     </td>
 
-                    {/* CUMULATIVE REQUIRED DIRECTS */}
-                    <td className="border-r border-white/10 px-1.5 py-2 sm:px-3 sm:py-2">
-                      <div
-                        className={`mx-auto inline-flex min-w-[76px] items-center justify-center rounded-lg border px-2.5 py-2 text-[12px] font-extrabold sm:min-w-[96px] sm:px-3 sm:text-sm ${
-                          directsReady
-                            ? "border-emerald-300/40 bg-gradient-to-r from-violet-500/20 to-emerald-400/20 text-emerald-300 shadow-[0_0_14px_rgba(52,211,153,0.10)]"
-                            : "border-violet-300/30 bg-gradient-to-r from-violet-500/20 to-emerald-500/10 text-violet-200"
-                        }`}
-                      >
-                        {level.level <= 5 ? "1 Direct" : "2 Direct"}
-                      </div>
-                    </td>
-
                     {/* GLOBAL TEAM */}
                     <td className="border-r border-white/10 px-1.5 py-2 sm:px-3 sm:py-2">
                       <div className="font-extrabold text-slate-100">
@@ -403,6 +394,44 @@ const DailyROI = () => {
                         ${money(level.income)}
                       </span>
                     </td>
+
+{/* ACHIEVEMENT STATUS */}
+<td className="border-r border-white/10 px-1.5 py-2 sm:px-3 sm:py-2">
+  <div
+    className={`mx-auto inline-flex min-w-[85px] items-center justify-center gap-1 rounded-lg border px-2 py-2 text-[9px] font-black tracking-wide sm:min-w-[105px] sm:px-3 sm:text-[10px] ${
+      achieved
+        ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-300 shadow-[0_0_12px_rgba(52,211,153,0.12)]"
+        : "border-red-400/40 bg-red-500/15 text-red-300 shadow-[0_0_12px_rgba(248,113,113,0.10)]"
+    }`}
+  >
+    {achieved ? (
+      <>
+        <CheckCircle2 size={12} />
+        ACHIEVED
+      </>
+    ) : (
+      <>
+        <Lock size={12} />
+        NOT ACHIEVED
+      </>
+    )}
+  </div>
+</td>
+
+
+                    {/* CUMULATIVE REQUIRED DIRECTS */}
+                    <td className="border-r border-white/10 px-1.5 py-2 sm:px-3 sm:py-2">
+                      <div
+                        className={`mx-auto inline-flex min-w-[76px] items-center justify-center rounded-lg border px-2.5 py-2 text-[12px] font-extrabold sm:min-w-[96px] sm:px-3 sm:text-sm ${
+                          directsReady
+                            ? "border-emerald-300/40 bg-gradient-to-r from-violet-500/20 to-emerald-400/20 text-emerald-300 shadow-[0_0_14px_rgba(52,211,153,0.10)]"
+                            : "border-violet-300/30 bg-gradient-to-r from-violet-500/20 to-emerald-500/10 text-violet-200"
+                        }`}
+                      >
+                        {level.level <= 5 ? "1 Direct" : "2 Direct"}
+                      </div>
+                    </td>
+
 
                     {/* DAILY PAYOUT */}
                     <td className="px-1.5 py-2 sm:px-3 sm:py-2">
