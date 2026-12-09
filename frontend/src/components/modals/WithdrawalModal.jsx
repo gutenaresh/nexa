@@ -339,14 +339,16 @@ const GlobalAchievementBox = ({
               Withdrawal Amount
             </p>
 
-            <button
+            {/* <button
               type="button"
-              disabled={disabled || creditedBalance <= 0}
-              onClick={() => onChange(formatExact(creditedBalance))}
+              // disabled={disabled || creditedBalance <= 0}
+              // onClick={() => onChange(formatExact(creditedBalance))}
+              disabled={disabled}
+onClick={() => onChange("")}
               className="rounded-md border border-violet-300/30 bg-violet-400/10 px-3 py-1.5 text-[9px] font-black text-violet-200 transition hover:bg-violet-400/20 disabled:cursor-not-allowed disabled:opacity-40"
             >
               MAX
-            </button>
+            </button> */}
 
           </div>
 
@@ -359,10 +361,12 @@ const GlobalAchievementBox = ({
             <input
               type="number"
               min="0"
-              max={creditedBalance}
+              // max={creditedBalance}
+              max={totalReward}
               step="0.0001"
               value={amount}
-              disabled={disabled || creditedBalance <= 0}
+              // disabled={disabled || creditedBalance <= 0}
+              disabled={disabled}
               onChange={(e) => onChange(e.target.value)}
               placeholder="0.0000"
               className="w-full bg-transparent py-3 text-right text-sm font-bold text-white outline-none placeholder:text-slate-700 disabled:opacity-40"
@@ -418,6 +422,40 @@ const WithdrawalModal = ({ onClose, mode = "modal" }) => {
   const [globalAmounts, setGlobalAmounts] = useState({});
   const [globalTeamCount, setGlobalTeamCount] = useState(0);
   const [teamProgressLoaded, setTeamProgressLoaded] = useState(false);
+
+  // ==========================================
+// EXPECTED GLOBAL POOL REWARD
+// Global Team condition only
+// Display only - not actual wallet credit
+// ==========================================
+
+const expectedGlobalPool = useMemo(() => {
+  return walletData.globalAchievementLevels.reduce(
+    (total, level) => {
+      const requiredTeam =
+        Number(level.requiredGlobalTeam) || 0;
+
+      const currentTeam =
+        Number(globalTeamCount) || 0;
+
+      const teamQualified =
+        Boolean(level.teamQualified) ||
+        (
+          requiredTeam > 0 &&
+          currentTeam >= requiredTeam
+        );
+
+      if (!teamQualified) return total;
+
+      return total + (Number(level.totalReward) || 0);
+    },
+    0
+  );
+}, [walletData.globalAchievementLevels, globalTeamCount]);
+
+const displayAvailableBalance =
+  Number(walletData.balance || 0) + expectedGlobalPool;
+
 
   const [transactionPassword, setTransactionPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -563,16 +601,27 @@ const WithdrawalModal = ({ onClose, mode = "modal" }) => {
           null
       });
 
-      setGlobalAmounts((previous) => {
-        const next = {};
+      // setGlobalAmounts((previous) => {
+      //   const next = {};
 
-        mergedLevels.forEach((level) => {
-          const levelNumber = Number(level.level);
-          next[levelNumber] = previous[levelNumber] || "";
-        });
+      //   mergedLevels.forEach((level) => {
+      //     const levelNumber = Number(level.level);
+      //     next[levelNumber] = previous[levelNumber] || "";
+      //   });
 
-        return next;
-      });
+      //   return next;
+      // });
+
+      setGlobalAmounts(() => {
+  const next = {};
+
+  mergedLevels.forEach((level) => {
+    const levelNumber = Number(level.level);
+    next[levelNumber] = "";
+  });
+
+  return next;
+});
 
       // Fetch active $31 Global Team count.
       // Direct count is intentionally not displayed in this modal.
@@ -1171,9 +1220,13 @@ const handleSubmit = async (e) => {
                     className="text-violet-300"
                   />
 
-                  <p className="text-[10px] font-extrabold tracking-widest text-gray-400">
+                  {/* <p className="text-[10px] font-extrabold tracking-widest text-gray-400">
                     AVAILABLE BALANCE
-                  </p>
+                  </p> */}
+
+                  <p className="text-[10px] font-extrabold tracking-widest text-gray-400">
+  AVAILABLE 
+</p>
                 </div>
 
                 <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[9px] font-bold text-emerald-400">
@@ -1182,25 +1235,22 @@ const handleSubmit = async (e) => {
 
               </div>
 
-              <p className="mt-4 text-3xl font-black tracking-tight text-white">
+              {/* <p className="mt-4 text-3xl font-black tracking-tight text-white">
                 <span className="text-violet-400">$</span>
                 {fetching
                   ? "------"
                   : formatExact(walletData.balance)}
-              </p>
+              </p> */}
+              <p className="mt-4 text-3xl font-black tracking-tight text-white">
+  <span className="text-violet-400">$</span>
+  {fetching
+    ? "------"
+    : formatExact(displayAvailableBalance)}
+</p>
 
-              <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3">
+ 
 
-                <span className="text-[10px] text-gray-500">
-                  Total Withdrawn
-                </span>
-
-                <span className="text-xs font-bold text-gray-300">
-                  ${formatExact(walletData.totalWithdrawn)}
-                </span>
-
-              </div>
-
+         
             </div>
 
             {/* WALLET ADDRESS */}

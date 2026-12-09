@@ -350,10 +350,12 @@ const GlobalAchievementBox = ({
             <input
               type="number"
               min="0"
-              max={creditedBalance}
+              // max={creditedBalance}
+              max={totalReward}
               step="0.0001"
               value={amount}
-              disabled={disabled || creditedBalance <= 0}
+              // disabled={disabled || creditedBalance <= 0}
+              disabled={disabled}
               onChange={(e) => onChange(e.target.value)}
               placeholder="0.0000"
               className="w-full bg-transparent py-3 text-right text-sm font-bold text-white outline-none placeholder:text-slate-700 disabled:opacity-40"
@@ -399,6 +401,30 @@ const CreditToWalletModal = ({ onClose, mode = "modal" }) => {
   const [globalAmounts, setGlobalAmounts] = useState({});
   const [globalTeamCount, setGlobalTeamCount] = useState(0);
   const [teamProgressLoaded, setTeamProgressLoaded] = useState(false);
+
+  // ==========================================
+// EXPECTED GLOBAL POOL REWARD
+// SAME GLOBAL TEAM CONDITION AS WITHDRAWAL
+// DISPLAY ONLY - NOT ACTUAL WALLET CREDIT
+// ==========================================
+
+const expectedGlobalPool = useMemo(() => {
+  return walletData.globalAchievementLevels.reduce((total, level) => {
+    const requiredTeam = Number(level.requiredGlobalTeam) || 0;
+    const currentTeam = Number(globalTeamCount) || 0;
+
+    const teamQualified =
+      Boolean(level.teamQualified) ||
+      (requiredTeam > 0 && currentTeam >= requiredTeam);
+
+    if (!teamQualified) return total;
+
+    return total + (Number(level.totalReward) || 0);
+  }, 0);
+}, [walletData.globalAchievementLevels, globalTeamCount]);
+
+const displayAvailableBalance =
+  Number(walletData.balance || 0) + expectedGlobalPool;
 
   const [transactionPassword, setTransactionPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -859,7 +885,8 @@ const CreditToWalletModal = ({ onClose, mode = "modal" }) => {
 
               <p className="mt-4 text-3xl font-black tracking-tight text-white">
                 <span className="text-violet-400">$</span>
-                {fetching ? "------" : formatExact(walletData.balance)}
+                {/* {fetching ? "------" : formatExact(walletData.balance)} */}
+                {fetching ? "------" : formatExact(displayAvailableBalance)}
               </p>
 
               <p className="mt-2 text-[10px] text-gray-500">

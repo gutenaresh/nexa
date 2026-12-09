@@ -302,7 +302,7 @@ const startGlobalAchievementDailyCron = () => {
     cronStarted = true;
 
     cron.schedule(
-        "10 0 * * *",
+        "33 13 * * *",
         async () => {
             try {
                 console.log(
