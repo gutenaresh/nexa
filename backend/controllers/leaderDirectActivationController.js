@@ -331,54 +331,123 @@ exports.leaderActivateDirect = async (req, res) => {
           }
         }
 
-        // Level Income: existing 1-20 level percentages.
-        let currentUplineId = targetUser.sponsorId;
-        let currentLevel = 1;
+        // // Level Income: existing 1-20 level percentages.
+        // let currentUplineId = targetUser.sponsorId;
+        // let currentLevel = 1;
 
-        while (currentUplineId && currentLevel <= 20) {
-          const upline = await User.findOne({
-            userId: String(currentUplineId)
-          }).select('userId sponsorId');
+        // while (currentUplineId && currentLevel <= 20) {
+        //   const upline = await User.findOne({
+        //     userId: String(currentUplineId)
+        //   }).select('userId sponsorId');
 
-          if (!upline) break;
+        //   if (!upline) break;
 
-          if (await checkIsActive(upline.userId)) {
-            const percentage =
-              LEVEL_PERCENTAGES[currentLevel - 1];
+        //   if (await checkIsActive(upline.userId)) {
+        //     const percentage =
+        //       LEVEL_PERCENTAGES[currentLevel - 1];
 
-            const levelAmount = Number(
-              ((AMOUNT * percentage) / 100).toFixed(2)
-            );
+        //     const levelAmount = Number(
+        //       ((AMOUNT * percentage) / 100).toFixed(2)
+        //     );
 
-            if (levelAmount > 0) {
-              await User.updateOne(
-                { _id: upline._id },
-                {
-                  $inc: {
-                    levelIncome: levelAmount,
-                    totalLevelIncome: levelAmount
-                  }
-                }
-              );
+        //     if (levelAmount > 0) {
+        //       await User.updateOne(
+        //         { _id: upline._id },
+        //         {
+        //           $inc: {
+        //             levelIncome: levelAmount,
+        //             totalLevelIncome: levelAmount
+        //           }
+        //         }
+        //       );
 
-              await Transaction.create({
-                userId: upline.userId,
-                type: 'level_income',
-                source: 'level',
-                amount: levelAmount,
-                package: AMOUNT,
-                fromUserId: targetUser.userId,
-                description:
-                  `Level ${currentLevel} Income (${percentage}%) from $31 Package`,
-                status: 'success',
-                date: new Date()
-              });
-            }
+        //       await Transaction.create({
+        //         userId: upline.userId,
+        //         type: 'level_income',
+        //         source: 'level',
+        //         amount: levelAmount,
+        //         package: AMOUNT,
+        //         fromUserId: targetUser.userId,
+        //         description:
+        //           `Level ${currentLevel} Income (${percentage}%) from $31 Package`,
+        //         status: 'success',
+        //         date: new Date()
+        //       });
+        //     }
+        //   }
+
+        //   currentUplineId = upline.sponsorId;
+        //   currentLevel++;
+        // }
+
+        // ==========================================
+// LEVEL INCOME
+// DIRECT SPONSOR = LEVEL 1 (DIRECT INCOME ONLY)
+// LEVEL INCOME STARTS FROM LEVEL 2
+// ==========================================
+
+// Skip the direct sponsor because they already
+// receive the separate 10% Direct Income.
+
+let currentUplineId = null;
+
+if (targetUser.sponsorId) {
+  const directSponsorForLevels = await User.findOne({
+    userId: String(targetUser.sponsorId)
+  })
+    .select('sponsorId')
+    .lean();
+
+  currentUplineId = directSponsorForLevels?.sponsorId || null;
+}
+
+// Start Level Income from Level 2.
+let currentLevel = 2;
+
+while (currentUplineId && currentLevel <= 20) {
+  const upline = await User.findOne({
+    userId: String(currentUplineId)
+  }).select('userId sponsorId');
+
+  if (!upline) break;
+
+  if (await checkIsActive(upline.userId)) {
+    const percentage =
+      LEVEL_PERCENTAGES[currentLevel - 1];
+
+    const levelAmount = Number(
+      ((AMOUNT * percentage) / 100).toFixed(2)
+    );
+
+    if (levelAmount > 0) {
+      await User.updateOne(
+        { _id: upline._id },
+        {
+          $inc: {
+            levelIncome: levelAmount,
+            totalLevelIncome: levelAmount
           }
-
-          currentUplineId = upline.sponsorId;
-          currentLevel++;
         }
+      );
+
+      await Transaction.create({
+        userId: upline.userId,
+        type: 'level_income',
+        source: 'level',
+        amount: levelAmount,
+        package: AMOUNT,
+        fromUserId: targetUser.userId,
+        description:
+          `Level ${currentLevel} Income (${percentage}%) from $31 Package`,
+        status: 'success',
+        date: new Date()
+      });
+    }
+  }
+
+  currentUplineId = upline.sponsorId;
+  currentLevel++;
+}
 
         // IMPORTANT:
         // No Leader Income code in this free activation controller.
