@@ -219,23 +219,57 @@ const Dashboard = ({ modalState, setModalState }) => {
   // ===================================================
   // FETCH GLOBAL TEAM COUNT - OPTIMIZED
   // ===================================================
-  const fetchGlobalTeamCount = async (headers) => {
-    const response = await dashboardApi.get(
-      "/community/global-counts",
-      { headers }
-    );
+  // const fetchGlobalTeamCount = async (headers) => {
+  //   const response = await dashboardApi.get(
+  //     "/community/global-counts",
+  //     { headers }
+  //   );
 
-    const data = response.data;
+  //   const data = response.data;
 
-    if (!data?.success) {
-      throw new Error(
-        data?.message || "Unable to fetch global team count"
-      );
+  //   if (!data?.success) {
+  //     throw new Error(
+  //       data?.message || "Unable to fetch global team count"
+  //     );
+  //   }
+
+  //   return Number(data.totalUsers ?? data.count ?? 0);
+  // };
+
+  // FETCH GLOBAL TEAM COUNT - SAME AS GLOBAL TEAM PAGE
+const fetchGlobalTeamCount = async (headers) => {
+  const { data } = await dashboardApi.get(
+    "/community/global-list",
+    {
+      headers,
+      params: {
+        page: 1,
+        limit: 1
+      }
     }
+  );
 
-    return Number(data.totalUsers ?? data.count ?? 0);
-  };
+  if (!data?.success) {
+    throw new Error(
+      data?.message || "Unable to fetch global team count"
+    );
+  }
 
+  const count = Number(
+    data.totalCount ??
+    data.totalUsers ??
+    data.totalMembers ??
+    data.totalRecords ??
+    data.total ??
+    data.count
+  );
+
+  if (!Number.isFinite(count)) {
+    throw new Error("Global team total count is missing from API response");
+  }
+
+  return count;
+};
   // ===================================================
   // FETCH MY DOWNLINE COUNT - OPTIMIZED
   // ===================================================
