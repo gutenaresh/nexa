@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
-import MessageModal from "./MessageModal";
+// import MessageModal from "./MessageModal";
+import SuccessModal from "./SuccessModal";
 import Swal from "sweetalert2";
 
 import {
@@ -1709,7 +1710,7 @@ const handleSubmit = async (e) => {
 
       {/* SUCCESS MODAL */}
 
-      <MessageModal
+      {/* <MessageModal
         isOpen={successModalOpen}
         onClose={() => {
           setSuccessModalOpen(false);
@@ -1721,7 +1722,19 @@ const handleSubmit = async (e) => {
         receiverName={withdrawalSuccessDetails.name}
         transactionDetails={withdrawalSuccessDetails}
         successNote="Your withdrawal request has been submitted for processing."
-      />
+      /> */}
+      
+      <SuccessModal
+  isOpen={successModalOpen}
+  onClose={() => {
+    setSuccessModalOpen(false);
+    handleClose();
+  }}
+  type="withdrawal"
+  userId={withdrawalSuccessDetails.userId}
+  userName={withdrawalSuccessDetails.name}
+  amount={withdrawalSuccessDetails.amount}
+/>
 
     </div>
   );

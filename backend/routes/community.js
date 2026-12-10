@@ -85,12 +85,55 @@ const ACTIVE_PACKAGE_AMOUNT = 31;
 // });
 
 
+// router.get("/my-downline-count", authMiddleware, async (req, res) => {
+//   try {
+//     const userId = String(req.user.userId);
+
+//     const user = await User.findOne({ userId })
+//       .select("userId globalPlacementSequence globalTeamCount")
+//       .lean();
+
+//     if (!user) {
+//       return res.status(404).json({
+//         success: false,
+//         message: "User not found"
+//       });
+//     }
+
+//     // Get saved/effective Global Team count
+//     const achievement = await GlobalAchievement.findOne({ userId })
+//       .select("globalTeamCount globalTeamCountFrozen")
+//       .lean();
+
+//     // Fallback to User collection if achievement record is unavailable
+//     const downlineCount = Number(
+//       achievement?.globalTeamCount ?? user.globalTeamCount ?? 0
+//     );
+
+//     return res.json({
+//       success: true,
+//       downlineCount,
+//       count: downlineCount,
+//       globalTeamCountFrozen:
+//         achievement?.globalTeamCountFrozen === true
+//     });
+
+//   } catch (error) {
+//     console.error("My downline count error:", error);
+
+//     return res.status(500).json({
+//       success: false,
+//       message: "Failed to fetch downline count"
+//     });
+//   }
+// });
+
 router.get("/my-downline-count", authMiddleware, async (req, res) => {
   try {
     const userId = String(req.user.userId);
 
     const user = await User.findOne({ userId })
-      .select("userId globalPlacementSequence globalTeamCount")
+      .select("userId globalPlacementSequence")
       .lean();
 
     if (!user) {
@@ -100,22 +143,48 @@ router.get("/my-downline-count", authMiddleware, async (req, res) => {
       });
     }
 
-    // Get saved/effective Global Team count
-    const achievement = await GlobalAchievement.findOne({ userId })
-      .select("globalTeamCount globalTeamCountFrozen")
-      .lean();
+    if (
+      user.globalPlacementSequence === null ||
+      user.globalPlacementSequence === undefined
+    ) {
+      return res.json({
+        success: true,
+        downlineCount: 0,
+        count: 0
+      });
+    }
 
-    // Fallback to User collection if achievement record is unavailable
-    const downlineCount = Number(
-      achievement?.globalTeamCount ?? user.globalTeamCount ?? 0
-    );
+    const sequence = Number(user.globalPlacementSequence);
+
+    if (!Number.isSafeInteger(sequence) || sequence < 1) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid global placement sequence"
+      });
+    }
+
+    const sequenceFilter = {
+      globalPlacementSequence: {
+        $gt: sequence
+      }
+    };
+
+    const [realCount, dummyCount] = await Promise.all([
+      User.countDocuments(sequenceFilter),
+      DummyUser.countDocuments({
+        ...sequenceFilter,
+        isDummy: true
+      })
+    ]);
+
+    const downlineCount = realCount + dummyCount;
 
     return res.json({
       success: true,
       downlineCount,
       count: downlineCount,
-      globalTeamCountFrozen:
-        achievement?.globalTeamCountFrozen === true
+      realCount,
+      dummyCount
     });
 
   } catch (error) {
@@ -127,6 +196,7 @@ router.get("/my-downline-count", authMiddleware, async (req, res) => {
     });
   }
 });
+
 // =====================================================
 // GLOBAL COUNTS
 // All real and dummy records

@@ -67,7 +67,9 @@ router.use("/dashboard", require("./dashboard"));
 router.use("/community", require("./community"));
 router.use("/promo", require("./promoRoutes"));
 
-// ==========================================
+router.use("/promo-topup", require("./promoTopup"));
+
+ // ==========================================
 // GLOBAL TEAM & DAILY USER STATISTICS
 // ==========================================
 
