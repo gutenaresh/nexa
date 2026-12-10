@@ -118,102 +118,161 @@ const Dashboard = ({ modalState, setModalState }) => {
   // FETCH GLOBAL TEAM
   // SAME LOGIC AS GlobalTeam.jsx
   // ===================================================
+  // const fetchGlobalTeamCount = async (headers) => {
+  //   const firstResponse = await dashboardApi.get(
+  //     "/community/global-list",
+  //     {
+  //       headers,
+  //       params: {
+  //         page: 1,
+  //         limit: API_LIMIT,
+  //         t: Date.now()
+  //       }
+  //     }
+  //   );
+
+  //   const firstData = firstResponse.data;
+
+  //   if (!firstData?.success) {
+  //     throw new Error(
+  //       firstData?.message || "Unable to fetch global team"
+  //     );
+  //   }
+
+  //   let allMembers = Array.isArray(firstData.data)
+  //     ? [...firstData.data]
+  //     : [];
+
+  //   const totalPages = Math.max(
+  //     1,
+  //     Number(firstData.totalPages || 1)
+  //   );
+
+  //   // FETCH REMAINING PAGES
+  //   for (let page = 2; page <= totalPages; page += 1) {
+  //     const response = await dashboardApi.get(
+  //       "/community/global-list",
+  //       {
+  //         headers,
+  //         params: {
+  //           page,
+  //           limit: API_LIMIT,
+  //           t: Date.now()
+  //         }
+  //       }
+  //     );
+
+  //     if (
+  //       response.data?.success &&
+  //       Array.isArray(response.data.data)
+  //     ) {
+  //       allMembers.push(...response.data.data);
+  //     }
+  //   }
+
+  //   // SAME DUPLICATE REMOVAL AS GlobalTeam.jsx
+  //   const uniqueMembers = [];
+  //   const seenMembers = new Set();
+
+  //   for (const member of allMembers) {
+  //     if (!member.userId) continue;
+
+  //     const key = String(member.userId);
+
+  //     if (seenMembers.has(key)) continue;
+
+  //     seenMembers.add(key);
+  //     uniqueMembers.push(member);
+  //   }
+
+  //   return uniqueMembers.length;
+  // };
+
+  // // ===================================================
+  // // FETCH MY DOWNLINE COUNT
+  // // ===================================================
+  // const fetchMyDownlineCount = async (headers) => {
+  //   const response = await dashboardApi.get(
+  //     "/community/my-downline-count",
+  //     {
+  //       headers,
+  //       params: {
+  //         t: Date.now()
+  //       }
+  //     }
+  //   );
+
+  //   const data = response.data;
+
+  //   if (!data?.success) {
+  //     throw new Error(
+  //       data?.message || "Unable to fetch downline count"
+  //     );
+  //   }
+
+  //   return Number(
+  //     data.downlineCount ?? data.count ?? 0
+  //   );
+  // };
+
+
+  // ===================================================
+  // FETCH GLOBAL TEAM COUNT - OPTIMIZED
+  // ===================================================
   const fetchGlobalTeamCount = async (headers) => {
-    const firstResponse = await dashboardApi.get(
-      "/community/global-list",
-      {
-        headers,
-        params: {
-          page: 1,
-          limit: API_LIMIT,
-          t: Date.now()
-        }
-      }
-    );
-
-    const firstData = firstResponse.data;
-
-    if (!firstData?.success) {
-      throw new Error(
-        firstData?.message || "Unable to fetch global team"
-      );
-    }
-
-    let allMembers = Array.isArray(firstData.data)
-      ? [...firstData.data]
-      : [];
-
-    const totalPages = Math.max(
-      1,
-      Number(firstData.totalPages || 1)
-    );
-
-    // FETCH REMAINING PAGES
-    for (let page = 2; page <= totalPages; page += 1) {
-      const response = await dashboardApi.get(
-        "/community/global-list",
-        {
-          headers,
-          params: {
-            page,
-            limit: API_LIMIT,
-            t: Date.now()
-          }
-        }
-      );
-
-      if (
-        response.data?.success &&
-        Array.isArray(response.data.data)
-      ) {
-        allMembers.push(...response.data.data);
-      }
-    }
-
-    // SAME DUPLICATE REMOVAL AS GlobalTeam.jsx
-    const uniqueMembers = [];
-    const seenMembers = new Set();
-
-    for (const member of allMembers) {
-      if (!member.userId) continue;
-
-      const key = String(member.userId);
-
-      if (seenMembers.has(key)) continue;
-
-      seenMembers.add(key);
-      uniqueMembers.push(member);
-    }
-
-    return uniqueMembers.length;
-  };
-
-  // ===================================================
-  // FETCH MY DOWNLINE COUNT
-  // ===================================================
-  const fetchMyDownlineCount = async (headers) => {
     const response = await dashboardApi.get(
-      "/community/my-downline-count",
-      {
-        headers,
-        params: {
-          t: Date.now()
-        }
-      }
+      "/community/global-counts",
+      { headers }
     );
 
     const data = response.data;
 
     if (!data?.success) {
       throw new Error(
-        data?.message || "Unable to fetch downline count"
+        data?.message || "Unable to fetch global team count"
       );
     }
 
-    return Number(
-      data.downlineCount ?? data.count ?? 0
-    );
+    return Number(data.totalUsers ?? data.count ?? 0);
   };
+
+  // ===================================================
+  // FETCH MY DOWNLINE COUNT - OPTIMIZED
+  // ===================================================
+  // const fetchMyDownlineCount = async (headers) => {
+  //   const response = await dashboardApi.get(
+  //     "/community/my-downline-count",
+  //     { headers }
+  //   );
+
+  //   const data = response.data;
+
+  //   if (!data?.success) {
+  //     throw new Error(
+  //       data?.message || "Unable to fetch downline count"
+  //     );
+  //   }
+
+  //   return Number(data.downlineCount ?? data.count ?? 0);
+  // };
+
+  // FETCH MY DOWNLINE TEAM - SAME ACTIVE TEAM LOGIC
+const fetchMyDownlineCount = async (headers) => {
+  const { data } = await dashboardApi.get(
+    "/community/global-level-progress",
+    { headers }
+  );
+
+  if (!data?.success) {
+    throw new Error(
+      data?.message || "Unable to fetch active downline team"
+    );
+  }
+
+  const count = Number(data.globalTeamCount ?? 0);
+
+  return Number.isFinite(count) ? count : 0;
+};
 
   // ===================================================
   // LOAD TEAM COUNTS + AUTO REFRESH
@@ -232,7 +291,7 @@ const Dashboard = ({ modalState, setModalState }) => {
       if (!mounted || requestRunning) return;
 
       requestRunning = true;
-      setCountsLoading(true);
+      // setCountsLoading(true);
 
       const headers = {
         Authorization: `Bearer ${token}`
