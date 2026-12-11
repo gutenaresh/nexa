@@ -193,57 +193,132 @@ const TotalEarningBox = ({ user }) => {
 
   const masked = "••••••";
 
-  return (
-    <section className="relative mb-4 w-full min-w-0 overflow-hidden rounded-2xl border border-violet-400/25 bg-gradient-to-br from-[#302064] via-[#171536] to-[#101b35] p-3 text-white shadow-[0_0_24px_rgba(124,58,237,.14),0_12px_32px_rgba(0,0,0,.30)] sm:mb-5 sm:rounded-3xl sm:p-4">
-      <div className="pointer-events-none absolute -right-12 -top-24 h-48 w-48 rounded-full border border-violet-200/[0.08]" />
-      <div className="pointer-events-none absolute -right-4 -top-14 h-36 w-36 rounded-full border border-violet-200/[0.07]" />
-      <div className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-cyan-400/[0.07] blur-3xl" />
+  // return (
+  //   <section className="relative mb-4 w-full min-w-0 overflow-hidden rounded-2xl border border-violet-400/25 bg-gradient-to-br from-[#302064] via-[#171536] to-[#101b35] p-3 text-white shadow-[0_0_24px_rgba(124,58,237,.14),0_12px_32px_rgba(0,0,0,.30)] sm:mb-5 sm:rounded-3xl sm:p-4">
+  //     <div className="pointer-events-none absolute -right-12 -top-24 h-48 w-48 rounded-full border border-violet-200/[0.08]" />
+  //     <div className="pointer-events-none absolute -right-4 -top-14 h-36 w-36 rounded-full border border-violet-200/[0.07]" />
+  //     <div className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-cyan-400/[0.07] blur-3xl" />
 
-      <div className="relative flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 text-xs font-semibold text-violet-100/80 sm:text-sm">
-            <span>Total Earning</span>
-            <button
-              type="button"
-              onClick={() => setShowBalance((value) => !value)}
-              aria-label={showBalance ? "Hide total balance" : "Show total balance"}
-              className="rounded-full p-1 text-violet-200/70 transition hover:bg-white/10 hover:text-white"
-            >
-              {showBalance ? <Eye size={16} /> : <EyeOff size={16} />}
-            </button>
-          </div>
-          <p className="mt-2 text-[clamp(1.8rem,6vw,2.8rem)] font-extrabold leading-none tracking-[-0.065em] tabular-nums">
-            {showBalance ? `$${formatAmount(profit)}` : masked}
-          </p>
-          <p className="mt-2 text-[10px] font-medium text-cyan-200/80 sm:text-xs">
-            Package Amount:{" "}
-            <span className="font-bold text-white tabular-nums">
-              {showBalance ? `$${formatAmount(capital)}` : masked}
-            </span>
-          </p>
+  //     <div className="relative flex items-start justify-between gap-2">
+  //       <div className="min-w-0">
+  //         <div className="flex items-center gap-2 text-xs font-semibold text-violet-100/80 sm:text-sm">
+  //           <span>Total Earning</span>
+  //           <button
+  //             type="button"
+  //             onClick={() => setShowBalance((value) => !value)}
+  //             aria-label={showBalance ? "Hide total balance" : "Show total balance"}
+  //             className="rounded-full p-1 text-violet-200/70 transition hover:bg-white/10 hover:text-white"
+  //           >
+  //             {showBalance ? <Eye size={16} /> : <EyeOff size={16} />}
+  //           </button>
+  //         </div>
+  //         <p className="mt-2 text-[clamp(1.8rem,6vw,2.8rem)] font-extrabold leading-none tracking-[-0.065em] tabular-nums">
+  //           {showBalance ? `$${formatAmount(profit)}` : masked}
+  //         </p>
+          
+  //         <p className="mt-2 text-[10px] font-medium text-cyan-200/80 sm:text-xs">
+  //           Package Amount:{" "}
+  //           <span className="font-bold text-white tabular-nums">
+  //             {showBalance ? `$${formatAmount(capital)}` : masked}
+  //           </span>
+  //         </p>
+  //       </div>
+
+  //       <div className={`flex max-w-[44%] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[9px] font-bold sm:px-3 sm:py-2 sm:text-xs ${
+  //         hasPackage
+  //           ? "border-emerald-300/30 bg-emerald-400/[0.08] text-emerald-200"
+  //           : "border-amber-300/35 bg-amber-400/[0.07] text-amber-300"
+  //       }`}>
+  //         {hasPackage ? (
+  //           <TrendingUp size={13} />
+  //         ) : (
+  //           <AlertCircle size={13} />
+  //         )}
+  //         {hasPackage ? "Active package" : "No package"}
+  //       </div>
+  //     </div>
+
+  //     {packageLoadError && (
+  //       <p className="relative mt-2 text-[10px] text-amber-200/80">
+  //         Package details could not be refreshed. Capital may be temporarily outdated.
+  //       </p>
+  //     )}
+  //   </section>
+  // );
+
+
+return (
+  <section className="relative mb-4 w-full min-w-0 overflow-hidden rounded-2xl border border-violet-400/25 bg-gradient-to-br from-[#302064] via-[#171536] to-[#101b35] p-1 text-white shadow-[0_0_24px_rgba(124,58,237,.14),0_12px_32px_rgba(0,0,0,.30)] sm:mb-1 sm:rounded-3xl sm:p-1">
+
+    {/* BACKGROUND DECORATION */}
+    <div className="pointer-events-none absolute -right-12 -top-24 h-48 w-48 rounded-full border border-violet-200/[0.08]" />
+    <div className="pointer-events-none absolute -right-4 -top-14 h-36 w-36 rounded-full border border-violet-200/[0.07]" />
+    <div className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-cyan-400/[0.07] blur-3xl" />
+
+    <div className="relative grid min-w-0 grid-cols-2 gap-2.5 sm:gap-4">
+
+      {/* LEFT BOX - TOTAL EARNING */}
+      <div className="flex min-w-0 flex-col justify-center rounded-2xl border border-violet-300/20 bg-white/[0.045] p-3 sm:p-5">
+
+        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-violet-100 sm:gap-2 sm:text-base">
+          <span>Total Earning</span>
+
+          <button
+            type="button"
+            onClick={() => setShowBalance((value) => !value)}
+            aria-label={showBalance ? "Hide total balance" : "Show total balance"}
+            className="rounded-full p-1 text-violet-200/80 transition hover:bg-white/10 hover:text-white"
+          >
+            {showBalance ? <Eye size={18} /> : <EyeOff size={18} />}
+          </button>
         </div>
 
-        <div className={`flex max-w-[44%] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[9px] font-bold sm:px-3 sm:py-2 sm:text-xs ${
-          hasPackage
-            ? "border-emerald-300/30 bg-emerald-400/[0.08] text-emerald-200"
-            : "border-amber-300/35 bg-amber-400/[0.07] text-amber-300"
-        }`}>
-          {hasPackage ? (
-            <TrendingUp size={13} />
-          ) : (
-            <AlertCircle size={13} />
-          )}
-          {hasPackage ? "Active package" : "No package"}
-        </div>
+        <p className="mt-3 break-all text-[clamp(1.45rem,6vw,3rem)] font-extrabold leading-none tracking-[-0.055em] tabular-nums sm:mt-4">
+          {showBalance ? `$${formatAmount(profit)}` : masked}
+        </p>
+
       </div>
 
-      {packageLoadError && (
-        <p className="relative mt-2 text-[10px] text-amber-200/80">
-          Package details could not be refreshed. Capital may be temporarily outdated.
+      {/* RIGHT BOX - PACKAGE AMOUNT + STATUS */}
+      <div className="flex min-w-0 flex-col justify-center rounded-2xl border border-cyan-300/25 bg-gradient-to-br from-cyan-400/[0.09] to-violet-400/[0.08] p-3 sm:p-5">
+
+        {/* PACKAGE STATUS */}
+        <div className={`flex w-fit max-w-full items-center gap-1.5 rounded-full border px-2 py-1.5 text-[9px] font-extrabold sm:gap-2 sm:px-3 sm:py-2 sm:text-xs ${
+          hasPackage
+            ? "border-emerald-300/30 bg-emerald-400/[0.10] text-emerald-200"
+            : "border-amber-300/35 bg-amber-400/[0.09] text-amber-300"
+        }`}>
+          {hasPackage ? (
+            <TrendingUp size={15} />
+          ) : (
+            <AlertCircle size={15} />
+          )}
+
+          <span>{hasPackage ? "Active package" : "No package"}</span>
+        </div>
+
+        {/* PACKAGE AMOUNT */}
+        <p className="mt-4 text-xs font-bold text-cyan-200 sm:mt-5 sm:text-sm">
+          Package Amount
         </p>
-      )}
-    </section>
-  );
+
+        <p className="mt-2 break-all text-[clamp(1.15rem,4vw,2rem)] font-extrabold leading-tight text-white tabular-nums">
+          {showBalance ? `$${formatAmount(capital)}` : masked}
+        </p>
+
+      </div>
+    </div>
+
+    {/* PACKAGE LOAD ERROR */}
+    {packageLoadError && (
+      <p className="relative mt-3 rounded-xl border border-amber-300/20 bg-amber-400/[0.06] px-3 py-2 text-[10px] font-medium text-amber-200/90 sm:text-xs">
+        Package details could not be refreshed. Capital may be temporarily outdated.
+      </p>
+    )}
+
+  </section>
+);
+
 };
 
 export default TotalEarningBox;

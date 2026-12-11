@@ -28,6 +28,67 @@ const REFRESH_INTERVAL = 30000;
 // =====================================================
 // TEAM COUNT CARD
 // =====================================================
+// const TeamCountCard = ({
+//   title,
+//   subtitle,
+//   count,
+//   color,
+//   loading
+// }) => {
+//   const styles = {
+//     violet: {
+//       number: "text-violet-400",
+//       border: "hover:border-violet-400/30",
+//       bar: "bg-violet-400/70"
+//     },
+//     cyan: {
+//       number: "text-cyan-400",
+//       border: "hover:border-cyan-400/30",
+//       bar: "bg-cyan-400/70"
+//     }
+//   };
+
+//   const style = styles[color] || styles.violet;
+
+//   return (
+//     <div
+//       className={`min-w-0 rounded-[22px] border border-white/[0.09] bg-gradient-to-br from-[#1b1d2b] via-[#151724] to-[#11131f] p-2.5 shadow-[0_14px_38px_rgba(0,0,0,.18)] transition ${style.border} sm:p-5`}
+//     >
+//       <div className="flex items-center">
+//         <div className="min-w-0">
+//           <h3 className="truncate text-[11px] font-bold leading-tight text-[#e8e7fa] sm:text-base">
+//             {title}
+//           </h3>
+
+//           <p className="mt-0.5 text-[9px] leading-tight text-[#969bb3] sm:text-xs">
+//             {subtitle}
+//           </p>
+//         </div>
+//       </div>
+
+//       <div className="mt-3 flex items-end justify-between sm:mt-4">
+//         <p
+//           className={`text-xl font-extrabold leading-none tabular-nums sm:text-[30px] ${style.number}`}
+//         >
+//           {loading
+//             ? "..."
+//             : Number(count || 0).toLocaleString("en-US")}
+//         </p>
+
+//         <span className="text-[8px] font-semibold text-[#777d96] sm:text-[10px]">
+//           MEMBERS
+//         </span>
+//       </div>
+
+//       <div className="mt-3 h-[5px] sm:mt-4 sm:h-[6px] overflow-hidden rounded-full bg-white/[0.07]">
+//         <div className={`h-full w-full rounded-full ${style.bar}`} />
+//       </div>
+//     </div>
+//   );
+// };
+// =====================================================
+// TEAM COUNT CARD
+// =====================================================
 const TeamCountCard = ({
   title,
   subtitle,
@@ -52,35 +113,35 @@ const TeamCountCard = ({
 
   return (
     <div
-      className={`min-w-0 rounded-[22px] border border-white/[0.09] bg-gradient-to-br from-[#1b1d2b] via-[#151724] to-[#11131f] p-2.5 shadow-[0_14px_38px_rgba(0,0,0,.18)] transition ${style.border} sm:p-5`}
+      className={`min-w-0 rounded-[22px] border border-white/[0.09] bg-gradient-to-br from-[#1b1d2b] via-[#151724] to-[#11131f] p-3 shadow-[0_14px_38px_rgba(0,0,0,.18)] transition ${style.border} sm:p-5`}
     >
-      <div className="flex items-center">
-        <div className="min-w-0">
-          <h3 className="truncate text-[11px] font-bold leading-tight text-[#e8e7fa] sm:text-base">
+      <div className="flex items-center min-w-0">
+        <div className="min-w-0 w-full">
+          <h3 className="break-words text-[13px] font-bold leading-snug text-[#e8e7fa] sm:text-lg">
             {title}
           </h3>
 
-          <p className="mt-0.5 text-[9px] leading-tight text-[#969bb3] sm:text-xs">
+          <p className="mt-1 text-[11px] leading-snug text-[#969bb3] sm:text-sm">
             {subtitle}
           </p>
         </div>
       </div>
 
-      <div className="mt-3 flex items-end justify-between sm:mt-4">
+      <div className="mt-4 flex min-w-0 items-end justify-between gap-1 sm:mt-5">
         <p
-          className={`text-xl font-extrabold leading-none tabular-nums sm:text-[30px] ${style.number}`}
+          className={`min-w-0 text-2xl font-extrabold leading-none tabular-nums sm:text-4xl ${style.number}`}
         >
           {loading
             ? "..."
             : Number(count || 0).toLocaleString("en-US")}
         </p>
 
-        <span className="text-[8px] font-semibold text-[#777d96] sm:text-[10px]">
+        <span className="shrink-0 text-[10px] font-semibold text-[#777d96] sm:text-xs">
           MEMBERS
         </span>
       </div>
 
-      <div className="mt-3 h-[5px] sm:mt-4 sm:h-[6px] overflow-hidden rounded-full bg-white/[0.07]">
+      <div className="mt-3 h-[5px] overflow-hidden rounded-full bg-white/[0.07] sm:mt-4 sm:h-[6px]">
         <div className={`h-full w-full rounded-full ${style.bar}`} />
       </div>
     </div>
@@ -439,7 +500,7 @@ const fetchMyDownlineCount = async (headers) => {
 
         </section>
 
-        
+      
 
         {/* TOTAL EARNING */}
         <section className="min-w-0">

@@ -1623,15 +1623,7 @@ const handleSubmit = async (e) => {
                   </span>
                 </div>
 
-                <div className="flex justify-between gap-3">
-                  <span className="text-gray-500">
-                    Application Timing
-                  </span>
-
-                  <span className="font-bold text-white">
-                    09:00 AM – 12:00 PM
-                  </span>
-                </div>
+             
  
 
                 <div className="flex justify-between gap-3">

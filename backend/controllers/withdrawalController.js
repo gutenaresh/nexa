@@ -1161,8 +1161,8 @@ const MIN_WITHDRAWAL = 2;
 const MIN_CREDIT_TO_WALLET = 1;
 const WITHDRAWAL_FEE_PERCENT = 10;
 
-const WITHDRAWAL_START_HOUR = 9;
-const WITHDRAWAL_END_HOUR = 12;
+// const WITHDRAWAL_START_HOUR = 9;
+// const WITHDRAWAL_END_HOUR = 12;
 
 const roundMoney = (value) =>
     Math.round((Number(value) + Number.EPSILON) * 10000) / 10000;
@@ -1259,15 +1259,15 @@ const getISTStartOfToday = () => {
     );
 };
 
-const isWithdrawalTimeAllowed = () => {
-    const parts = getISTParts();
-    const hour = Number(parts.hour);
+// const isWithdrawalTimeAllowed = () => {
+//     const parts = getISTParts();
+//     const hour = Number(parts.hour);
 
-    return (
-        hour >= WITHDRAWAL_START_HOUR &&
-        hour < WITHDRAWAL_END_HOUR
-    );
-};
+//     return (
+//         hour >= WITHDRAWAL_START_HOUR &&
+//         hour < WITHDRAWAL_END_HOUR
+//     );
+// };
 
 // ==========================================
 // ACTIVE PACKAGE CHECK
@@ -1696,13 +1696,13 @@ exports.withdrawFunds = async (req, res) => {
             });
         }
 
-        if (!isWithdrawalTimeAllowed()) {
-            return res.status(400).json({
-                success: false,
-                message:
-                    "Withdrawal time is only between 09:00 AM and 12:00 PM IST."
-            });
-        }
+        // if (!isWithdrawalTimeAllowed()) {
+        //     return res.status(400).json({
+        //         success: false,
+        //         message:
+        //             "Withdrawal time is only between 09:00 AM and 12:00 PM IST."
+        //     });
+        // }
 
         const user = await User.findOne({ userId });
 
