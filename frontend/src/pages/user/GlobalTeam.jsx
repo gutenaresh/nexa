@@ -292,7 +292,7 @@ const GlobalTeam = () => {
   // ===================================================
 
   return (
-    <main className="relative min-h-screen w-full overflow-hidden bg-[#0d0e19] px-3 py-5 text-white sm:px-5 sm:py-7 lg:px-8">
+    <main className="relative min-h-screen w-full overflow-hidden bg-[#0d0e19]  py-5 text-white sm:px-5 sm:py-7 lg:px-8">
 
       <div className="pointer-events-none absolute -left-40 top-20 h-96 w-96 rounded-full bg-violet-700/10 blur-[120px]" />
 
@@ -301,7 +301,7 @@ const GlobalTeam = () => {
       <div className="relative mx-auto max-w-[1440px]">
 
         {/* COMPLETE GLOBAL TEAM MEMBERS */}
-        <section className="rounded-[26px] border border-white/[0.09] bg-[#171927] p-4 shadow-[0_18px_50px_rgba(0,0,0,0.22)] sm:p-6">
+        <section className="rounded-[26px] border border-white/[0.09] bg-[#171927] p-1 shadow-[0_18px_50px_rgba(0,0,0,0.22)] sm:p-6">
 
           {/* HEADER */}
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -414,6 +414,9 @@ const GlobalTeam = () => {
                         <th className="px-4 py-4">
                         Date
                       </th>
+                         <th className="px-4 py-4">
+                        Package
+                      </th>
 
                       <th className="px-4 py-4">
                         Member
@@ -423,9 +426,7 @@ const GlobalTeam = () => {
                         User ID
                       </th>
 
-                      <th className="px-4 py-4">
-                        Package
-                      </th>
+                   
 
                     
 
@@ -455,6 +456,13 @@ const GlobalTeam = () => {
 
                           <span className="whitespace-nowrap text-xs text-[#969bb3]">
                             {formatDate(getMemberDate(member))}
+                          </span>
+
+                        </td>
+                            <td className="px-4 py-4">
+
+                          <span className="text-xs font-semibold text-[#d2d4e0]">
+                            ${money(getMemberAmount(member))}
                           </span>
 
                         </td>
@@ -501,13 +509,7 @@ const GlobalTeam = () => {
 
                         </td>
 
-                        <td className="px-4 py-4">
-
-                          <span className="text-xs font-semibold text-[#d2d4e0]">
-                            ${money(getMemberAmount(member))}
-                          </span>
-
-                        </td>
+                    
 
                        
 
