@@ -87,7 +87,7 @@ const Register = () => {
     email: "",
     mobile: "",
     country: "",
-    walletAddress: "",
+    // walletAddress: "",
     password: "",
     agreeTerms: false,
   });
@@ -778,7 +778,7 @@ const Register = () => {
               </div>
             </div>
 
-            <div className="gw-reg-field full">
+            {/* <div className="gw-reg-field full">
               <label htmlFor="gw-wallet">USDT BEP-20 Wallet Address *</label>
               <div className="gw-reg-input-wrap">
                 <Wallet className="gw-reg-field-icon" size={16}/>
@@ -795,7 +795,7 @@ const Register = () => {
                   required
                 />
               </div>
-            </div>
+            </div> */}
 
             <div className="gw-reg-field full">
               <label htmlFor="gw-password">Create login password *</label>
@@ -848,7 +848,7 @@ const Register = () => {
         <div className="gw-reg-modal-backdrop" role="presentation">
           <div className="gw-reg-modal nexa-success-modal" role="dialog" aria-modal="true" aria-labelledby="gw-success-title">
             <div className="nexa-success-heading">
-              <h3 id="gw-success-title">You're in</h3>
+<h3 id="gw-success-title">Congratulations!</h3>
               <p>Save your User ID — you sign in with it.</p>
             </div>
 

@@ -117,9 +117,9 @@ router.post(
                 .toLowerCase();
 
             const country = String(req.body.country || '').trim();
-            const walletAddress = String(
-                req.body.walletAddress || ''
-            ).trim();
+            // const walletAddress = String(
+            //     req.body.walletAddress || ''
+            // ).trim();
 
             const password = String(req.body.password || '');
             const upi = String(req.body.upi || '').trim();
@@ -144,19 +144,19 @@ router.post(
                 });
             }
 
-            if (!walletAddress) {
-                return res.status(400).json({
-                    message: 'USDT BEP-20 Wallet Address is compulsory.'
-                });
-            }
+            // if (!walletAddress) {
+            //     return res.status(400).json({
+            //         message: 'USDT BEP-20 Wallet Address is compulsory.'
+            //     });
+            // }
 
-            const walletRegex = /^0x[a-fA-F0-9]{40}$/;
+            // const walletRegex = /^0x[a-fA-F0-9]{40}$/;
 
-            if (!walletRegex.test(walletAddress)) {
-                return res.status(400).json({
-                    message: 'Invalid USDT BEP-20 Address.'
-                });
-            }
+            // if (!walletRegex.test(walletAddress)) {
+            //     return res.status(400).json({
+            //         message: 'Invalid USDT BEP-20 Address.'
+            //     });
+            // }
 
             const mobileRegex = /^[0-9]{10,15}$/;
 
@@ -249,7 +249,7 @@ router.post(
                 mobile,
                 email,
                 country,
-                walletAddress,
+                // walletAddress,
                 upi,
                 password: password,
                 transactionPassword: txPassword,

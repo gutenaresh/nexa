@@ -3283,64 +3283,230 @@ const sanitizeUser = require('../utils/sanitizeUser');
 // ---------------------------
 // WALLET & ACCOUNT DETAILS UPDATE
 // ---------------------------
+// router.put('/update-wallet/:userId', authMiddleware, async (req, res) => {
+//   try {
+//     const rawUserId = req.params.userId;
+//     // Logged in user id ko string mein le rahe hain taaki 'WF...' format safely match ho
+//     const loggedInUserId = req.user.userId;
+
+//     // 🔥 SECURITY LOCK: Sirf Admin ya wahi user update kar sake (Case insensitive)
+//     if (req.user.role !== 'admin' && String(rawUserId).toLowerCase() !== String(loggedInUserId).toLowerCase()) {
+//         return res.status(403).json({ success: false, message: "Unauthorized: You can only update your own profile." });
+//     }
+
+//     const { walletAddress, upiId } = req.body;
+
+//     // 🔥 Alphanumeric (WF...) ID ke liye RegExp use kiya taaki match fail na ho
+//     const user = await User.findOne({ userId: new RegExp(`^${rawUserId}$`, 'i') });
+//     if (!user) return res.status(404).json({ message: 'User not found' });
+
+//     // 🔒 PERMANENT WALLET LOCK & HISTORY LOGIC
+//     if (walletAddress && walletAddress.trim() !== '') {
+      
+//       // Agar pehle se address hai aur wo change karne ki koshish kar raha hai, toh block karo
+//       if (user.walletAddress && user.walletAddress.trim() !== '' && walletAddress.trim() !== user.walletAddress) {
+//         return res.status(403).json({ message: 'Wallet Locked: Wallet address cannot be changed once it is set.' });
+//       }
+      
+//       // Agar address khali tha, toh usko update karne do aur History mein daal do
+//       if (walletAddress.trim() !== user.walletAddress) {
+        
+//         // 🔥 NAYA LOGIC: History array banaiye aur First-time entry daaliye
+//         if (!user.walletAddressHistory) {
+//             user.walletAddressHistory = [];
+//         }
+        
+//         user.walletAddressHistory.push({
+//             address: walletAddress.trim(), 
+//             changedAt: new Date(),
+//             updatedBy: "User" 
+//         });
+
+//         // Final address database mein save ho raha hai
+//         user.walletAddress = walletAddress.trim();
+//         user.walletAddressChangeCount = (user.walletAddressChangeCount || 0) + 1;
+//         user.walletAddressChangeWindowStart = new Date();
+//       }
+//     }
+
+//     // 🔥 UPI ID Update (Kyunki naye design me UPI ID bhi hai)
+//     if (upiId !== undefined) {
+//         user.upiId = upiId.trim();
+//     }
+
+//     await user.save();
+//     res.json({ success: true, message: 'Account Details updated successfully', user: user });
+//   } catch (err) {
+//     console.error('Profile Update Error:', err);
+//     res.status(500).json({ message: 'Server error' });
+//   }
+// });
+
+
 router.put('/update-wallet/:userId', authMiddleware, async (req, res) => {
   try {
-    const rawUserId = req.params.userId;
-    // Logged in user id ko string mein le rahe hain taaki 'WF...' format safely match ho
-    const loggedInUserId = req.user.userId;
+    const rawUserId = String(req.params.userId || '').trim();
+    const loggedInUserId = String(req.user.userId || '');
 
-    // 🔥 SECURITY LOCK: Sirf Admin ya wahi user update kar sake (Case insensitive)
-    if (req.user.role !== 'admin' && String(rawUserId).toLowerCase() !== String(loggedInUserId).toLowerCase()) {
-        return res.status(403).json({ success: false, message: "Unauthorized: You can only update your own profile." });
+    // USER ID VALIDATION
+    if (!rawUserId) {
+      return res.status(400).json({
+        success: false,
+        message: 'User ID is required.'
+      });
     }
 
-    const { walletAddress, upiId } = req.body;
+    // SECURITY: User can update only their own account.
+    if (
+      req.user.role !== 'admin' &&
+      rawUserId.toLowerCase() !== loggedInUserId.toLowerCase()
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: 'Unauthorized: You can only update your own profile.'
+      });
+    }
 
-    // 🔥 Alphanumeric (WF...) ID ke liye RegExp use kiya taaki match fail na ho
-    const user = await User.findOne({ userId: new RegExp(`^${rawUserId}$`, 'i') });
-    if (!user) return res.status(404).json({ message: 'User not found' });
+    const { walletAddress, transactionPassword, upiId } = req.body || {};
 
-    // 🔒 PERMANENT WALLET LOCK & HISTORY LOGIC
-    if (walletAddress && walletAddress.trim() !== '') {
-      
-      // Agar pehle se address hai aur wo change karne ki koshish kar raha hai, toh block karo
-      if (user.walletAddress && user.walletAddress.trim() !== '' && walletAddress.trim() !== user.walletAddress) {
-        return res.status(403).json({ message: 'Wallet Locked: Wallet address cannot be changed once it is set.' });
+    // Escape special regex characters in user ID.
+    const safeUserId = rawUserId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    const user = await User.findOne({
+      userId: new RegExp(`^${safeUserId}$`, 'i')
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found.'
+      });
+    }
+
+    // ==========================================
+    // WALLET ADDRESS SAVE WITH TRANSACTION PASSWORD
+    // ==========================================
+    if (walletAddress !== undefined) {
+
+      if (typeof walletAddress !== 'string' || !walletAddress.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please enter your wallet address.'
+        });
       }
-      
-      // Agar address khali tha, toh usko update karne do aur History mein daal do
-      if (walletAddress.trim() !== user.walletAddress) {
-        
-        // 🔥 NAYA LOGIC: History array banaiye aur First-time entry daaliye
-        if (!user.walletAddressHistory) {
-            user.walletAddressHistory = [];
+
+      // Transaction password is mandatory.
+      if (
+        typeof transactionPassword !== 'string' ||
+        transactionPassword.length === 0
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: 'Transaction password is required.'
+        });
+      }
+
+      // ACTUAL TRANSACTION PASSWORD VERIFICATION
+      // User.js currently stores transactionPassword as plain text.
+     if (user.transactionPassword !== transactionPassword) {
+  return res.status(400).json({
+    success: false,
+    message: 'Incorrect transaction password.'
+  });
+}
+
+      const normalizedAddress = walletAddress.trim();
+
+      // Backend wallet address validation.
+      if (!/^0x[a-fA-F0-9]{40}$/.test(normalizedAddress)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid USDT BEP-20 wallet address.'
+        });
+      }
+
+      // PERMANENT WALLET LOCK
+      // Once saved, a different address cannot be added.
+      const existingAddress = (user.walletAddress || '').trim();
+
+      if (
+        existingAddress &&
+        existingAddress !== normalizedAddress
+      ) {
+        return res.status(403).json({
+          success: false,
+          message: 'Wallet Locked: Wallet address cannot be changed once it is set.'
+        });
+      }
+
+      // FIRST-TIME WALLET SAVE
+      if (!existingAddress) {
+        const now = new Date();
+
+        if (!Array.isArray(user.walletAddressHistory)) {
+          user.walletAddressHistory = [];
         }
-        
+
         user.walletAddressHistory.push({
-            address: walletAddress.trim(), 
-            changedAt: new Date(),
-            updatedBy: "User" 
+          address: normalizedAddress,
+          addedAt: now,
+          changedAt: now,
+          updatedBy: 'User'
         });
 
-        // Final address database mein save ho raha hai
-        user.walletAddress = walletAddress.trim();
-        user.walletAddressChangeCount = (user.walletAddressChangeCount || 0) + 1;
-        user.walletAddressChangeWindowStart = new Date();
+        user.walletAddress = normalizedAddress;
+        user.walletAddressChangeCount =
+          (user.walletAddressChangeCount || 0) + 1;
+
+        user.walletAddressChangeWindowStart = now;
+        user.walletAddressUpdatedAt = now;
       }
     }
 
-    // 🔥 UPI ID Update (Kyunki naye design me UPI ID bhi hai)
+    // ==========================================
+    // UPI ID UPDATE - EXISTING LOGIC PRESERVED
+    // ==========================================
     if (upiId !== undefined) {
-        user.upiId = upiId.trim();
+      if (typeof upiId !== 'string') {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid UPI ID.'
+        });
+      }
+
+      user.upiId = upiId.trim();
     }
 
+    // SAVE USER
     await user.save();
-    res.json({ success: true, message: 'Account Details updated successfully', user: user });
+
+    // Never send passwords or reset tokens in API response.
+    const safeUser = user.toObject();
+
+    delete safeUser.password;
+    delete safeUser.transactionPassword;
+    delete safeUser.resetToken;
+    delete safeUser.resetTokenExpiry;
+    delete safeUser.editProfileOtp;
+    delete safeUser.editProfileOtpExpiry;
+    delete safeUser.profileEditAccessExpiry;
+
+    return res.json({
+      success: true,
+      message: 'Account details updated successfully.',
+      user: safeUser
+    });
+
   } catch (err) {
     console.error('Profile Update Error:', err);
-    res.status(500).json({ message: 'Server error' });
+
+    return res.status(500).json({
+      success: false,
+      message: 'Server error.'
+    });
   }
 });
+
 
 
 router.get('/:userId', authMiddleware, async (req, res) => {

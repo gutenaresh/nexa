@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../../api/axios";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 // import MessageModal from "./MessageModal";
 import SuccessModal from "./SuccessModal";
@@ -35,6 +36,8 @@ const formatExact = (value) => {
     ? number.toFixed(4)
     : "0.0000";
 };
+
+
 
 // ==========================================
 // GLOBAL ACHIEVEMENT LEVEL CONFIG
@@ -394,6 +397,7 @@ onClick={() => onChange("")}
 const WithdrawalModal = ({ onClose, mode = "modal" }) => {
   const isPage = mode === "page";
   const handleClose = () => onClose?.();
+  const navigate = useNavigate();
 
   const { user, token } = useAuth();
 
@@ -1306,9 +1310,19 @@ const handleSubmit = async (e) => {
 
               ) : (
 
-                <p className="rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-xs text-red-400">
-                  Wallet address not found. Please update it in your profile.
-                </p>
+                // <p className="rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-xs text-red-400">
+                //   Wallet address not found. Please update it in your profile.
+                // </p>
+                <button
+  type="button"
+  onClick={() => navigate("/profile")}
+  className="w-full rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-left text-xs text-red-400 hover:bg-red-500/10 transition cursor-pointer"
+>
+  Wallet address not found. Please update it in your profile.
+  <span className="ml-1 font-semibold underline">
+    Go to Profile
+  </span>
+</button>
 
               )}
 
