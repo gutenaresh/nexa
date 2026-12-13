@@ -2,6 +2,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
+import SuccessModal from "./SuccessModal";
+
 import Swal from "sweetalert2";
 
 import {
@@ -243,18 +245,18 @@ const GlobalAchievementBox = ({
       cardClass: "border-blue-400/20 bg-blue-400/[0.07]",
       valueClass: "text-blue-300"
     },
-    {
-      label: "EARNED SO FAR",
-      value: totalEarned,
-      cardClass: "border-cyan-400/20 bg-cyan-400/[0.07]",
-      valueClass: "text-cyan-300"
-    },
-    {
-      label: "WITHDRAWN / REQUESTED",
-      value: withdrawnOrRequested,
-      cardClass: "border-amber-400/20 bg-amber-400/[0.07]",
-      valueClass: "text-amber-300"
-    },
+    // {
+    //   label: "EARNED SO FAR",
+    //   value: totalEarned,
+    //   cardClass: "border-cyan-400/20 bg-cyan-400/[0.07]",
+    //   valueClass: "text-cyan-300"
+    // },
+    // {
+    //   label: "WITHDRAWN / REQUESTED",
+    //   value: withdrawnOrRequested,
+    //   cardClass: "border-amber-400/20 bg-amber-400/[0.07]",
+    //   valueClass: "text-amber-300"
+    // },
     {
       label: "AVAILABLE",
       value: creditedBalance,
@@ -428,6 +430,15 @@ const displayAvailableBalance =
 
   const [transactionPassword, setTransactionPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+
+    const [successModalOpen, setSuccessModalOpen] = useState(false);
+  
+      const [withdrawalSuccessDetails, setWithdrawalSuccessDetails] =
+        useState({
+          amount: 0,
+          userId: "",
+          name: ""
+        });
 
   const [salaryInfo, setSalaryInfo] = useState(null);
   const [claimingSalary, setClaimingSalary] = useState(false);
@@ -773,20 +784,28 @@ const displayAvailableBalance =
         );
       }
 
-      await Swal.fire({
-        icon: "success",
-        title: "Credit Successful!",
-        text:
-          response.data.message ||
-          "Your funds have been credited successfully.",
-        background: "#111321",
-        color: "#ffffff",
-        confirmButtonColor: "#8b5cf6",
-        confirmButtonText: "Continue",
-      });
+      // await Swal.fire({
+      //   icon: "success",
+      //   title: "Credit Successful!",
+      //   text:
+      //     response.data.message ||
+      //     "Your funds have been credited successfully.",
+      //   background: "#111321",
+      //   color: "#ffffff",
+      //   confirmButtonColor: "#8b5cf6",
+      //   confirmButtonText: "Continue",
+      // });
+   setWithdrawalSuccessDetails({
+  amount: total,
+  userId: user?.userId || "",
+  name: user?.name || "",
+});
 
-      handleClose();
-    } catch (error) {
+setSuccessModalOpen(true);
+
+// Yahan handleClose() MAT lagana.
+
+     } catch (error) {
       console.error("Credit to wallet error:", error);
 
       const errorMsg =
@@ -1174,7 +1193,20 @@ const displayAvailableBalance =
             </div>
           </div>
         </form>
+
       </div>
+
+         <SuccessModal
+        isOpen={successModalOpen}
+        onClose={() => {
+          setSuccessModalOpen(false);
+          handleClose();
+        }}
+type="credit"
+        userId={withdrawalSuccessDetails.userId}
+        userName={withdrawalSuccessDetails.name}
+        amount={withdrawalSuccessDetails.amount}
+      />
     </div>
   );
 };

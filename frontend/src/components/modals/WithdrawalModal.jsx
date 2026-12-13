@@ -256,18 +256,18 @@ const GlobalAchievementBox = ({
       cardClass: "border-blue-400/20 bg-blue-400/[0.07]",
       valueClass: "text-blue-300"
     },
-    {
-      label: "EARNED SO FAR",
-      value: totalEarned,
-      cardClass: "border-cyan-400/20 bg-cyan-400/[0.07]",
-      valueClass: "text-cyan-300"
-    },
-    {
-      label: "WITHDRAWN / REQUESTED",
-      value: withdrawnOrRequested,
-      cardClass: "border-amber-400/20 bg-amber-400/[0.07]",
-      valueClass: "text-amber-300"
-    },
+    // {
+    //   label: "EARNED SO FAR",
+    //   value: totalEarned,
+    //   cardClass: "border-cyan-400/20 bg-cyan-400/[0.07]",
+    //   valueClass: "text-cyan-300"
+    // },
+    // {
+    //   label: "WITHDRAWN / REQUESTED",
+    //   value: withdrawnOrRequested,
+    //   cardClass: "border-amber-400/20 bg-amber-400/[0.07]",
+    //   valueClass: "text-amber-300"
+    // },
     {
       label: "AVAILABLE",
       value: creditedBalance,
