@@ -2218,6 +2218,125 @@ router.get('/direct-team/:userId', async (req, res) => {
 
 
 
+// router.get("/all-team/:userId", async (req, res) => {
+//   try {
+//     const currentUserId = String(req.params.userId || "").trim();
+
+//     if (!currentUserId) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "User ID is required."
+//       });
+//     }
+
+//     // Find the requested user
+//     const currentUser = await User.findOne(
+//       { userId: currentUserId },
+//       { _id: 1, userId: 1 }
+//     ).lean();
+
+//     if (!currentUser) {
+//       return res.status(404).json({
+//         success: false,
+//         message: "User not found."
+//       });
+//     }
+
+//     // Fetch the complete sponsor hierarchy.
+//     // Direct sponsors are Level 1.
+//     // Their sponsors are Level 2, and so on.
+//     const result = await User.aggregate([
+//       {
+//         $match: {
+//           _id: currentUser._id
+//         }
+//       },
+//       {
+//         $graphLookup: {
+//           from: User.collection.name,
+//           startWith: "$userId",
+//           connectFromField: "userId",
+//           connectToField: "sponsorId",
+//           as: "teamMembers",
+//           depthField: "teamDepth"
+//         }
+//       },
+//       {
+//         $project: {
+//           _id: 0,
+//           teamMembers: 1
+//         }
+//       }
+//     ]).allowDiskUse(true);
+
+//     const members = result[0]?.teamMembers || [];
+
+//     // Convert database results to frontend response format
+//     const allTeam = members.map((member) => ({
+//       _id: member._id,
+//       userId: member.userId,
+//       sponsorId: member.sponsorId,
+//       name: member.name,
+//       country: member.country,
+//       topUpAmount: Number(member.topUpAmount) || 0,
+//       pointBV: Number(member.pointBV) || 0,
+//       createdAt: member.createdAt,
+//       level: Number(member.teamDepth) + 1
+//     }));
+
+//     // Sort by level and then joining date
+//     allTeam.sort((a, b) => {
+//       if (a.level !== b.level) {
+//         return a.level - b.level;
+//       }
+
+//       return (
+//         new Date(a.createdAt || 0).getTime() -
+//         new Date(b.createdAt || 0).getTime()
+//       );
+//     });
+
+//     // Calculate team statistics
+//     const directCount = allTeam.filter(
+//       (member) => member.level === 1
+//     ).length;
+
+//     const levelWiseCount = {};
+
+//     for (const member of allTeam) {
+//       levelWiseCount[member.level] =
+//         (levelWiseCount[member.level] || 0) + 1;
+//     }
+
+//     // Add serial numbers
+//     allTeam.forEach((member, index) => {
+//       member.srNo = index + 1;
+//     });
+
+//     return res.json({
+//       success: true,
+//       team: allTeam,
+//       totalTeamCount: allTeam.length,
+//       directCount,
+//       indirectCount: allTeam.length - directCount,
+//       levelWiseCount
+//     });
+
+//   } catch (err) {
+//     console.error("Error fetching complete team:", err);
+
+//     return res.status(500).json({
+//       success: false,
+//       message: "Unable to fetch complete team.",
+//       error:
+//         process.env.NODE_ENV === "development"
+//           ? err.message
+//           : undefined
+//     });
+//   }
+// });
+
+
 router.get("/all-team/:userId", async (req, res) => {
   try {
     const currentUserId = String(req.params.userId || "").trim();
@@ -2229,7 +2348,7 @@ router.get("/all-team/:userId", async (req, res) => {
       });
     }
 
-    // Find the requested user
+    // Find requested user
     const currentUser = await User.findOne(
       { userId: currentUserId },
       { _id: 1, userId: 1 }
@@ -2242,9 +2361,7 @@ router.get("/all-team/:userId", async (req, res) => {
       });
     }
 
-    // Fetch the complete sponsor hierarchy.
-    // Direct sponsors are Level 1.
-    // Their sponsors are Level 2, and so on.
+    // Fetch complete sponsor hierarchy
     const result = await User.aggregate([
       {
         $match: {
@@ -2271,20 +2388,26 @@ router.get("/all-team/:userId", async (req, res) => {
 
     const members = result[0]?.teamMembers || [];
 
-    // Convert database results to frontend response format
-    const allTeam = members.map((member) => ({
-      _id: member._id,
-      userId: member.userId,
-      sponsorId: member.sponsorId,
-      name: member.name,
-      country: member.country,
-      topUpAmount: Number(member.topUpAmount) || 0,
-      pointBV: Number(member.pointBV) || 0,
-      createdAt: member.createdAt,
-      level: Number(member.teamDepth) + 1
-    }));
+    // Remove direct members.
+    // Original Level 2 becomes displayed Level 1.
+    const allTeam = members
+      .filter((member) => Number(member.teamDepth) >= 1)
+      .map((member) => ({
+        _id: member._id,
+        userId: member.userId,
+        sponsorId: member.sponsorId,
+        name: member.name,
+        country: member.country,
+        topUpAmount: Number(member.topUpAmount) || 0,
+        pointBV: Number(member.pointBV) || 0,
+        createdAt: member.createdAt,
 
-    // Sort by level and then joining date
+        // Original depth 1 = displayed Level 1
+        // Original depth 2 = displayed Level 2
+        level: Number(member.teamDepth)
+      }));
+
+    // Sort by level and joining date
     allTeam.sort((a, b) => {
       if (a.level !== b.level) {
         return a.level - b.level;
@@ -2296,11 +2419,10 @@ router.get("/all-team/:userId", async (req, res) => {
       );
     });
 
-    // Calculate team statistics
-    const directCount = allTeam.filter(
-      (member) => member.level === 1
-    ).length;
+    // Direct count is zero here because direct members are hidden
+    const directCount = 0;
 
+    // Calculate displayed level-wise count
     const levelWiseCount = {};
 
     for (const member of allTeam) {
@@ -2318,7 +2440,7 @@ router.get("/all-team/:userId", async (req, res) => {
       team: allTeam,
       totalTeamCount: allTeam.length,
       directCount,
-      indirectCount: allTeam.length - directCount,
+      indirectCount: allTeam.length,
       levelWiseCount
     });
 
@@ -2335,6 +2457,7 @@ router.get("/all-team/:userId", async (req, res) => {
     });
   }
 });
+
 
 
 // router.get('/wallet-history/:userId', async (req, res) => {
