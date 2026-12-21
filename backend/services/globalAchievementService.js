@@ -266,28 +266,62 @@ const syncGlobalAchievementProgress = async ({
     // From Level 7 onwards, the next level's Direct gate
     // controls whether new Global Team members are counted.
     // ================================================
-    const nextGate = cumulativeConfig.find((config) => {
-      const levelNumber = Number(config.level);
+    // const nextGate = cumulativeConfig.find((config) => {
+    //   const levelNumber = Number(config.level);
 
-      if (levelNumber <= 6) return false;
+    //   if (levelNumber <= 6) return false;
 
-      const previousLevel = existingLevels.find(
-        (item) => Number(item.level) === levelNumber - 1
-      );
+    //   const previousLevel = existingLevels.find(
+    //     (item) => Number(item.level) === levelNumber - 1
+    //   );
 
-      const currentLevel = existingLevels.find(
-        (item) => Number(item.level) === levelNumber
-      );
+    //   const currentLevel = existingLevels.find(
+    //     (item) => Number(item.level) === levelNumber
+    //   );
 
-      return (
-        previousLevel?.teamQualified === true &&
-        currentLevel?.teamQualified !== true
-      );
-    });
+    //   return (
+    //     previousLevel?.teamQualified === true &&
+    //     currentLevel?.teamQualified !== true
+    //   );
+    // });
 
-    const directGateLocked =
-      Boolean(nextGate) &&
-      directCount < Number(nextGate.requiredDirects);
+    // const directGateLocked =
+    //   Boolean(nextGate) &&
+    //   directCount < Number(nextGate.requiredDirects);
+
+
+const nextGate = cumulativeConfig.find((config) => {
+  const levelNumber = Number(config.level);
+
+  if (levelNumber <= 6) return false;
+
+  const previousLevel = existingLevels.find(
+    (item) => Number(item.level) === levelNumber - 1
+  );
+
+  const currentLevel = existingLevels.find(
+    (item) => Number(item.level) === levelNumber
+  );
+
+  return (
+    previousLevel?.teamQualified === true &&
+    currentLevel?.teamQualified !== true
+  );
+});
+
+// Agle level ki Team counting ke liye
+// pichhle level ke Direct complete hone chahiye.
+const previousGate = nextGate
+  ? cumulativeConfig.find(
+      (config) =>
+        Number(config.level) === Number(nextGate.level) - 1
+    )
+  : null;
+
+const directGateLocked =
+  Boolean(nextGate) &&
+  directCount < Number(previousGate?.requiredDirects || 0);
+
 
     const previousSavedCount = Math.max(
       0,
@@ -359,12 +393,15 @@ const level7RequiredDirects = Number(
 const level6TargetReached =
   teamCount >= level6Target;
 
-const nextGlobalTeamCountFrozen =
-  directGateLocked ||
-  (
-    level6TargetReached &&
-    directCount < level7RequiredDirects
-  );
+// const nextGlobalTeamCountFrozen =
+//   directGateLocked ||
+//   (
+//     level6TargetReached &&
+//     directCount < level7RequiredDirects
+//   );
+
+
+
 
     const updatedLevels = cumulativeConfig.map((config) => {
       const levelNumber = Number(config.level);
@@ -393,12 +430,21 @@ const nextGlobalTeamCountFrozen =
       const oldTeamQualified =
         existingLevel.teamQualified === true;
 
-      const teamProgressUnlockedNow =
-        levelNumber <= 6 ||
-        (
-          previousLevel.teamQualified === true &&
-          directCount >= Number(config.requiredDirects)
-        );
+      // const teamProgressUnlockedNow =
+      //   levelNumber <= 6 ||
+      //   (
+      //     previousLevel.teamQualified === true &&
+      //     directCount >= Number(config.requiredDirects)
+      //   );
+
+
+const teamProgressUnlockedNow =
+  levelNumber <= 6 ||
+  (
+    previousLevel.teamQualified === true &&
+    directCount >= Number(previousLevel.requiredDirects || 0)
+  );
+
 
       const oldLastGlobalCount =
         existingLevel.teamProgressLastGlobalCount;
@@ -407,48 +453,99 @@ const nextGlobalTeamCountFrozen =
         oldLastGlobalCount === null ||
         oldLastGlobalCount === undefined;
 
+      // let teamProgressCountNow;
+
+      // if (oldTeamQualified) {
+      //   // Never reduce progress for an already-qualified level.
+      //   teamProgressCountNow = teamProgressTarget;
+      // } else if (isLegacyProgress) {
+      //   // One-time migration: preserve the progress the old live-count
+      //   // implementation would have displayed at rollout time.
+      //   teamProgressCountNow = Math.min(
+      //     teamProgressTarget,
+      //     Math.max(0, teamCount - previousTeamTarget)
+      //   );
+      // } else {
+      //   const savedProgress = Math.min(
+      //     teamProgressTarget,
+      //     Math.max(0, Number(existingLevel.teamProgressCount) || 0)
+      //   );
+
+      //   // Only count new Team growth if the level was already unlocked
+      //   // at the previous sync AND remains unlocked now.
+      //   const progressDelta =
+      //     existingLevel.teamProgressUnlocked === true &&
+      //     teamProgressUnlockedNow
+      //       ? Math.max(
+      //           0,
+      //           teamCount -
+      //             Number(oldLastGlobalCount || 0)
+      //         )
+      //       : 0;
+
+      //   teamProgressCountNow = Math.min(
+      //     teamProgressTarget,
+      //     savedProgress + progressDelta
+      //   );
+      // }
+
       let teamProgressCountNow;
 
-      if (oldTeamQualified) {
-        // Never reduce progress for an already-qualified level.
-        teamProgressCountNow = teamProgressTarget;
-      } else if (isLegacyProgress) {
-        // One-time migration: preserve the progress the old live-count
-        // implementation would have displayed at rollout time.
-        teamProgressCountNow = Math.min(
-          teamProgressTarget,
-          Math.max(0, teamCount - previousTeamTarget)
-        );
-      } else {
-        const savedProgress = Math.min(
-          teamProgressTarget,
-          Math.max(0, Number(existingLevel.teamProgressCount) || 0)
-        );
+if (levelNumber <= 6) {
+  // Level 1-6: existing incremental logic preserve
+  if (oldTeamQualified) {
+    teamProgressCountNow = teamProgressTarget;
+  } else if (isLegacyProgress) {
+    teamProgressCountNow = Math.min(
+      teamProgressTarget,
+      Math.max(0, teamCount - previousTeamTarget)
+    );
+  } else {
+    const savedProgress = Math.min(
+      teamProgressTarget,
+      Math.max(0, Number(existingLevel.teamProgressCount) || 0)
+    );
 
-        // Only count new Team growth if the level was already unlocked
-        // at the previous sync AND remains unlocked now.
-        const progressDelta =
-          existingLevel.teamProgressUnlocked === true &&
-          teamProgressUnlockedNow
-            ? Math.max(
-                0,
-                teamCount -
-                  Number(oldLastGlobalCount || 0)
-              )
-            : 0;
+    const progressDelta =
+      existingLevel.teamProgressUnlocked === true &&
+      teamProgressUnlockedNow
+        ? Math.max(
+            0,
+            teamCount - Number(oldLastGlobalCount || 0)
+          )
+        : 0;
 
-        teamProgressCountNow = Math.min(
-          teamProgressTarget,
-          savedProgress + progressDelta
-        );
-      }
+    teamProgressCountNow = Math.min(
+      teamProgressTarget,
+      savedProgress + progressDelta
+    );
+  }
+} else {
+  // Level 7-20: direct Global Team Count
+  teamProgressCountNow = teamProgressUnlockedNow
+    ? Math.min(
+        currentTeamTarget,
+        Math.max(0, teamCount)
+      )
+    : 0;
+}
 
+      // const teamQualifiedNow =
+      //   oldTeamQualified ||
+      //   (
+      //     teamProgressUnlockedNow &&
+      //     teamProgressCountNow >= teamProgressTarget
+      //   );
       const teamQualifiedNow =
-        oldTeamQualified ||
-        (
-          teamProgressUnlockedNow &&
-          teamProgressCountNow >= teamProgressTarget
-        );
+  oldTeamQualified ||
+  (
+    teamProgressUnlockedNow &&
+    (
+      levelNumber <= 6
+        ? teamProgressCountNow >= teamProgressTarget
+        : teamCount >= currentTeamTarget
+    )
+  );
 
       const directQualifiedNow =
         directCount >= Number(config.requiredDirects);
@@ -512,6 +609,25 @@ const nextGlobalTeamCountFrozen =
         completedAt: existingLevel.completedAt || null
       };
     });
+
+
+const nextGlobalTeamCountFrozen =
+  directGateLocked ||
+  (
+    level6TargetReached &&
+    directCount < level7RequiredDirects
+  ) ||
+  updatedLevels.some((item) => {
+    const levelNumber = Number(item.level);
+
+    if (levelNumber < 7) return false;
+    if (item.teamQualified !== true) return false;
+
+    return (
+      directCount < Number(item.requiredDirects || 0)
+    );
+  });
+
 
         const expectedVersion = Number(achievement.__v) || 0;
 
