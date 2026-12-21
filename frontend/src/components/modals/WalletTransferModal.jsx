@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
 import Swal from "sweetalert2";
+import SuccessModal from "./SuccessModal";
 import {
   ArrowLeftRight,
   ArrowUpRight,
@@ -44,7 +45,13 @@ const WalletTransferModal = ({ onClose = () => {}, mode = "modal" }) => {
   const [receiverName, setReceiverName] = useState("");
   const [isCheckingName, setIsCheckingName] = useState(false);
   const [walletLoading, setWalletLoading] = useState(true);
-  const [successDetails, setSuccessDetails] = useState(null);
+const [successOpen, setSuccessOpen] = useState(false);
+
+const [successDetails, setSuccessDetails] = useState({
+  amount: 0,
+  userId: "",
+  name: ""
+});
 
   const normalizedReceiverId = receiverId.trim().toUpperCase();
   const numericAmount = Number(amount);
@@ -221,14 +228,15 @@ const WalletTransferModal = ({ onClose = () => {}, mode = "modal" }) => {
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      if (response.data?.success) {
-        setSuccessDetails({
-          amount: numericAmount,
-          receiverId: normalizedReceiverId,
-          receiverName,
-          message: response.data.message || "Your funds have been transferred successfully.",
-        });
-      } else {
+     if (response.data?.success) {
+  setSuccessDetails({
+    amount: numericAmount,
+    userId: normalizedReceiverId,
+    name: receiverName
+  });
+
+  setSuccessOpen(true);
+} else {
         await Swal.fire({
           ...swalTheme,
           icon: "error",
@@ -253,75 +261,7 @@ const WalletTransferModal = ({ onClose = () => {}, mode = "modal" }) => {
     [balance, hasValidAmount, numericAmount]
   );
 
-  if (successDetails) {
-    return (
-      <div className={isPage ? "relative z-10 flex min-h-[calc(100vh-6rem)] items-center justify-center px-2 py-6 sm:px-4" : "fixed inset-0 z-[100000] flex items-center justify-center bg-[#020408]/90 p-4 backdrop-blur-lg"}>
-        <section
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="transfer-success-title"
-          className="relative w-full max-w-[520px] overflow-hidden rounded-[28px] border border-violet-400/25 bg-[#111321] px-6 py-8 text-center text-white shadow-[0_30px_100px_rgba(0,0,0,0.45)] sm:px-9 sm:py-10"
-        >
-          <div className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-[#9b7bff]/[0.09] blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 -left-20 h-56 w-56 rounded-full bg-emerald-400/[0.07] blur-3xl" />
-
-          <div className="relative mx-auto flex h-[92px] w-[92px] items-center justify-center rounded-full border border-[#9b7bff]/45 bg-[#9b7bff]/[0.09] shadow-[0_0_45px_rgba(212,180,95,0.12)]">
-            <div className="flex h-[68px] w-[68px] items-center justify-center rounded-full border border-emerald-300/40 bg-emerald-300/[0.08] text-emerald-300">
-              <CheckCircle2 size={38} strokeWidth={1.8} />
-            </div>
-          </div>
-
-          <p className="relative mt-7 text-[9px] font-extrabold uppercase tracking-[0.28em] text-[#b8a5ff]">
-            NEXA GLOBAL · WALLET SERVICE
-          </p>
-          <h2 id="transfer-success-title" className="relative mt-3 text-2xl font-bold tracking-tight text-white sm:text-[30px]">
-            Transfer Completed
-          </h2>
-          <p className="relative mx-auto mt-3 max-w-[310px] text-sm leading-6 text-slate-400">
-            Your fund wallet transfer has been processed successfully.
-          </p>
-
-          <div className="relative mt-7 overflow-hidden rounded-2xl border border-[#9b7bff]/20 bg-gradient-to-br from-[#1a2028] via-[#111923] to-[#0d131c] p-5">
-            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">
-              Amount transferred
-            </p>
-            <p className="mt-2 text-[38px] font-semibold leading-none tracking-tight text-[#ddd6fe] tabular-nums">
-              ${formatUSD(successDetails.amount)}
-            </p>
-            <div className="mt-5 border-t border-white/[0.08] pt-4 text-left">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-[10px] uppercase tracking-wider text-slate-500">Recipient</span>
-                <span className="text-xs font-bold text-white">{successDetails.receiverId}</span>
-              </div>
-              {successDetails.receiverName && (
-                <div className="mt-2 flex items-center justify-between gap-3">
-                  <span className="text-[10px] uppercase tracking-wider text-slate-500">Account name</span>
-                  <span className="max-w-[58%] truncate text-xs font-semibold text-[#c4b5fd]">{successDetails.receiverName}</span>
-                </div>
-              )}
-              <div className="mt-2 flex items-center justify-between gap-3">
-                <span className="text-[10px] uppercase tracking-wider text-slate-500">Status</span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/20 bg-emerald-300/[0.07] px-2.5 py-1 text-[10px] font-bold text-emerald-300">
-                  <CheckCircle2 size={12} /> Successful
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="relative mt-7 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-500 px-5 text-xs font-extrabold uppercase tracking-[0.16em] text-white shadow-[0_10px_28px_rgba(197,160,76,0.18)] transition hover:-translate-y-0.5 hover:brightness-105 active:translate-y-0"
-          >
-            Done <ArrowUpRight size={15} />
-          </button>
-          <p className="relative mt-4 text-[9px] font-medium tracking-wide text-slate-600">
-            NEXA GLOBAL · Secure transfer confirmation
-          </p>
-        </section>
-      </div>
-    );
-  }
+  
 
   return (
     <div
@@ -514,7 +454,22 @@ const WalletTransferModal = ({ onClose = () => {}, mode = "modal" }) => {
           </div>
         </div>
       </section>
+
+     
+<SuccessModal
+  isOpen={successOpen}
+  onClose={() => {
+    setSuccessOpen(false);
+    onClose();
+  }}
+  type="transfer"
+  userId={successDetails.userId}
+  userName={successDetails.name}
+  amount={successDetails.amount}
+/>
+
     </div>
+    
   );
 };
 
