@@ -253,7 +253,7 @@ async function processGlobalAchievementSync() {
                                 }
                             },
                             {
-                                new: true
+    returnDocument: "after"
                             }
                         );
 
