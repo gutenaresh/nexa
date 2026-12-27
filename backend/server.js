@@ -24,6 +24,10 @@ const {
     startGlobalAchievementDailyCron
 } = require("./cron/globalAchievementDailyCron");
 
+const {
+    startGlobalAchievementSyncCron
+} = require("./cron/globalAchievementSyncCron");
+
 // Dummy User automation cron
 const startDemoTopupCron = require("./cron/demoTopupCron");
 
@@ -185,6 +189,8 @@ const startServer = async () => {
         // ==========================================
 
         startGlobalAchievementDailyCron();
+
+        startGlobalAchievementSyncCron();
 
         // ==========================================
         // START HTTP SERVER
