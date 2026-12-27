@@ -161,6 +161,24 @@ const globalAchievementSchema = new mongoose.Schema(
       min: 0
     },
 
+    // =====================================================
+// ROI BATCH CONTROL
+// =====================================================
+
+// Existing batches allowed to continue under old rules.
+// Example: [1, 2, 3]
+grandfatheredBatches: {
+  type: [Number],
+  default: []
+},
+
+// Indicates that this user's old/new batch status
+// has been initialized.
+roiBatchMigrationCompleted: {
+  type: Boolean,
+  default: false
+},
+
     levels: {
       type: [globalAchievementLevelSchema],
       default: []

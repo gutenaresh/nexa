@@ -7,6 +7,62 @@ const GLOBAL_ACHIEVEMENT_LEVELS = require(
   "../config/globalAchievementConfig"
 );
 
+
+// =====================================================
+// ROI BATCH CONFIGURATION
+// =====================================================
+const ROI_BATCHES = [
+  { batch: 1, levels: [1, 2, 3, 4, 5, 6] },
+  { batch: 2, levels: [7, 8, 9] },
+  { batch: 3, levels: [10, 11, 12] },
+  { batch: 4, levels: [13, 14, 15] },
+  { batch: 5, levels: [16, 17, 18] },
+  { batch: 6, levels: [19, 20] }
+];
+
+const getBatchNumber = (levelNumber) => {
+  const batch = ROI_BATCHES.find((item) =>
+    item.levels.includes(Number(levelNumber))
+  );
+
+  return batch ? batch.batch : null;
+};
+
+const getGrandfatheredBatches = (levels = []) => {
+  const batches = new Set();
+
+  for (const level of levels) {
+    if (
+      Number(level.installmentsPaid || 0) > 0 ||
+      Number(level.totalCredited || 0) > 0
+    ) {
+      const batchNumber = getBatchNumber(level.level);
+
+      if (batchNumber) {
+        batches.add(batchNumber);
+      }
+    }
+  }
+
+  return [...batches].sort((a, b) => a - b);
+};
+
+const isBatchCompleted = (levels = [], batchNumber) => {
+  const batch = ROI_BATCHES.find(
+    (item) => item.batch === batchNumber
+  );
+
+  if (!batch) return false;
+
+  return batch.levels.every((levelNumber) => {
+    const level = levels.find(
+      (item) => Number(item.level) === levelNumber
+    );
+
+    return level?.completed === true;
+  });
+};
+
 /**
  * Validate the 20-level configuration.
  *
@@ -91,16 +147,12 @@ const getCumulativeDirectRequirements = (levelConfig) => {
 
   return levelConfig.map((config) => {
     const additionalDirects = Number(config.requiredDirects);
-    cumulativeDirects += additionalDirects;
 
-    const requiredDirects =
-      Number(config.level) <= 6
-        ? cumulativeDirects
-        : cumulativeDirects - additionalDirects;
+    cumulativeDirects += additionalDirects;
 
     return {
       ...config,
-      requiredDirects
+      requiredDirects: cumulativeDirects
     };
   });
 };
@@ -167,13 +219,17 @@ const getOrCreateGlobalAchievement = async ({
   });
 
   if (!achievement) {
-    achievement = await GlobalAchievement.create({
-      userId: normalizedUserId,
-      globalTeamCount: 0,
-      qualifyingDirectCount: 0,
-      levels: buildInitialLevels(validConfig),
-      totalCreditedBalance: 0
-    });
+  achievement = await GlobalAchievement.create({
+  userId: normalizedUserId,
+  globalTeamCount: 0,
+  qualifyingDirectCount: 0,
+
+  grandfatheredBatches: [],
+  roiBatchMigrationCompleted: true,
+
+  levels: buildInitialLevels(validConfig),
+  totalCreditedBalance: 0
+});
   }
 
   return achievement;
@@ -260,6 +316,17 @@ const syncGlobalAchievementProgress = async ({
       ? achievement.levels
       : [];
 
+
+      // =====================================================
+// INITIALIZE ROI BATCH MIGRATION
+// =====================================================
+const roiBatchMigrationCompleted =
+  achievement.roiBatchMigrationCompleted === true;
+
+const grandfatheredBatches =
+  roiBatchMigrationCompleted
+    ? (achievement.grandfatheredBatches || [])
+    : getGrandfatheredBatches(existingLevels);
     // ================================================
     // GLOBAL TEAM COUNT FREEZE / RESUME
     // Level 1-6 remain unaffected.
@@ -290,37 +357,41 @@ const syncGlobalAchievementProgress = async ({
     //   directCount < Number(nextGate.requiredDirects);
 
 
-const nextGate = cumulativeConfig.find((config) => {
-  const levelNumber = Number(config.level);
+    const nextGate = null;
+const directGateLocked = false;
 
-  if (levelNumber <= 6) return false;
 
-  const previousLevel = existingLevels.find(
-    (item) => Number(item.level) === levelNumber - 1
-  );
+// const nextGate = cumulativeConfig.find((config) => {
+//   const levelNumber = Number(config.level);
 
-  const currentLevel = existingLevels.find(
-    (item) => Number(item.level) === levelNumber
-  );
+//   if (levelNumber <= 6) return false;
 
-  return (
-    previousLevel?.teamQualified === true &&
-    currentLevel?.teamQualified !== true
-  );
-});
+//   const previousLevel = existingLevels.find(
+//     (item) => Number(item.level) === levelNumber - 1
+//   );
 
-// Agle level ki Team counting ke liye
-// pichhle level ke Direct complete hone chahiye.
-const previousGate = nextGate
-  ? cumulativeConfig.find(
-      (config) =>
-        Number(config.level) === Number(nextGate.level) - 1
-    )
-  : null;
+//   const currentLevel = existingLevels.find(
+//     (item) => Number(item.level) === levelNumber
+//   );
 
-const directGateLocked =
-  Boolean(nextGate) &&
-  directCount < Number(previousGate?.requiredDirects || 0);
+//   return (
+//     previousLevel?.teamQualified === true &&
+//     currentLevel?.teamQualified !== true
+//   );
+// });
+
+// // Agle level ki Team counting ke liye
+// // pichhle level ke Direct complete hone chahiye.
+// const previousGate = nextGate
+//   ? cumulativeConfig.find(
+//       (config) =>
+//         Number(config.level) === Number(nextGate.level) - 1
+//     )
+//   : null;
+
+// const directGateLocked =
+//   Boolean(nextGate) &&
+//   directCount < Number(previousGate?.requiredDirects || 0);
 
 
     const previousSavedCount = Math.max(
@@ -332,74 +403,44 @@ const directGateLocked =
     const isFirstRawBaseline =
       previousRawCount === null || previousRawCount === undefined;
 
-    let teamCount;
-    const nextRawBaseline = rawTeamCount;
+//     let teamCount;
+//     const nextRawBaseline = rawTeamCount;
 
-    if (isFirstRawBaseline) {
-      // One-time migration: preserve the saved GlobalAchievement count
-      // once Level 7+ gating applies. Do not add historical raw growth.
-      teamCount = nextGate ? previousSavedCount : rawTeamCount;
-    } else if (directGateLocked) {
-      // Direct condition incomplete: freeze the saved count.
-      teamCount = previousSavedCount;
-    } else if (achievement.globalTeamCountFrozen === true) {
-      // Direct condition has just become complete. Resume from the saved
-      // count and discard all raw growth accumulated during the lock.
-      teamCount = previousSavedCount;
-    } else if (
-  previousRawCount !== null &&
-  previousRawCount !== undefined
+//     if (isFirstRawBaseline) {
+//   // First sync: preserve existing saved count.
+//   teamCount = previousSavedCount;
+// } else {
+//   // Count only new growth after the previous raw baseline.
+//   const newTeamGrowth = Math.max(
+//     0,
+//     rawTeamCount - Number(previousRawCount)
+//   );
+
+//   teamCount = previousSavedCount + newTeamGrowth;
+// }
+
+let teamCount;
+const nextRawBaseline = rawTeamCount;
+
+if (
+  achievement.globalTeamCountFrozen === true ||
+  isFirstRawBaseline
 ) {
-  // Always count only NEW raw growth after the saved baseline.
-  // Never replace the saved count with the full raw count.
+  // First sync after removing the old freeze:
+  // preserve saved Team count and reset raw baseline.
+  // Old frozen-period growth will not be added again.
+  teamCount = previousSavedCount;
+} else {
+  // Count only new Team growth after the new baseline.
   const newTeamGrowth = Math.max(
     0,
     rawTeamCount - Number(previousRawCount)
   );
 
   teamCount = previousSavedCount + newTeamGrowth;
-} else {
-  // First-time baseline when no previous raw count exists.
-  teamCount = rawTeamCount;
 }
-
-// Level 6 must stop exactly at 630.
-// Do not allow Level 7 Direct gate before Level 6 reaches 630.
-const level6Config = cumulativeConfig.find(
-  (item) => Number(item.level) === 6
-);
-
-const level6Existing = existingLevels.find(
-  (item) => Number(item.level) === 6
-);
-
-const level6Target = Number(level6Config?.requiredGlobalTeam || 630);
-
-if (
-  level6Existing?.teamQualified !== true &&
-  teamCount > level6Target
-) {
-  teamCount = level6Target;
-}
-
-const level7Config = cumulativeConfig.find(
-  (item) => Number(item.level) === 7
-);
-
-const level7RequiredDirects = Number(
-  level7Config?.requiredDirects || 7
-);
-
-const level6TargetReached =
-  teamCount >= level6Target;
-
-// const nextGlobalTeamCountFrozen =
-//   directGateLocked ||
-//   (
-//     level6TargetReached &&
-//     directCount < level7RequiredDirects
-//   );
-
+ 
+ 
 
 
 
@@ -439,11 +480,8 @@ const level6TargetReached =
 
 
 const teamProgressUnlockedNow =
-  levelNumber <= 6 ||
-  (
-    previousLevel.teamQualified === true &&
-    directCount >= Number(previousLevel.requiredDirects || 0)
-  );
+  levelNumber === 1 ||
+  previousLevel.teamQualified === true;
 
 
       const oldLastGlobalCount =
@@ -560,13 +598,59 @@ if (levelNumber <= 6) {
           ? existingLevel.teamQualifiedAt || now
           : null;
 
-      const payoutEligible =
-        teamQualifiedNow && directQualifiedNow;
+      // const payoutEligible =
+      //   teamQualifiedNow && directQualifiedNow;
 
-      const payoutStartAt =
-        payoutEligible
-          ? existingLevel.payoutStartAt || now
-          : existingLevel.payoutStartAt || null;
+      // const payoutStartAt =
+      //   payoutEligible
+      //     ? existingLevel.payoutStartAt || now
+      //     : existingLevel.payoutStartAt || null;
+
+     // =====================================================
+// CHECK ROI BATCH PERMISSION
+// =====================================================
+const batchNumber = getBatchNumber(levelNumber);
+
+const isGrandfathered =
+    grandfatheredBatches.includes(batchNumber);
+
+const previousBatchCompleted =
+    batchNumber === 1 ||
+    isBatchCompleted(
+      existingLevels,
+      batchNumber - 1
+    );
+
+const batchAllowed =
+    isGrandfathered || previousBatchCompleted;
+
+// =====================================================
+// RESET OLD UNPAID TIMERS DURING FIRST MIGRATION
+// =====================================================
+const shouldResetOldTimer =
+    !roiBatchMigrationCompleted &&
+    batchNumber > 1 &&
+    !isGrandfathered;
+
+const existingPayoutStartAt =
+    shouldResetOldTimer
+      ? null
+      : existingLevel.payoutStartAt || null;
+
+// =====================================================
+// START ROI ONLY WHEN BATCH IS ALLOWED
+// =====================================================
+const payoutEligible =
+    teamQualifiedNow &&
+    directQualifiedNow &&
+    batchAllowed;
+
+const payoutStartAt =
+    payoutEligible
+      ? existingPayoutStartAt || now
+      : batchAllowed
+        ? existingPayoutStartAt
+        : null;
 
       return {
         ...existingLevel,
@@ -611,22 +695,24 @@ if (levelNumber <= 6) {
     });
 
 
-const nextGlobalTeamCountFrozen =
-  directGateLocked ||
-  (
-    level6TargetReached &&
-    directCount < level7RequiredDirects
-  ) ||
-  updatedLevels.some((item) => {
-    const levelNumber = Number(item.level);
+    const nextGlobalTeamCountFrozen = false;
 
-    if (levelNumber < 7) return false;
-    if (item.teamQualified !== true) return false;
+// const nextGlobalTeamCountFrozen =
+//   directGateLocked ||
+//   (
+//     level6TargetReached &&
+//     directCount < level7RequiredDirects
+//   ) ||
+//   updatedLevels.some((item) => {
+//     const levelNumber = Number(item.level);
 
-    return (
-      directCount < Number(item.requiredDirects || 0)
-    );
-  });
+//     if (levelNumber < 7) return false;
+//     if (item.teamQualified !== true) return false;
+
+//     return (
+//       directCount < Number(item.requiredDirects || 0)
+//     );
+//   });
 
 
         const expectedVersion = Number(achievement.__v) || 0;
@@ -637,14 +723,18 @@ const nextGlobalTeamCountFrozen =
         __v: expectedVersion
       },
       {
-        $set: {
-          globalTeamCount: teamCount,
-          lastRawGlobalTeamCount: nextRawBaseline,
-          globalTeamCountFrozen: nextGlobalTeamCountFrozen,
-          qualifyingDirectCount: directCount,
-          levels: updatedLevels,
-          updatedAt: now
-        },
+       $set: {
+  globalTeamCount: teamCount,
+  lastRawGlobalTeamCount: nextRawBaseline,
+  globalTeamCountFrozen: nextGlobalTeamCountFrozen,
+  qualifyingDirectCount: directCount,
+
+  grandfatheredBatches,
+  roiBatchMigrationCompleted: true,
+
+  levels: updatedLevels,
+  updatedAt: now
+},
         $inc: {
           __v: 1
         }

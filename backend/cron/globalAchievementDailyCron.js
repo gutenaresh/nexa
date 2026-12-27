@@ -6,6 +6,68 @@ const GlobalAchievement = require("../models/GlobalAchievement");
 const TIMEZONE = "Asia/Kolkata";
 
 // =====================================================
+// GLOBAL ACHIEVEMENT ROI BATCHES
+// =====================================================
+const ROI_BATCHES = [
+    { batch: 1, levels: [1, 2, 3, 4, 5, 6] },
+    { batch: 2, levels: [7, 8, 9] },
+    { batch: 3, levels: [10, 11, 12] },
+    { batch: 4, levels: [13, 14, 15] },
+    { batch: 5, levels: [16, 17, 18] },
+    { batch: 6, levels: [19, 20] }
+];
+
+// =====================================================
+// ROI BATCH HELPERS
+// =====================================================
+
+const getBatchNumber = (levelNumber) => {
+    const batch = ROI_BATCHES.find((item) =>
+        item.levels.includes(Number(levelNumber))
+    );
+
+    return batch ? batch.batch : null;
+};
+
+const isBatchCompleted = (achievement, batchNumber) => {
+    const batch = ROI_BATCHES.find(
+        (item) => item.batch === batchNumber
+    );
+
+    if (!batch) return false;
+
+    return batch.levels.every((levelNumber) => {
+        const level = achievement.levels.find(
+            (item) => Number(item.level) === levelNumber
+        );
+
+        return level?.completed === true;
+    });
+};
+
+const getGrandfatheredBatches = (levels = []) => {
+    const batches = new Set();
+
+    for (const level of levels) {
+        const installmentsPaid =
+            Number(level.installmentsPaid || 0);
+
+        const totalCredited =
+            Number(level.totalCredited || 0);
+
+        if (installmentsPaid > 0 || totalCredited > 0) {
+            const batchNumber = getBatchNumber(level.level);
+
+            if (batchNumber) {
+                batches.add(batchNumber);
+            }
+        }
+    }
+
+    return [...batches].sort((a, b) => a - b);
+};
+
+// =====================================================
 // DATE HELPERS
 // =====================================================
 const getISTDateKey = (date = new Date()) => {
@@ -40,7 +102,11 @@ const getLastCreditedDateKey = (value) => {
 // =====================================================
 // CHECK LEVEL ELIGIBILITY
 // =====================================================
-const getLevelSkipReason = (level, today, now) => {
+const getLevelSkipReason = (level, today, now,batchAllowed
+) => {
+    if (!batchAllowed) {
+        return "Previous ROI batch not completed";
+    }
     if (!level.payoutStartAt) {
         return "payoutStartAt missing";
     }
@@ -109,8 +175,8 @@ const getLevelSkipReason = (level, today, now) => {
 // This credits ONLY GlobalAchievement.
 // It does NOT modify User.walletBalance.
 // =====================================================
-const creditLevelInstallment = async (level, today, now) => {
-    const skipReason = getLevelSkipReason(level, today, now);
+const creditLevelInstallment = async (level, today, now,batchAllowed) => {
+    const skipReason = getLevelSkipReason(level, today, now, batchAllowed);
 
     if (skipReason) {
         return {
@@ -133,16 +199,16 @@ const creditLevelInstallment = async (level, today, now) => {
         remainingReward
     );
 
-    if (creditAmount <= 0) {
-        level.completed = true;
-        level.completedAt = now;
+  if (creditAmount <= 0) {
+    level.completed = true;
+    level.completedAt = now;
 
-        return {
-            credited: false,
-            reason: "No remaining reward"
-        };
-    }
-
+    return {
+        credited: false,
+        changed: true,
+        reason: "No remaining reward"
+    };
+}
     level.creditedBalance =
         Number(level.creditedBalance || 0) + creditAmount;
 
@@ -207,9 +273,16 @@ const processGlobalAchievementDailyPayouts = async () => {
         scannedUsers++;
 
         try {
-            let userChanged = false;
+           let userChanged = false;
 
-            for (const level of achievement.levels) {
+// Existing users whose migration has not yet been saved
+// are identified using actual credited ROI history.
+const grandfatheredBatches =
+    achievement.roiBatchMigrationCompleted === true
+        ? (achievement.grandfatheredBatches || [])
+        : getGrandfatheredBatches(achievement.levels);
+
+for (const level of achievement.levels) {
                 // Only diagnose qualified levels with a start date.
                 if (
                     level.payoutStartAt &&
@@ -217,24 +290,35 @@ const processGlobalAchievementDailyPayouts = async () => {
                     level.directQualified &&
                     !level.completed
                 ) {
-                    const result = await creditLevelInstallment(
-                        level,
-                        today,
-                        now
-                    );
+                   const batchNumber = getBatchNumber(level.level);
 
-                    if (result.credited) {
-                        creditedLevels++;
-                        userChanged = true;
+const batchAllowed =
+    grandfatheredBatches.includes(batchNumber) ||
+    batchNumber === 1 ||
+    isBatchCompleted(achievement, batchNumber - 1);
 
-                        console.log(
-                            `[GLOBAL ACHIEVEMENT PAID] User: ${achievement.userId} | ` +
-                            `Level: ${level.level} | ` +
-                            `Amount: $${result.amount} | ` +
-                            `Installment: ${level.installmentsPaid}/${level.payoutDays} | ` +
-                            `Date: ${today}`
-                        );
-                    } else {
+const result = await creditLevelInstallment(
+    level,
+    today,
+    now,
+    batchAllowed
+);
+
+                  if (result.credited || result.changed) {
+    userChanged = true;
+
+    if (result.credited) {
+        creditedLevels++;
+
+        console.log(
+            `[GLOBAL ACHIEVEMENT PAID] User: ${achievement.userId} | ` +
+            `Level: ${level.level} | ` +
+            `Amount: $${result.amount} | ` +
+            `Installment: ${level.installmentsPaid}/${level.payoutDays} | ` +
+            `Date: ${today}`
+        );
+    }
+} else {
                         console.log(
                             `[GLOBAL ACHIEVEMENT SKIPPED] User: ${achievement.userId} | ` +
                             `Level: ${level.level} | Reason: ${result.reason}`
@@ -302,7 +386,7 @@ const startGlobalAchievementDailyCron = () => {
     cronStarted = true;
 
     cron.schedule(
-        "10 0 * * *",
+        "06 22 * * *",
         async () => {
             try {
                 console.log(

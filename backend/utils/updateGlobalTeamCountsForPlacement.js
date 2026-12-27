@@ -4,6 +4,7 @@ const User = require("../models/User");
 const DummyUser = require("../models/DummyUser");
 const PackageActivation = require("../models/PackageActivation");
 const GlobalTeamCountEvent = require("../models/GlobalTeamCountEvent");
+const GlobalAchievement = require("../models/GlobalAchievement");
 
 const {
     syncGlobalAchievementProgress
@@ -298,6 +299,41 @@ await User.updateOne(
     };
 };
 
+
+
+// =====================================================
+// ONE-TIME MIGRATION FOR EXISTING GLOBAL ACHIEVEMENT USERS
+// =====================================================
+const migrateExistingGlobalAchievements = async () => {
+    console.log("[GLOBAL ACHIEVEMENT MIGRATION] Started");
+
+    const achievements = await GlobalAchievement.find({
+        roiBatchMigrationCompleted: { $ne: true }
+    })
+        .select("userId")
+        .lean();
+
+    console.log(
+        `[GLOBAL ACHIEVEMENT MIGRATION] Found ${achievements.length} pending users`
+    );
+
+    const userIds = achievements.map(item => String(item.userId));
+
+    if (userIds.length === 0) {
+        console.log("[GLOBAL ACHIEVEMENT MIGRATION] Nothing to migrate");
+        return {
+            successCount: 0,
+            failedCount: 0
+        };
+    }
+
+    const result = await syncAchievementsForUsers(userIds);
+
+    console.log("[GLOBAL ACHIEVEMENT MIGRATION] Completed", result);
+
+    return result;
+};
+
 // =====================================================
 // UPDATE GLOBAL TEAM COUNTS FOR NEW PLACEMENT
 //
@@ -558,4 +594,6 @@ const updateGlobalTeamCountsForPlacement = async ({
     }
 };
 
-module.exports = updateGlobalTeamCountsForPlacement;
+ module.exports = updateGlobalTeamCountsForPlacement;
+module.exports.migrateExistingGlobalAchievements =
+    migrateExistingGlobalAchievements;
