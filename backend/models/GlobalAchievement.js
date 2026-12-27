@@ -40,6 +40,9 @@ teamProgressLastGlobalCount: {
   min: 0
 },
 
+
+ 
+
     teamQualified: {
       type: Boolean,
       default: false
@@ -160,6 +163,12 @@ const globalAchievementSchema = new mongoose.Schema(
       default: 0,
       min: 0
     },
+
+    // Background Global Team Sync Baseline
+backgroundSyncBaselineAt: {
+    type: Date,
+    default: null
+},
 
     // =====================================================
 // ROI BATCH CONTROL

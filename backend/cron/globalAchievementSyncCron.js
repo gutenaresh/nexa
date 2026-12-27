@@ -5,38 +5,43 @@ const mongoose = require("mongoose");
 const User = require("../models/User");
 const DummyUser = require("../models/DummyUser");
 const PackageActivation = require("../models/PackageActivation");
+const GlobalAchievement = require("../models/GlobalAchievement");
 
 const {
     syncGlobalAchievementProgress
 } = require("../services/globalAchievementService");
 
 const ACTIVE_PACKAGE_AMOUNT = 31;
+const RESET_TEAM_COUNT = 630;
 
 let isRunning = false;
 
 // =====================================================
 // GLOBAL ACHIEVEMENT BACKGROUND SYNC
-// No login or profile opening required
+// Every eligible user is processed automatically.
+// Direct count is NOT a condition for team growth.
 // =====================================================
 
 async function processGlobalAchievementSync() {
     if (isRunning) {
-        console.log("[GLOBAL SYNC] Previous sync still running. Skipping.");
+        console.log("[GLOBAL SYNC] Previous sync running. Skipping.");
         return;
     }
 
     if (mongoose.connection.readyState !== 1) {
-        console.log("[GLOBAL SYNC] MongoDB is not connected.");
+        console.log("[GLOBAL SYNC] MongoDB not connected.");
         return;
     }
 
     isRunning = true;
 
     let processed = 0;
+    let baselined = 0;
+    let resetTo630 = 0;
     let skipped = 0;
     let failed = 0;
 
-    console.log("[GLOBAL SYNC] Background sync started.");
+    console.log("[GLOBAL SYNC] Started.");
 
     try {
         const usersCursor = User.find({
@@ -48,7 +53,7 @@ async function processGlobalAchievementSync() {
                 $gte: 1
             }
         })
-            .select("userId globalPlacementSequence")
+            .select("userId globalPlacementSequence globalTeamCount")
             .lean()
             .cursor();
 
@@ -66,7 +71,10 @@ async function processGlobalAchievementSync() {
                     continue;
                 }
 
-                // Check owner's own active $31 package.
+                // ==========================================
+                // OWNER ACTIVE PACKAGE CHECK
+                // ==========================================
+
                 const ownPackageActivation =
                     await PackageActivation.exists({
                         userId,
@@ -79,15 +87,15 @@ async function processGlobalAchievementSync() {
                     continue;
                 }
 
-                // Find qualifying direct candidates.
+                // ==========================================
+                // FIND QUALIFYING DIRECTS
+                // ==========================================
+
                 const directCandidates = await User.find({
                     sponsorId: userId,
                     isToppedUp: true,
                     topUpAmount: {
-                        $in: [
-                            ACTIVE_PACKAGE_AMOUNT,
-                            String(ACTIVE_PACKAGE_AMOUNT)
-                        ]
+                        $in: [ACTIVE_PACKAGE_AMOUNT, String(ACTIVE_PACKAGE_AMOUNT)]
                     }
                 })
                     .select("userId")
@@ -101,7 +109,6 @@ async function processGlobalAchievementSync() {
                     )
                 ];
 
-                // Verify active $31 PackageActivation for directs.
                 let qualifyingDirectIds = [];
 
                 if (directCandidateIds.length > 0) {
@@ -118,36 +125,39 @@ async function processGlobalAchievementSync() {
 
                     qualifyingDirectIds = [
                         ...new Set(
-                            activeDirectPackages.map(item =>
-                                String(item.userId)
-                            )
+                            activeDirectPackages
+                                .map(item => String(item.userId || "").trim())
+                                .filter(Boolean)
                         )
                     ];
                 }
 
-                // Count real Global Team members.
+                const qualifyingDirectCount =
+                    qualifyingDirectIds.length;
+
+                // ==========================================
+                // COUNT REAL GLOBAL TEAM
+                // ==========================================
+
                 const realTeamCount = await User.countDocuments({
                     isToppedUp: true,
                     topUpAmount: {
-                        $in: [
-                            ACTIVE_PACKAGE_AMOUNT,
-                            String(ACTIVE_PACKAGE_AMOUNT)
-                        ]
+                        $in: [ACTIVE_PACKAGE_AMOUNT, String(ACTIVE_PACKAGE_AMOUNT)]
                     },
                     globalPlacementSequence: {
                         $gt: sequence
                     }
                 });
 
-                // Count dummy Global Team members.
+                // ==========================================
+                // COUNT DUMMY GLOBAL TEAM
+                // ==========================================
+
                 const dummyTeamCount = await DummyUser.countDocuments({
                     isDummy: true,
                     isToppedUp: true,
                     package: {
-                        $in: [
-                            ACTIVE_PACKAGE_AMOUNT,
-                            String(ACTIVE_PACKAGE_AMOUNT)
-                        ]
+                        $in: [ACTIVE_PACKAGE_AMOUNT, String(ACTIVE_PACKAGE_AMOUNT)]
                     },
                     globalPlacementSequence: {
                         $gt: sequence
@@ -157,23 +167,167 @@ async function processGlobalAchievementSync() {
                 const rawGlobalTeamCount =
                     realTeamCount + dummyTeamCount;
 
-                // Run the existing Global Achievement service.
-                const achievement =
+                // ==========================================
+                // GET EXISTING ACHIEVEMENT
+                // ==========================================
+
+                let achievement = await GlobalAchievement.findOne({
+                    userId
+                }).lean();
+
+                // ==========================================
+                // INITIALIZE MISSING ACHIEVEMENT
+                // ==========================================
+
+                if (!achievement) {
+                    // Initialize using 630, NOT the full raw count.
                     await syncGlobalAchievementProgress({
                         userId,
-                        globalTeamCount: rawGlobalTeamCount,
-                        qualifyingDirectCount: qualifyingDirectIds.length,
+                        globalTeamCount: RESET_TEAM_COUNT,
+                        qualifyingDirectCount,
                         qualifyingDirectIds
                     });
 
-                // Save effective count in User collection.
+                    achievement = await GlobalAchievement.findOne({
+                        userId
+                    }).lean();
+
+                    if (!achievement) {
+                        throw new Error(
+                            "GlobalAchievement initialization failed."
+                        );
+                    }
+                }
+
+                // ==========================================
+                // ONE-TIME BASELINE
+                //
+                // Directs = 0:
+                // Saved count starts at 630.
+                //
+                // Directs > 0:
+                // Preserve the existing saved count.
+                //
+                // Both cases:
+                // Save current raw count as baseline.
+                // Do not add historical members again.
+                // ==========================================
+
+                if (!achievement.backgroundSyncBaselineAt) {
+                    const existingSavedCount =
+                        Number(achievement.globalTeamCount);
+
+                    const startingCount =
+                        qualifyingDirectCount === 0
+                            ? RESET_TEAM_COUNT
+                            : (
+                                Number.isFinite(existingSavedCount) &&
+                                existingSavedCount >= 0
+                                    ? existingSavedCount
+                                    : Number(user.globalTeamCount || RESET_TEAM_COUNT)
+                            );
+
+                    const baselineUpdate =
+                        await GlobalAchievement.findOneAndUpdate(
+                            {
+                                userId,
+                                $or: [
+                                    {
+                                        backgroundSyncBaselineAt: {
+                                            $exists: false
+                                        }
+                                    },
+                                    {
+                                        backgroundSyncBaselineAt: null
+                                    }
+                                ]
+                            },
+                            {
+                                $set: {
+                                    globalTeamCount: startingCount,
+                                    lastRawGlobalTeamCount: rawGlobalTeamCount,
+                                    globalTeamCountFrozen: false,
+                                    qualifyingDirectCount,
+                                    qualifyingDirectIds,
+                                    backgroundSyncBaselineAt: new Date()
+                                }
+                            },
+                            {
+                                new: true
+                            }
+                        );
+
+                    // Another worker may already have initialized it.
+                    if (baselineUpdate) {
+                        await User.updateOne(
+                            { userId },
+                            {
+                                $set: {
+                                    globalTeamCount: startingCount
+                                }
+                            }
+                        );
+
+                        baselined++;
+
+                        if (qualifyingDirectCount === 0) {
+                            resetTo630++;
+                        }
+
+                        console.log(
+                            `[GLOBAL SYNC] ${userId} | ` +
+                            `BASELINE SET | ` +
+                            `Saved: ${startingCount} | ` +
+                            `Raw: ${rawGlobalTeamCount} | ` +
+                            `Directs: ${qualifyingDirectCount}`
+                        );
+
+                        // Do not add old members in this same run.
+                        continue;
+                    }
+
+                    // Refresh record after concurrent baseline initialization.
+                    achievement = await GlobalAchievement.findOne({
+                        userId
+                    }).lean();
+
+                    if (!achievement) {
+                        throw new Error(
+                            "Achievement missing after baseline initialization."
+                        );
+                    }
+                }
+
+                // ==========================================
+                // NORMAL INCREMENTAL SYNC
+                //
+                // Directs 0 or more:
+                // Both continue growing.
+                //
+                // Existing service calculates:
+                // New raw count - previous raw count.
+                // ==========================================
+
+                const result =
+                    await syncGlobalAchievementProgress({
+                        userId,
+                        globalTeamCount: rawGlobalTeamCount,
+                        qualifyingDirectCount,
+                        qualifyingDirectIds
+                    });
+
+                const savedCount = Number(
+                    result?.globalTeamCount ??
+                    achievement.globalTeamCount ??
+                    RESET_TEAM_COUNT
+                );
+
+                // Update User collection.
                 await User.updateOne(
                     { userId },
                     {
                         $set: {
-                            globalTeamCount: Number(
-                                achievement.globalTeamCount || 0
-                            )
+                            globalTeamCount: savedCount
                         }
                     }
                 );
@@ -184,15 +338,16 @@ async function processGlobalAchievementSync() {
                     `[GLOBAL SYNC] ${userId} | ` +
                     `Real: ${realTeamCount} | ` +
                     `Dummy: ${dummyTeamCount} | ` +
-                    `Saved Team: ${achievement.globalTeamCount} | ` +
-                    `Directs: ${qualifyingDirectIds.length}`
+                    `Raw: ${rawGlobalTeamCount} | ` +
+                    `Saved: ${savedCount} | ` +
+                    `Directs: ${qualifyingDirectCount}`
                 );
 
             } catch (userError) {
                 failed++;
 
                 console.error(
-                    `[GLOBAL SYNC] User processing failed: ${user.userId}`,
+                    `[GLOBAL SYNC] User failed: ${user.userId}`,
                     userError
                 );
             }
@@ -201,12 +356,17 @@ async function processGlobalAchievementSync() {
         console.log(
             `[GLOBAL SYNC] Completed | ` +
             `Processed: ${processed} | ` +
+            `Baselined: ${baselined} | ` +
+            `Reset to 630: ${resetTo630} | ` +
             `Skipped: ${skipped} | ` +
             `Failed: ${failed}`
         );
 
     } catch (error) {
-        console.error("[GLOBAL SYNC] Background error:", error);
+        console.error(
+            "[GLOBAL SYNC] Background error:",
+            error
+        );
 
     } finally {
         isRunning = false;
@@ -220,20 +380,26 @@ async function processGlobalAchievementSync() {
 
 function startGlobalAchievementSyncCron() {
     console.log(
-        "[GLOBAL SYNC] Scheduler initialized. Runs every 5 minutes."
+        "[GLOBAL SYNC] Scheduler initialized. Every 5 minutes."
     );
 
-    // Initial sync after MongoDB connection.
+    // Initial sync.
     processGlobalAchievementSync().catch(error => {
-        console.error("[GLOBAL SYNC] Initial sync error:", error);
+        console.error(
+            "[GLOBAL SYNC] Initial sync error:",
+            error
+        );
     });
 
-    // Repeat automatically every 5 minutes.
+    // Repeat every 5 minutes.
     cron.schedule(
         "*/5 * * * *",
         () => {
             processGlobalAchievementSync().catch(error => {
-                console.error("[GLOBAL SYNC] Scheduled sync error:", error);
+                console.error(
+                    "[GLOBAL SYNC] Scheduled sync error:",
+                    error
+                );
             });
         },
         {
@@ -243,5 +409,6 @@ function startGlobalAchievementSyncCron() {
 }
 
 module.exports = {
-    startGlobalAchievementSyncCron
+    startGlobalAchievementSyncCron,
+    processGlobalAchievementSync
 };
