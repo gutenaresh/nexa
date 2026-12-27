@@ -190,20 +190,20 @@ const startServer = async () => {
 
         startGlobalAchievementDailyCron();
 
-        startGlobalAchievementSyncCron();
+        // startGlobalAchievementSyncCron();
 
 
-// if (process.env.NODE_APP_INSTANCE === "0") {
-//     startGlobalAchievementSyncCron();
+if (process.env.NODE_APP_INSTANCE === "0") {
+    startGlobalAchievementSyncCron();
 
-//     console.log(
-//         "[GLOBAL SYNC] Started on PM2 worker 0 only."
-//     );
-// } else {
-//     console.log(
-//         `[GLOBAL SYNC] Skipped on PM2 worker ${process.env.NODE_APP_INSTANCE}`
-//     );
-// }
+    console.log(
+        "[GLOBAL SYNC] Started on PM2 worker 0 only."
+    );
+} else {
+    console.log(
+        `[GLOBAL SYNC] Skipped on PM2 worker ${process.env.NODE_APP_INSTANCE}`
+    );
+}
 
         // ==========================================
         // START HTTP SERVER
